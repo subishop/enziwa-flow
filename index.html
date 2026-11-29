@@ -202,7 +202,9 @@ html.pal2 #pill.popped button.active{background:var(--tag);border-color:var(--hi
   #pill button .ex{letter-spacing:.12em}
 
   #pill button .ex svg{width:36px}
-  #pill .cur{left:0;right:auto;text-align:left;text-indent:0;font-size:8.5px;line-height:12px;letter-spacing:.2em;margin-bottom:6px}
+  /* (TJ, 29 Nov) "Pick your blend" sits over the wheel with a small arrow pointing down into the numbers */
+  #pill .cur{left:22px;right:auto;transform:translateX(-50%);text-align:center;text-indent:.2em;font-size:8.5px;line-height:12px;letter-spacing:.2em;margin-bottom:16px;white-space:nowrap}
+  #pill .cur::after{content:"";position:absolute;left:50%;top:100%;margin:5px 0 0 -4px;border:4px solid transparent;border-top:6px solid currentColor;border-bottom:0}
   #pill .cur br{display:inline}
   #pill.ab{opacity:0;pointer-events:none}      /* the About page has the whole phone screen */
 }
@@ -600,7 +602,7 @@ function fitBottle(){
 /* (TJ, 27 Nov) phone: the chosen blend's label (name, line, Explore this scent) sits in one fixed spot: its top 12px under the drawn blend
    name (never lower than keeps its bottom on the bottle's base), centred on the screen when that leaves 14px to the bottle and 12px to the
    column of numbers, otherwise centred in the gap. If it is too wide for the gap, its letters tighten a little. */
-var TAGH=78, whlP=0, whl=null;   // label height with the Explore row open
+var TAGH=78, whlP=0, whl=null, HFY=0;   // HFY: height of the home sprayer's nozzle on a phone   // label height with the Explore row open
 function placeTag(){   /* (TJ, 27 Nov, second pass) one box size and one spot for every blend: as wide as the longest name needs, sitting under where
      the tallest (three line) name ends, so it never moves or changes size from one fragrance to the next */
   if(!mq.matches){   // back on a wide screen (a window resized from phone size): drop everything the phone layout set, so the bar sits at the bottom again
@@ -625,7 +627,9 @@ function placeTag(){   /* (TJ, 27 Nov, second pass) one box size and one spot fo
   var x=W/2-w/2; if(x<colR || x+w>botL) x=(colR+botL)/2-w/2;
   /* (TJ, 27 Nov) one level line: the wheel's middle spot, the middle of the box and the middle of the bottle */
   var base=L.y+SQ.base*L.s, bh=(SQ.base-SQ.capRest)*L.s, cy=base-bh/2, P=bh/5, y=cy-TAGH/2, pn=$("pill");
-  pn.style.setProperty("--wp",P.toFixed(2)+"px"); pn.style.top=Math.round(cy-(5*P-4)/2)+"px";
+  var wy=(SK.cur<0&&HFY)?HFY+H*0.06:cy;
+  if(SK.cur<0&&HFY&&$("heroCity")) wy=Math.max(wy,$("heroCity").getBoundingClientRect().bottom+14+24+16+(5*P-4)/2);   // the prompt never crowds KAMPALA on a short phone   // (TJ, 29 Nov) on Home the wheel drops clear of the logo, level with the gold sprayer opposite
+  pn.style.setProperty("--wp",P.toFixed(2)+"px"); pn.style.top=Math.round(wy-(5*P-4)/2)+"px";
   if(Math.abs(P-whlP)>0.01){ whlP=P; whlCentre(SK.cur,false); } whlFade();
   tgs.forEach(function(tg){ tg.style.width=Math.round(w)+"px"; tg.style.left=Math.round(x)+"px"; tg.style.top=Math.round(y)+"px"; });
 }
@@ -1122,7 +1126,7 @@ function sizeHero(){
   var wd=hero.querySelector(".word"), city=$("heroCity"), b=BL[HERO], s=b.layers&&b.layers[shapeNow()]; if(!wd||!city||!s) return;
   var pw=W*SPARE, ph=pw*s.h/s.w; if(ph<H*SPARE){ ph=H*SPARE; pw=ph*s.w/s.h; }
   var nm=WORDS[b.name.toUpperCase()], k=NAMEBOX.w*pw/nm.w, lh=nm.h*k, ow=layerOff({w:pw,h:ph},0,DEPTH.word);
-  var top=nameY((H-ph)/2,ph)+ow[1];
+  var top=nameY((H-ph)/2,ph)+ow[1]; if(W/H<0.9) top-=Math.min(24,H*0.028);   // (TJ, 29 Nov) phone: the logo sits closer to Home and About
   var lw=lh*817.72/197;                         // the logo's width at that height
   /* optical centring (TJ, 15 Nov): the heavy E wall and the open top of the last A make the true centre look left, so the
      logo sits 3 percent of its width to the right; KAMPALA ends under the body of the A, not the tip of its foot */
@@ -1181,7 +1185,7 @@ function layoutHero(top,lh,lx,lw){
     var bR=bl+bw*0.945, room=W-16-(bR+14); tx.style.width="auto"; tx.style.maxWidth=room+"px"; tx.style.left="0px"; var tw=tx.offsetWidth;
     for(var fq=0;fq<12&&tw>room&&parseFloat(tx.style.fontSize)>16;fq++){ tx.style.fontSize=(parseFloat(tx.style.fontSize)-1)+"px"; tw=tx.offsetWidth; }
     tx.style.left=(bR+14+Math.max(0,(room-tw)/2)).toFixed(1)+"px"; tx.style.top=(H-40-tx.offsetHeight).toFixed(1)+"px";
-    var fy=cTop+ch*0.36, ttop=parseFloat(tx.style.top), sh=Math.max(120,(ttop-14-fy)/(1-HS.HY)); sh=Math.min(sh*1.25,H*0.6);
+    var fy=cTop+ch*0.36, ttop=parseFloat(tx.style.top), sh=Math.max(120,(ttop-14-fy)/(1-HS.HY)); sh=Math.min(sh*1.25,H*0.6); HFY=fy;
     HS.set(W-0.66*sh*HS.AR, fy, sh, W*0.42, fy+ch*0.02);
     put(mi[0],-W*0.15,cTop,W*1.3,ch*1.1); put(mi[1],-W*0.2,H*0.6,W*0.8,H*0.35); put(mi[2],W*0.5,H*0.08,W*0.6,H*0.3);
   }
@@ -1321,7 +1325,7 @@ void main(){
   requestAnimationFrame(tick);
   return {set:set, AR:AR, HY:HY};
 })();
-sizeHero(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ sizeHero(); fitBottle(); placeTag(); });   // the tag widths are final once the fonts are in (TJ, 27 Nov)
+sizeHero(); placeTag(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ sizeHero(); fitBottle(); placeTag(); });   // the tag widths are final once the fonts are in (TJ, 27 Nov)
 /* the hero button now opens WhatsApp (see the ordering script at the end) */
 mq.addEventListener && mq.addEventListener("change",function(){closeCard()});
 
