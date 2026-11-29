@@ -112,9 +112,8 @@ html,body{overflow:hidden;height:100%;overscroll-behavior:none}
 #pill{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:6px;
   color:var(--cream);white-space:nowrap;-webkit-user-select:none;user-select:none;transition:opacity .4s}
 #pill .cur{position:absolute;left:0;right:0;bottom:100%;margin:0 0 9px;text-align:center;font:400 10px/13px var(--label);letter-spacing:.3em;text-indent:.3em;
-  text-transform:uppercase;text-shadow:0 1px 10px rgba(4,30,50,.85),0 0 2px rgba(4,30,50,.6);opacity:0;transition:opacity .3s;pointer-events:none}
+  text-transform:uppercase;text-shadow:0 1px 10px rgba(4,30,50,.85),0 0 2px rgba(4,30,50,.6);opacity:1;transition:opacity .3s;pointer-events:none}
 #pill .cur br{display:none}
-#pill.idle .cur{opacity:1}
 #pill button,.tnav{border:0;background:none;color:var(--cream);cursor:pointer;padding:0;border-radius:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #pill button{display:flex;align-items:center;justify-content:center;height:42px;min-width:44px;padding:0 10px;box-sizing:border-box;
   border:1px solid rgba(242,234,207,.75);background:rgba(9,48,76,.15);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
@@ -435,7 +434,7 @@ html.pal2 #pill.popped button.active{background:var(--tag);border-color:var(--hi
   <g fill="none" stroke="currentColor" stroke-linecap="square"><line id="ln0"/><line id="ln1"/><line id="ln2"/><line id="ln3"/><line id="ln4"/><line id="ln5"/><line id="ln6"/><line id="ln7"/>
   <circle id="rg0"/><circle id="rg1"/><circle id="rg2"/><circle id="rg3"/></g></svg>
 <button type="button" class="tnav l" id="pillHome">Home</button><button type="button" class="tnav r" id="pillAbout">About</button>
-<nav id="pill" class="idle" aria-label="Blends"><p class="cur" id="pillCur">Pick your<br> blend</p></nav>
+<nav id="pill" class="idle" aria-label="Blends"><p class="cur" id="pillCur">Pick a<br> scent</p></nav>
 
 <script>
 (function(){
