@@ -1301,6 +1301,9 @@ void main(){
     var w=h*AR, top=holeY-HY*h;
     sp.style.left=left.toFixed(1)+"px"; sp.style.top=top.toFixed(1)+"px"; sp.style.width=w.toFixed(1)+"px"; sp.style.height=h.toFixed(1)+"px";
     SPRR=[left/W,1-(top+h)/H,w/W,h/H]; SRC=[(left+HX*w)/W,1-holeY/H]; FACE=[fx/W,1-fy/H]; FADE=W/H<0.9?1:0;
+    /* (TJ, 29 Nov) phone: the sprayer is its own picture, layered in front of the couple (on some phone shapes they overlap it);
+       the background shader stops drawing it there. The computer keeps it inside the shader. */
+    var ph=W/H<0.9; if(ok){ sp.style.visibility=ph?"visible":"hidden"; if(ph) SPRR=[-2,-2,.001,.001]; }
     var d=Math.min(1.5,window.devicePixelRatio||1); cv.width=Math.round(W*d); cv.height=Math.round(H*d); if(ok) gl.viewport(0,0,cv.width,cv.height);
   }
   function tick(now){
