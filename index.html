@@ -1353,7 +1353,7 @@ var sp={i:-1,state:"idle",p:0,fade:0}, jumpI=null;
    and sprays, and its scene is revealed over the one the visitor came from (any order, any jump). From Home, the price
    bottle flies from its place to the centre and fades into the spinning blend bottle; Home plays that backwards. */
 var T_REST=0.74;                                 // where a blend rests: cap back on, panel in, before the spin out
-var NV={hero:1, under:null, at:-1, bA:1, q:[], busy:false, next:null};
+var NV={hero:1, under:null, at:-1, bA:1, q:[], busy:false, next:null, inT:false};
 function posOf(i,t){ return START+SEG*(i+t); }
 function easeOut(x){ return 1-(1-x)*(1-x); }
 function navStep(dt){
@@ -1378,12 +1378,25 @@ function flyOff(){ flyB.style.display="none"; }
 function setCap(i){ wheelPick(i); }
 function go(target){
   closeAbout();
-  if(NV.busy){ NV.next=target; setCap(target); return; }
+  if(NV.busy){
+    /* (TJ, 29 Nov) a new tap wins at once: between two blends the change in progress is dropped and the new one starts from
+       whichever bottle is on screen, so nothing queues up and the page never plays catch up */
+    if(target>=0 && NV.tgt>=0 && (NV.inT || NV.at>=0)){
+      NV.q.length=0; flyOff(); heroB.style.visibility=""; if(NV.inT) NV.at=NV.tgt; NV.inT=false; NV.busy=false; NV.next=null;
+      if(target===NV.at){ setCap(target); var b0=NV.bA; NV.busy=true;
+        NV.q.push({d:0.25, f:function(k){ NV.bA=b0+(1-b0)*k; }});
+        NV.q.push({d:0, start:function(){ NV.busy=false; }}); return; }
+    } else { NV.next=target; setCap(target); return; }
+  }
   if(target===NV.at) return;
-  NV.busy=true; NV.tgt=target; NV.next=null; setCap(target); if(target>=0) ensure(target);
-  var from=NV.at, q=NV.q, r0, h0;
+  NV.busy=true; NV.tgt=target; NV.next=null; NV.inT=false; setCap(target); if(target>=0) ensure(target);
+  var from=NV.at, q=NV.q, r0, h0, a0;
   q.push({wait:function(){ closePop(); return pop.t<=0.0005; }});
-  if(from>=0){
+  if(from>=0 && target>=0){
+    /* (TJ, 29 Nov) blend to blend: the old bottle simply fades in a third of a second, no waiting for its spray to end,
+       no cap back on, no spin out; the new bottle's arrival and spray are kept but quicker */
+    q.push({d:0.3, start:function(){ a0=NV.bA; }, f:function(k){ NV.bA=a0*(1-ease(k)); }});
+  } else if(from>=0){
     q.push({wait:function(){ return sp.state==="done" && capShown>=0.999; }});        // the cap goes back on first
     q.push({d:0.9, f:function(k){ tgt=posOf(from, T_REST+(0.999-T_REST)*ease(k)); }}); // then the bottle spins out
     q.push({wait:function(){ return outShown>=0.99; }});
@@ -1394,19 +1407,21 @@ function go(target){
     q.push({d:0.9, f:function(k){ var e=ease(k); NV.hero=e; flyAt(lerpR(r0,heroRect(),e),1); },
             end:function(){ flyOff(); heroB.style.visibility=""; NV.hero=1; }});
   } else {
+    var b2b=from>=0;
     if(from<0){                                  // from Home: the price bottle flies to the centre as the hero fades
-      q.push({d:0.9, start:function(){ h0=heroRect(); heroB.style.visibility="hidden"; NV.bA=0; NV.under=-1; tgt=posOf(target,0); },
+      q.push({d:0.6, start:function(){ h0=heroRect(); heroB.style.visibility="hidden"; NV.bA=0; NV.under=-1; tgt=posOf(target,0); },
               f:function(k){ var e=ease(k); NV.hero=1-e; flyAt(lerpR(h0,canvasRect(),e),1); }});
     } else {
       q.push({d:0, start:function(){ NV.under=from; tgt=posOf(target,0); }});
     }
-    q.push({d:0.9, start:function(){ NV.bA=1; },  // spin in; the price bottle fades into the turning blend bottle
-            f:function(k){ tgt=posOf(target,T.ho1*easeOut(k)); if(flyB.style.display==="block") flyAt(canvasRect(),1-ease(rng(k,0,0.45))); },
-            end:function(){ flyOff(); heroB.style.visibility=""; }});
-    q.push({d:0.5, f:function(k){ tgt=posOf(target,T.ho1+(T.press+0.01-T.ho1)*ease(k)); }});   // cap lifts, the spray plays
-    q.push({d:1.4, f:function(k){ tgt=posOf(target,T.press+0.01+(T_REST-T.press-0.01)*ease(k)); }});
+    q.push({d:b2b?0.55:0.6, start:function(){ NV.inT=true; NV.bA=b2b?0:1; },  // spin in; the price bottle fades into the turning blend bottle
+            f:function(k){ tgt=posOf(target,T.ho1*easeOut(k)); if(b2b) NV.bA=Math.min(1,k/0.35);
+              if(flyB.style.display==="block") flyAt(canvasRect(),1-ease(rng(k,0,0.45))); },
+            end:function(){ flyOff(); heroB.style.visibility=""; NV.bA=1; }});
+    q.push({d:0.35, f:function(k){ tgt=posOf(target,T.ho1+(T.press+0.01-T.ho1)*ease(k)); }});   // cap lifts, the spray plays
+    q.push({d:0.9, f:function(k){ tgt=posOf(target,T.press+0.01+(T_REST-T.press-0.01)*ease(k)); }});
   }
-  q.push({d:0, start:function(){ NV.at=target; NV.busy=false;
+  q.push({d:0, start:function(){ NV.at=target; NV.busy=false; NV.inT=false;
     if(NV.next!==null && NV.next!==target){ var n=NV.next; NV.next=null; go(n); } else { NV.next=null; setCap(target); } }});
 }
 $("pillHome").onclick=function(e){ e.stopPropagation(); go(-1); };
