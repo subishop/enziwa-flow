@@ -165,7 +165,9 @@ html.pal2 #pill.popped button.active{background:var(--tag);border-color:var(--hi
    a bobbing chevron at each end slides it one place (never changes the page); only a click on a number plays it; it loops for ever.
    --wp is one step (56px). The chosen blend's name and Explore this scent sit in one label just right of the bar, the same spot on every blend. */
 @media (min-width:701px){
-  #pill{gap:4px}
+  /* (TJ, 2 Dec) the bar sits on one strip of dark frosted glass with "Pick a scent" inside it, bigger, so the words never get lost on a photo */
+  #pill{gap:4px;padding:32px 12px 8px;background:rgba(6,32,52,.46);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(242,234,207,.3)}
+  #pill .cur{bottom:auto;top:10px;margin:0;font-size:13px;line-height:16px;font-weight:500;text-shadow:none}
   #pill .whl{display:flex;flex-direction:row;align-items:center;gap:6px;width:calc(var(--wp,56px)*5 - 6px);padding:4px 0;
     overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior:contain}
   #pill .whl::-webkit-scrollbar{display:none}
@@ -178,7 +180,7 @@ html.pal2 #pill.popped button.active{background:var(--tag);border-color:var(--hi
   html.pal #pill.popped button.active::before{background:var(--alt);border-color:var(--alt)}
   html.pal2 #pill button.active::before{background:var(--tag);border-color:var(--edge)}
   html.pal2 #pill.popped button.active::before{border-color:var(--hi)}
-  #pill .tg{position:fixed;left:calc(100% + 10px);top:calc(50% - 21px);height:42px;display:flex;align-items:center;box-sizing:border-box;padding:0 16px;
+  #pill .tg{position:fixed;left:calc(100% + 10px);top:auto;bottom:12px;height:42px;display:flex;align-items:center;box-sizing:border-box;padding:0 16px;
     background:var(--cream);border:1px solid var(--cream);opacity:0;visibility:hidden;pointer-events:none;transform:translateX(-6px);
     transition:opacity .3s,transform .3s,visibility 0s .3s,background .25s,border-color .25s}
   #pill button.active .tg{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .3s,transform .3s,visibility 0s,background .25s,border-color .25s}
