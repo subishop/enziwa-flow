@@ -161,6 +161,40 @@ html.pal2 #pill.popped button.active{background:var(--tag);border-color:var(--hi
 @media (hover:hover){ #pill.ex button.active:hover .ex em{transform:translateX(3px)} }
 @media (hover:hover){ #pill button:not(.active):hover{background:rgba(242,234,207,.22);border-color:var(--cream)} }
 #pill button:focus-visible,.tnav:focus-visible{outline:1px solid var(--cream);outline-offset:3px}
+/* (TJ, 2 Dec) computer: the same wheel as the phone, laid on its side. Five numbers show, the middle brightest, fading out to each end;
+   a bobbing chevron at each end slides it one place (never changes the page); only a click on a number plays it; it loops for ever.
+   --wp is one step (56px). The chosen blend's name and Explore this scent sit in one label just right of the bar, the same spot on every blend. */
+@media (min-width:701px){
+  #pill{gap:4px}
+  #pill .whl{display:flex;flex-direction:row;align-items:center;gap:6px;width:calc(var(--wp,56px)*5 - 6px);padding:4px 0;
+    overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior:contain}
+  #pill .whl::-webkit-scrollbar{display:none}
+  #pill .whl .cl{display:flex}
+  #pill .whl::before,#pill .whl::after{content:"";flex:0 0 calc(var(--wp,56px)*2 - 6px);height:1px}
+  #pill button{flex:0 0 auto;width:calc(var(--wp,56px) - 6px);min-width:0;padding:0;opacity:var(--f,1)}
+  #pill button.active{opacity:1;padding:0;background:none!important;border-color:transparent!important;position:relative;isolation:isolate}
+  #pill button.active>b{opacity:var(--f,1)}
+  #pill button.active::before{content:"";position:absolute;inset:-1px;z-index:-1;background:var(--cream);border:1px solid var(--cream);opacity:var(--f,1)}
+  html.pal #pill.popped button.active::before{background:var(--alt);border-color:var(--alt)}
+  html.pal2 #pill button.active::before{background:var(--tag);border-color:var(--edge)}
+  html.pal2 #pill.popped button.active::before{border-color:var(--hi)}
+  #pill .tg{position:fixed;left:calc(100% + 10px);top:calc(50% - 21px);height:42px;display:flex;align-items:center;box-sizing:border-box;padding:0 16px;
+    background:var(--cream);border:1px solid var(--cream);opacity:0;visibility:hidden;pointer-events:none;transform:translateX(-6px);
+    transition:opacity .3s,transform .3s,visibility 0s .3s,background .25s,border-color .25s}
+  #pill button.active .tg{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .3s,transform .3s,visibility 0s,background .25s,border-color .25s}
+  #pill button.active .tg i{margin-left:0}
+  html.pal #pill.popped button.active .tg{background:var(--alt);border-color:var(--alt)}
+  html.pal2 #pill button.active .tg{background:var(--tag);border-color:var(--edge)}
+  html.pal2 #pill.popped button.active .tg{border-color:var(--hi)}
+  #pill .chv{display:flex;flex:0 0 auto;width:36px;height:42px;align-items:center;justify-content:center;color:inherit;cursor:pointer;transform:rotate(-90deg);
+    filter:drop-shadow(0 1px 5px rgba(4,30,50,.85)) drop-shadow(0 0 1px rgba(4,30,50,.6))}
+  #pill .chv.u{order:-1}
+  #pill .chv svg{display:block;width:14px;height:7px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;animation:chvU 1.8s ease-in-out infinite}
+  #pill .chv.d svg{animation-name:chvD}
+  @keyframes chvU{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  @keyframes chvD{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+  @media (prefers-reduced-motion:reduce){ #pill .chv svg{animation:none} }
+}
 @media (max-width:700px){
   #pill{left:16px;top:max(104px,13vh);bottom:auto;transform:none;flex-direction:column;align-items:flex-start;gap:4px}
   /* (TJ, 27 Nov) number wheel: three numbers show at a time (TJ, 29 Nov: was five) and the column slides under a finger, so any number of blends fits. Sliding
@@ -617,9 +651,12 @@ var TAGH=78, whlP=0, whl=null, HFY=0, whlHintSet=false;   // HFY: height of the 
 function placeTag(){   /* (TJ, 27 Nov, second pass) one box size and one spot for every blend: as wide as the longest name needs, sitting under where
      the tallest (three line) name ends, so it never moves or changes size from one fragrance to the next */
   if(!mq.matches){   // back on a wide screen (a window resized from phone size): drop everything the phone layout set, so the bar sits at the bottom again
-    var p0=$("pill"); if(p0 && p0.style.top){ p0.style.top=""; p0.style.removeProperty("--wp"); whlP=0;
-      [].forEach.call(p0.querySelectorAll(".tg"),function(t){ t.style.cssText=""; [].forEach.call(t.children,function(c){ c.style.letterSpacing=""; c.style.fontSize=""; }); });
-      [].forEach.call(p0.querySelectorAll("button"),function(b){ b.style.removeProperty("--f"); }); }
+    var p0=$("pill"); if(p0 && p0.style.top){ p0.style.top="";
+      [].forEach.call(p0.querySelectorAll(".tg"),function(t){ t.style.cssText=""; [].forEach.call(t.children,function(c){ c.style.letterSpacing=""; c.style.fontSize=""; }); }); }
+    if(!p0 || !whl || typeof SK==="undefined") return;
+    var DP=56; p0.style.setProperty("--wp",DP+"px");   // (TJ, 2 Dec) the computer wheel: one step is 56px, five steps show
+    if(Math.abs(DP-whlP)>0.01){ whlP=DP; whlCentre(SK.cur,false); } whlFade();
+    if(!whlHintSet && SK.cur<0 && !RM){ whlHintSet=true; whlHintT=setTimeout(whlHint,1200); }
     return; }
   if(!mq.matches || typeof SK==="undefined" || !pillBtns.length || !$("pill") || !W) return;
   var tgs=pillBtns.map(function(b){return b.querySelector(".tg")}).filter(Boolean); if(!tgs.length) return;
@@ -1433,27 +1470,32 @@ whl=document.createElement("div"); whl.className="whl"; pillN.appendChild(whl);
 /* (TJ, 27 Nov) the wheel is an endless loop: the list is laid out three times (a copy above and below the real buttons) and the scroll
    position is quietly moved back by one whole list whenever it leaves the middle copy, so it never reaches an end */
 var whlItems=[], whlGlide=0;
-function whlFade(){   // brightness by spot (three spots, TJ 29 Nov): middle 1, one step away .45, gone by a step and a half
-  if(!whl || !mq.matches || !whlP) return; var c=whl.scrollTop;
-  whlItems.forEach(function(b,m){ var d=Math.abs(m*whlP-c)/whlP, f=d<=1?1-.55*d:Math.max(0,.45-.9*(d-1)); b.style.setProperty("--f",f.toFixed(3)); }); }
+/* (TJ, 2 Dec) one wheel for both: upright on a phone (scrollTop), on its side on a computer (scrollLeft) */
+function wSide(){ return !mq.matches; }
+function wGet(){ return wSide()?whl.scrollLeft:whl.scrollTop; }
+function wSet(v){ if(wSide()) whl.scrollLeft=v; else whl.scrollTop=v; }
+function wTo(v,smooth){ var o={behavior:smooth?"smooth":"auto"}; o[wSide()?"left":"top"]=v; whl.scrollTo(o); }
+function whlFade(){   // brightness by spot. Phone, three spots (TJ 29 Nov): middle 1, one step away .45, gone by a step and a half.
+  if(!whl || !whlP) return; var c=wGet(), side=wSide();   // computer, five spots (TJ 2 Dec): middle 1, then .7, then .4, gone by two and a half
+  whlItems.forEach(function(b,m){ var d=Math.abs(m*whlP-c)/whlP, f=side?(d<=2?1-.3*d:Math.max(0,.4-.8*(d-2))):(d<=1?1-.55*d:Math.max(0,.45-.9*(d-1))); b.style.setProperty("--f",f.toFixed(3)); }); }
 function whlWrap(){   // keep the middle spot inside the real (middle) copy of the list
-  if(!whlP) return; var span=NB*whlP, t=whl.scrollTop;
-  if(t<span-whlP/2) whl.scrollTop=t+span; else if(t>=2*span-whlP/2) whl.scrollTop=t-span; }
-function whlCentre(i,smooth){   // the chosen number comes to rest in the middle spot, by the shortest way round; on Home the wheel shows the first three
-  if(!whl || !mq.matches || !whlP) return; var k=i>=0?i:Math.min(1,NB-1);
-  whlWrap(); var c=whl.scrollTop/whlP, m=NB+k; [k,2*NB+k].forEach(function(x){ if(Math.abs(x-c)<Math.abs(m-c)) m=x; });
+  if(!whlP) return; var span=NB*whlP, t=wGet();
+  if(t<span-whlP/2) wSet(t+span); else if(t>=2*span-whlP/2) wSet(t-span); }
+function whlCentre(i,smooth){   // the chosen number comes to rest in the middle spot, by the shortest way round; on Home the wheel shows the first three (phone) or five (computer)
+  if(!whl || !whlP) return; var k=i>=0?i:Math.min(wSide()?2:1,NB-1);
+  whlWrap(); var c=wGet()/whlP, m=NB+k; [k,2*NB+k].forEach(function(x){ if(Math.abs(x-c)<Math.abs(m-c)) m=x; });
   if(smooth){ whlT=null; clearTimeout(whlGlide); whlGlide=setTimeout(function(){ whlGlide=0; whlWrap(); whlFade(); },700); }
-  whl.scrollTo({top:m*whlP,behavior:smooth?"smooth":"auto"}); if(!smooth) whlWrap(); whlFade(); }
-whl.addEventListener("scroll",function(){ if(!whlGlide && mq.matches) whlWrap(); requestAnimationFrame(whlFade); },{passive:true});
+  wTo(m*whlP,smooth); if(!smooth) whlWrap(); whlFade(); }
+whl.addEventListener("scroll",function(){ if(!whlGlide) whlWrap(); requestAnimationFrame(whlFade); },{passive:true});
 var whlHandled=false, whlHintT=0, whlT=null;   // (TJ, 29 Nov) whlHandled: the user has touched the wheel, so the Home hint stays away
 function whlTouched(){ whlHandled=true; clearTimeout(whlHintT); }
 whl.addEventListener("touchstart",function(){ whlTouched(); if(whlGlide){ clearTimeout(whlGlide); whlGlide=0; } },{passive:true});
 whl.addEventListener("wheel",whlTouched,{passive:true});
 function whlStep(dir){   // (TJ, 29 Nov) slide the wheel one place; the page never changes. A quick second tap carries on from where the first is heading
-  if(!whl || !mq.matches || !whlP) return; whlTouched();
-  var base=(whlGlide&&whlT!==null)?whlT:(whlWrap(),Math.round(whl.scrollTop/whlP)*whlP); whlT=base+dir*whlP;
+  if(!whl || !whlP) return; whlTouched();
+  var base=(whlGlide&&whlT!==null)?whlT:(whlWrap(),Math.round(wGet()/whlP)*whlP); whlT=base+dir*whlP;
   clearTimeout(whlGlide); whlGlide=setTimeout(function(){ whlGlide=0; whlT=null; whlWrap(); whlFade(); },700);
-  whl.scrollTo({top:whlT,behavior:RM?"auto":"smooth"}); }
+  wTo(whlT,!RM); }
 [["u","Scroll scents up",-1],["d","Scroll scents down",1]].forEach(function(c){
   var el=document.createElement("div"); el.className="chv "+c[0]; el.setAttribute("role","button"); el.tabIndex=0; el.setAttribute("aria-label",c[1]);
   el.innerHTML='<svg viewBox="0 0 14 7" aria-hidden="true"><path d="'+(c[0]==="u"?"M1 6L7 1L13 6":"M1 1L7 6L13 1")+'"/></svg>';
@@ -1461,10 +1503,10 @@ function whlStep(dir){   // (TJ, 29 Nov) slide the wheel one place; the page nev
   el.onkeydown=function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); e.stopPropagation(); whlStep(c[2]); } };
   pillN.appendChild(el); });
 function whlHint(){   // (TJ, 29 Nov) once, on Home: the wheel drifts down two places and back, to show it slides
-  if(RM || whlHandled || SK.cur>=0 || !mq.matches || !whlP) return; var t0=whl.scrollTop;
+  if(RM || whlHandled || SK.cur>=0 || !whlP) return; var t0=wGet();
   clearTimeout(whlGlide); whlGlide=setTimeout(function(){ whlGlide=0; },1750+350);
-  whl.scrollTo({top:t0+2*whlP,behavior:"smooth"});
-  whlHintT=setTimeout(function(){ if(whlHandled||SK.cur>=0) return; whl.scrollTo({top:t0,behavior:"smooth"});
+  wTo(t0+2*whlP,true);
+  whlHintT=setTimeout(function(){ if(whlHandled||SK.cur>=0) return; wTo(t0,true);
     clearTimeout(whlGlide); whlGlide=setTimeout(function(){ whlGlide=0; whlWrap(); whlFade(); },750); },1050); }
 pillBtns=BL.map(function(b,j){
   var el=document.createElement("button"); el.type="button"; el.dataset.i=j; el.setAttribute("aria-label","Blend "+b.n+", "+b.name);
@@ -1480,7 +1522,7 @@ var whlCl=[0,1].map(function(side){ return BL.map(function(b,j){   // the two co
   var c=document.createElement("button"); c.type="button"; c.className="cl"; c.tabIndex=-1; c.setAttribute("aria-hidden","true");
   var n=document.createElement("b"); n.textContent=b.n; c.appendChild(n); c.onclick=function(e){ e.stopPropagation(); pillBtns[j].click(); };
   if(side) whl.appendChild(c); else whl.insertBefore(c,pillBtns[0]); return c; }); });
-whlItems=whlCl[0].concat(pillBtns,whlCl[1]);
+whlItems=whlCl[0].concat(pillBtns,whlCl[1]); placeTag();
 var exOn=null, exPop=null;
 function setEx(ok,pp){   // the explore part slides out of the chosen tag when the scene has played
   if(ok!==exOn){ exOn=ok; pillN.classList.toggle("ex",ok);
@@ -1495,8 +1537,9 @@ function wheelPick(i){ SK.cur=i; pillN.classList.toggle("idle",i<0);      // cal
     if(pal.tag){ de.style.setProperty("--tag",pal.tag); de.style.setProperty("--edge",pal.edge); de.style.setProperty("--glass",pal.glass); de.style.setProperty("--navsh",pal.navsh); } }
   pillBtns.forEach(function(x,j){ x.classList.toggle("active",j===i); x.setAttribute("aria-pressed",j===i); whlCl[0][j].classList.toggle("active",j===i); whlCl[1][j].classList.toggle("active",j===i); }); placeTag(); whlCentre(i,true); }
 function turnDial(dir){   // arrow keys move along the buttons without playing anything; Enter plays the one in focus
+  if(wSide()){ whlStep(dir); return; }   // (TJ, 2 Dec) computer: the arrow keys do what the chevrons do
   var f=pillBtns.indexOf(document.activeElement); if(f<0) f=SK.cur>=0?SK.cur:(dir>0?-1:0); pillBtns[mod(f+dir,NB)].focus(); }
-function playTop(){}
+function playTop(){ if(!wSide() || !whlP) return; var j=mod(Math.round((whlT!==null?whlT:wGet())/whlP),NB); if(j!==SK.cur) go(j); }   // computer: Enter plays the middle number
 
 // About (TJ, 19 Nov): not a pop-up but a page, the counterpart of the hero. It rises up from the bar and fills the screen above
 // it, with nothing to scroll: everything is laid out to fit, and shrunk a little to fit a small screen. Phones get tabs.
