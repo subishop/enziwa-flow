@@ -518,7 +518,21 @@ html.pal2 #pill.popped button.active{background:var(--tag);border-color:var(--hi
 var BL = [
   {n:2,name:"Tamu Orchard",top:["Crisp apple"],heart:["Soft vanilla"],base:["Powdered vanilla","Musk"],
    desc:"Clean, soft and simple. Everyday and office, unisex. Like biting into a cold apple in a sunlit kitchen.",
-   col:["#b9cf6a","#e8d7a8","#d9c7a0"], sc:["#ece4b4","#a9b86a","#4f6a32"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]}},
+   col:["#b9cf6a","#e8d7a8","#d9c7a0"], sc:["#ece4b4","#a9b86a","#4f6a32"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
+   // page palette (TJ, 3 Dec): cream words for Home, About and the chosen tag, apple red for the lit number, deep orchard green glass
+   nav:{alt:"#F4E9C8", hi:"#D2423C", tag:"rgba(16,52,30,.92)", edge:"rgba(244,233,200,.85)", glass:"rgba(12,42,24,.42)",
+        navsh:"0 1px 3px rgba(0,0,0,.85),0 0 14px rgba(6,24,12,.9)"},
+   // the garden is dense green and coral, so frosted glass would not read: solid cream letters over a soft dark green shade at the top, as on Oud Panga
+   nameStyle:{fill:["#FFF7E0","#F4E9C8","#E2D2A4"], op:0.95, glow:"rgba(10,30,16,.55)", blur:18, shade:0.40, shadeTo:0.42, shadeRGB:"12,40,22"},
+   // scene (TJ, 3 Dec): a couple in cream walk down a misty orchard garden path, she with a basket of apples, he with a small dog.
+   // Desktop: the whole picture is the sky (people included) and a cut out of the couple is the front layer, so the name passes behind
+   // both heads. Because the sky still holds the people, the front layer moves exactly with the sky (fgd the same as the sky's depth),
+   // or a doubled outline would show. Phone: the tall picture, the garden extended upward by Gemini (free) above the same couple.
+   // The hat top is only 0.20 down the wide picture, so it is enlarged by zoomW to let the heads rise into the name; headW then sets how far
+   // into the letters the heads reach (the letters' lower half passes behind his hat and her hair). keepR: the man and dog end at 0.859.
+   // Sources and work files: Downloads tamu-orchard-scene (scene-final-mist.png, scene-tall-extend.png). head: the man's hat top in the tall picture.
+   layers:{wide:{w:3840,h:2143,zoomW:1.12,headW:0.34,keepR:0.875,sky:"img/tamu-orchard-sky.webp?v=orchard1",fg:"img/tamu-orchard-fg.webp?v=orchard1",fgd:0.15},
+           tall:{w:1440,h:2560,head:0.400,sky:"img/tamu-orchard-sky-tall.webp?v=orchard1",fg:"img/empty-fg.webp"}}},
   {n:3,name:"Velvet Zawadi",top:["Strawberry"],heart:["Chocolate"],base:["Whiskey"],
    desc:"Sweet gourmand with a boozy edge. Evening and date night, unisex. Like chocolate dipped strawberries by candlelight.",
    col:["#e0606e","#7a4a32","#b87a3a"], sc:["#e58a95","#8a3a3f","#3a1a17"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]}},
@@ -808,6 +822,7 @@ function buildScene(j){
     fitName(ps,j,shape);
     if(s.headW && shape==="wide"){  /* (TJ, 21 Nov) the people's heads land just under the blend name on every desktop screen;
          headW is how far down the picture their heads start. The picture still covers the whole screen. */
+      if(s.zoomW){ ps.w*=s.zoomW; ps.h*=s.zoomW; }   /* (TJ, 3 Dec) zoomW: a picture with little room above the heads is enlarged a touch, so the heads can rise into the name; the name keeps its size */
       var wdn=WORDS[b.name.toUpperCase()], nb=nameY(0,0,ps)+nameW(ps)*wdn.h/wdn.w+28, wantW=Math.max(nb,H*0.3);
       ps.y0=Math.min(0,Math.max(H-ps.h, wantW-s.headW*ps.h));
     }
