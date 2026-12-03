@@ -266,6 +266,15 @@ html.pal2 #pill.popped button.active{background:var(--tag);border-color:var(--hi
   @keyframes chvU{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
   @keyframes chvD{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
   @media (prefers-reduced-motion:reduce){ #pill .chv svg{animation:none} }
+  /* (TJ, 3 Dec) phone: Order on WhatsApp is a button across the bottom of every blend page (not Home, which has its own) */
+  #pill #pillWa{display:flex;position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));width:auto;height:46px;min-width:0;padding:0 16px;
+    align-items:center;justify-content:center;box-sizing:border-box;background:var(--cream);border:1px solid var(--cream);color:var(--blue);text-shadow:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none;font:500 11px/1 var(--label);letter-spacing:.22em;text-indent:.22em;text-transform:uppercase;white-space:nowrap;
+    opacity:1;visibility:visible;pointer-events:auto;transform:none;touch-action:manipulation;transition:opacity .35s,transform .35s,visibility 0s,background .25s,color .25s}
+  #pill.idle #pillWa,#pill.popped #pillWa{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(8px);transition:opacity .3s,transform .3s,visibility 0s .3s}
+  html.pal #pill #pillWa{color:var(--alt)}
+  html.pal2 #pill #pillWa{background:var(--tag);border-color:var(--edge)}
+  #pill #pillWa:active{background:var(--flame);border-color:var(--flame);color:var(--cream)}
   #pill.ab{opacity:0;pointer-events:none}      /* the About page has the whole phone screen */
 }
 .tnav{position:fixed;top:max(6px,env(safe-area-inset-top));z-index:30;height:40px;padding:0 14px;font:500 11px/40px var(--label);letter-spacing:.22em;text-indent:.22em;
@@ -669,6 +678,7 @@ function placeTag(){   /* (TJ, 27 Nov, second pass) one box size and one spot fo
     var p0=$("pill"); if(p0 && p0.style.top){ p0.style.top="";
       [].forEach.call(p0.querySelectorAll(".tg"),function(t){ t.style.cssText=""; [].forEach.call(t.children,function(c){ c.style.letterSpacing=""; c.style.fontSize=""; }); }); }
     if(!p0 || !whl || typeof SK==="undefined") return;
+    if(whl.scrollTop) whl.scrollTop=0;   // (TJ, 3 Dec) coming from phone size: drop the upright scroll, or the row sits out of sight
     var DP=56; p0.style.setProperty("--wp",DP+"px");   // (TJ, 2 Dec) the computer wheel: one step is 56px, five steps show
     if(Math.abs(DP-whlP)>0.01){ whlP=DP; whlCentre(SK.cur,false); } whlFade();
     if(!whlHintSet && SK.cur<0 && !RM){ whlHintSet=true; whlHintT=setTimeout(whlHint,1200); }
@@ -693,6 +703,7 @@ function placeTag(){   /* (TJ, 27 Nov, second pass) one box size and one spot fo
   var wy=(SK.cur<0&&HFY)?HFY+H*0.06:cy;
   if(SK.cur<0&&HFY&&$("heroCity")) wy=Math.max(wy,$("heroCity").getBoundingClientRect().bottom+14+24+16+(3*P-4)/2);   // the prompt never crowds KAMPALA on a short phone   // (TJ, 29 Nov) on Home the wheel drops clear of the logo, level with the gold sprayer opposite
   pn.style.setProperty("--wp",P.toFixed(2)+"px"); pn.style.top=Math.round(wy-(3*P-4)/2)+"px";
+  if(whl && whl.scrollLeft) whl.scrollLeft=0;   // (TJ, 3 Dec) coming from computer size: drop the sideways scroll, or the numbers sit out of sight
   if(Math.abs(P-whlP)>0.01){ whlP=P; whlCentre(SK.cur,false); } whlFade();
   if(!whlHintSet && SK.cur<0 && !RM){ whlHintSet=true; whlHintT=setTimeout(whlHint,1200); }   // (TJ, 29 Nov) one time hint, first time Home is laid out on a phone
   tgs.forEach(function(tg){ tg.style.width=Math.round(w)+"px"; tg.style.left=Math.round(x)+"px"; tg.style.top=Math.round(y)+"px"; });
