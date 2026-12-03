@@ -1503,6 +1503,7 @@ function wSet(v){ if(wSide()) whl.scrollLeft=v; else whl.scrollTop=v; }
 function wTo(v,smooth){ var o={behavior:smooth?"smooth":"auto"}; o[wSide()?"left":"top"]=v; whl.scrollTo(o); }
 function whlFade(){   // brightness by spot. Phone, three spots (TJ 29 Nov): middle 1, one step away .45, gone by a step and a half.
   if(!whl || !whlP) return; var c=wGet(), side=wSide();   // computer, five spots (TJ 2 Dec): middle 1, then .7, then .4, gone by two and a half
+  if(side){ if(whl.scrollTop) whl.scrollTop=0; } else if(whl.scrollLeft) whl.scrollLeft=0;   // (TJ, 3 Dec) the wheel only ever moves one way; a stray offset the other way hid the numbers
   whlItems.forEach(function(b,m){ var d=Math.abs(m*whlP-c)/whlP, f=side?(d<=2?1-.3*d:Math.max(0,.4-.8*(d-2))):(d<=1?1-.55*d:Math.max(0,.45-.9*(d-1))); b.style.setProperty("--f",f.toFixed(3)); }); }
 function whlWrap(){   // keep the middle spot inside the real (middle) copy of the list
   if(!whlP) return; var span=NB*whlP, t=wGet();
