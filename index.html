@@ -275,6 +275,11 @@ html.pal2 #pill.popped button.active{background:var(--tag);border-color:var(--hi
   html.pal #pill #pillWa{color:var(--alt)}
   html.pal2 #pill #pillWa{background:var(--tag);border-color:var(--edge)}
   #pill #pillWa:active{background:var(--flame);border-color:var(--flame);color:var(--cream)}
+  /* (TJ, 3 Dec) a light page (nav.light, a pale photo such as Omeya Dew): the cream column and its dark shadow were unreadable on the sky,
+     so the caption, chevrons and unchosen numbers take the page's own dark colour (the colour of Home and About), with no shadow */
+  html.lite #pill .cur{color:var(--alt);text-shadow:none}
+  html.lite #pill .chv{color:var(--alt);filter:none}
+  html.lite #pill button:not(.active){color:var(--alt);border-color:color-mix(in srgb,var(--alt) 60%,transparent);background:rgba(255,255,255,.16);text-shadow:none}
   #pill.ab{opacity:0;pointer-events:none}      /* the About page has the whole phone screen */
 }
 .tnav{position:fixed;top:max(6px,env(safe-area-inset-top));z-index:30;height:40px;padding:0 14px;font:500 11px/40px var(--label);letter-spacing:.22em;text-indent:.22em;
@@ -550,7 +555,8 @@ var BL = [
    col:["#e3b54a","#8fa35a","#5f6b45"], sc:["#f1d58a","#c9a14a","#6b5a2a"], hover:true,
    bot:"o",   // its own bottle frames, lit by this scene (img/ob*), shown while this scene is behind the bottle
    // pattern button, as a share of the scene image: wide, on the horizon above the lion's back; tall, on the grass between the tree and the lion
-   nav:{alt:"#4B2A6B", hi:"#E9A23B"},   // page palette (TJ, 21 Nov): violet, opposite the page's yellow on the colour wheel; marigold gold for the lit number
+   nav:{alt:"#4B2A6B", hi:"#E9A23B", light:true},   // page palette (TJ, 21 Nov): violet, opposite the page's yellow on the colour wheel; marigold gold for the lit number. light (TJ, 3 Dec): a pale photo, so the phone number column turns violet too
+   nameStyle:{kind:"press", inner:true, tint:"75,42,107", op:0.42, d:0},   // (TJ, 3 Dec) the white glass name vanished into the pale sky: a soft see-through violet instead
    seal:{wide:[0.156,0.335], tall:[0.25,0.532]},   // tall: where TJ sketched it, on the grass just below the horizon (15 Nov)
    // order of the note pictures in the pop-up, tall and low alternating (the note data above keeps its own order)
    row:{top:["Neroli","Bergamot","African marigold"], heart:["Violet","Jasmine","Cyclamen"], base:["Cedar","Vetiver","Musk"]},
@@ -1561,7 +1567,7 @@ function setEx(ok,pp){   // the explore part slides out of the chosen tag when t
 }
 function wheelPick(i){ SK.cur=i; pillN.classList.toggle("idle",i<0);      // called whenever the page heads for a blend, or for Home
   pillWa.setAttribute("data-wa",i>=0?BL[i].n+" "+BL[i].name:""); pillWa.setAttribute("aria-label","Order "+(i>=0?BL[i].name+" ":"")+"on WhatsApp");
-  var pal=i>=0&&BL[i].nav, de=document.documentElement; de.classList.toggle("pal",!!pal); de.classList.toggle("pal2",!!(pal&&pal.tag));
+  var pal=i>=0&&BL[i].nav, de=document.documentElement; de.classList.toggle("pal",!!pal); de.classList.toggle("pal2",!!(pal&&pal.tag)); de.classList.toggle("lite",!!(pal&&pal.light));
   if(pal&&pal.cur) de.style.setProperty("--cur",pal.cur); else de.style.removeProperty("--cur");
   if(pal){ de.style.setProperty("--alt",pal.alt); de.style.setProperty("--hi",pal.hi);
     if(pal.tag){ de.style.setProperty("--tag",pal.tag); de.style.setProperty("--edge",pal.edge); de.style.setProperty("--glass",pal.glass); de.style.setProperty("--navsh",pal.navsh); } }
