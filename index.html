@@ -221,9 +221,9 @@ html.pal2 #pill.popped button.active{background:var(--tag);border-color:var(--hi
   #pill .whl .cl{display:flex}
   #pill .whl::before,#pill .whl::after{content:"";flex:0 0 calc(var(--wp,45px) - 4px)}
   #pill button{height:calc(var(--wp,45px) - 4px);flex:0 0 auto;opacity:var(--f,1);touch-action:pan-y}
-  #pill button.active{opacity:1;background:none!important;border-color:transparent!important;position:relative;isolation:isolate;-webkit-backdrop-filter:none;backdrop-filter:none}
+  #pill button.active{opacity:1;padding:0 10px;background:none!important;border-color:transparent!important;position:relative;isolation:isolate;-webkit-backdrop-filter:none;backdrop-filter:none}
   #pill button.active>b{opacity:var(--f,1)}
-  #pill button.active::before{content:"";position:absolute;inset:-3px -5px;z-index:-1;background:var(--cream);border:1px solid var(--cream);opacity:var(--f,1)}
+  #pill button.active::before{content:"";position:absolute;inset:-1px;z-index:-1;background:var(--cream);border:1px solid var(--cream);opacity:var(--f,1)}   /* (TJ, 3 Dec) same size as the other numbers, only filled: the label box now carries the name */
   html.pal #pill.popped button.active::before{background:var(--alt);border-color:var(--alt)}
   html.pal2 #pill button.active::before{background:var(--tag);border-color:var(--edge)}
   html.pal2 #pill.popped button.active::before{border-color:var(--hi)}
