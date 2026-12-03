@@ -1570,6 +1570,10 @@ function turnDial(dir){   // arrow keys move along the buttons without playing a
   if(wSide()){ whlStep(dir); return; }   // (TJ, 2 Dec) computer: the arrow keys do what the chevrons do
   var f=pillBtns.indexOf(document.activeElement); if(f<0) f=SK.cur>=0?SK.cur:(dir>0?-1:0); pillBtns[mod(f+dir,NB)].focus(); }
 function playTop(){ if(!wSide() || !whlP) return; var j=mod(Math.round((whlT!==null?whlT:wGet())/whlP),NB); if(j!==SK.cur) go(j); }   // computer: Enter plays the middle number
+/* (TJ, 3 Dec) a link ending in #number (as sent in the WhatsApp message) opens straight onto that scent */
+function openFromHash(){ var m=(location.hash||"").match(/^#(\d+)/); if(!m) return; var j=-1; BL.forEach(function(b,k){ if(String(b.n)===m[1]) j=k; }); if(j>=0 && j!==SK.cur) go(j); }
+setTimeout(openFromHash,1200);   // not on "load": the page's video can hold that back for a long time
+window.addEventListener("hashchange",openFromHash);
 
 // About (TJ, 19 Nov): not a pop-up but a page, the counterpart of the hero. It rises up from the bar and fills the screen above
 // it, with nothing to scroll: everything is laid out to fit, and shrunk a little to fit a small screen. Phones get tabs.
@@ -1823,11 +1827,14 @@ window.__spray=function(){return {i:sp.i,state:sp.state,p:+sp.p.toFixed(2),cap:+
    WA is the ENZIWA business number in international form, digits only (for example 2567XXXXXXXX). Set 18 Nov. */
 (function(){
   var WA="256773344075";   /* ENZIWA business WhatsApp (TJ, 18 Nov) */
+  /* (TJ, 3 Dec) keep it simple: "I'm interested in ordering" plus a link back to where they pressed the button.
+     A scent's link ends in #number (for example #31), which opens the site straight onto that scent. */
+  var SITE=location.origin+location.pathname;
   function msg(k){
-    if(k==="samples") return "Hi ENZIWA, I would like a sample set, please.";
-    if(k==="gifts") return "Hi ENZIWA, I would like to order several bottles as gifts.";
-    if(k) return "Hi ENZIWA, I would like to order "+k+", 50ml.";
-    return "Hi ENZIWA, I would like to order a bottle.";
+    if(k==="samples") return "Hi ENZIWA, I'm interested in ordering samples.\n"+SITE;
+    if(k==="gifts") return "Hi ENZIWA, I'm interested in ordering gifts.\n"+SITE;
+    var n=String(k||"").match(/^\s*(\d+)/);
+    return "Hi ENZIWA, I'm interested in ordering.\n"+SITE+(n?"#"+n[1]:"");
   }
   /* the scene bar steps aside once the order section is on screen */
   function go(k){ window.open("https://wa.me/"+WA+"?text="+encodeURIComponent(msg(k)),"_blank","noopener"); }
