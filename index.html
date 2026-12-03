@@ -528,10 +528,10 @@ var BL = [
    // Desktop: the whole picture is the sky (people included) and a cut out of the couple is the front layer, so the name passes behind
    // both heads. Because the sky still holds the people, the front layer moves exactly with the sky (fgd the same as the sky's depth),
    // or a doubled outline would show. Phone: the tall picture, the garden extended upward by Gemini (free) above the same couple.
-   // The hat top is only 0.20 down the wide picture, so it is enlarged by zoomW to let the heads rise into the name; headW then sets how far
-   // into the letters the heads reach (the letters' lower half passes behind his hat and her hair). keepR: the man and dog end at 0.859.
+   // headW (TJ, 3 Dec, lighter after seeing it at 1280 x 800): his hat crown and her curls only touch the foot of the letters, as on Ruby Oba,
+   // so every letter reads, the last D included. No zoom needed for that (zoomW 1.12 was tried first and covered half the letters). keepR: the man and dog end at 0.859.
    // Sources and work files: Downloads tamu-orchard-scene (scene-final-mist.png, scene-tall-extend.png). head: the man's hat top in the tall picture.
-   layers:{wide:{w:3840,h:2143,zoomW:1.12,headW:0.34,keepR:0.875,sky:"img/tamu-orchard-sky.webp?v=orchard1",fg:"img/tamu-orchard-fg.webp?v=orchard1",fgd:0.15},
+   layers:{wide:{w:3840,h:2143,headW:0.329,keepR:0.875,sky:"img/tamu-orchard-sky.webp?v=orchard1",fg:"img/tamu-orchard-fg.webp?v=orchard1",fgd:0.15},
            tall:{w:1440,h:2560,head:0.400,sky:"img/tamu-orchard-sky-tall.webp?v=orchard1",fg:"img/empty-fg.webp"}}},
   {n:3,name:"Velvet Zawadi",top:["Strawberry"],heart:["Chocolate"],base:["Whiskey"],
    desc:"Sweet gourmand with a boozy edge. Evening and date night, unisex. Like chocolate dipped strawberries by candlelight.",
