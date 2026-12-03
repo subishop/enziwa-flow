@@ -117,6 +117,7 @@ html,body{overflow:hidden;height:100%;overscroll-behavior:none}
 #pill .cur br{display:none}
 #pill .cur{color:var(--cur,inherit)}   /* (TJ, 29 Nov) a page can colour "Pick a scent" (nav.cur); Ruby Oba uses its Home and About teal */
 #pill .chv{display:none}   /* (TJ, 29 Nov) phone only */
+#pill #pillWa{display:none}   /* (TJ, 3 Dec) Order on WhatsApp beside the bar: computer only, shown once a scent is chosen */
 #pill button,.tnav{border:0;background:none;color:var(--cream);cursor:pointer;padding:0;border-radius:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #pill button{display:flex;align-items:center;justify-content:center;height:42px;min-width:44px;padding:0 10px;box-sizing:border-box;
   border:1px solid rgba(242,234,207,.75);background:rgba(9,48,76,.15);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
@@ -180,14 +181,26 @@ html.pal2 #pill.popped button.active{background:var(--tag);border-color:var(--hi
   html.pal #pill.popped button.active::before{background:var(--alt);border-color:var(--alt)}
   html.pal2 #pill button.active::before{background:var(--tag);border-color:var(--edge)}
   html.pal2 #pill.popped button.active::before{border-color:var(--hi)}
-  #pill .tg{position:fixed;left:calc(100% + 10px);top:auto;bottom:12px;height:42px;display:flex;align-items:center;box-sizing:border-box;padding:0 16px;
-    background:var(--cream);border:1px solid var(--cream);opacity:0;visibility:hidden;pointer-events:none;transform:translateX(-6px);
+  /* (TJ, 3 Dec) the chosen scent's label opens on the LEFT of the bar (it slides out from the bar, mirrored); Order on WhatsApp sits on the right */
+  #pill .tg{position:fixed;left:auto;right:calc(100% + 10px);top:auto;bottom:12px;height:42px;display:flex;align-items:center;box-sizing:border-box;padding:0 16px;
+    background:var(--cream);border:1px solid var(--cream);opacity:0;visibility:hidden;pointer-events:none;transform:translateX(6px);
     transition:opacity .3s,transform .3s,visibility 0s .3s,background .25s,border-color .25s}
   #pill button.active .tg{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .3s,transform .3s,visibility 0s,background .25s,border-color .25s}
   #pill button.active .tg i{margin-left:0}
   html.pal #pill.popped button.active .tg{background:var(--alt);border-color:var(--alt)}
   html.pal2 #pill button.active .tg{background:var(--tag);border-color:var(--edge)}
   html.pal2 #pill.popped button.active .tg{border-color:var(--hi)}
+  #pill #pillWa{display:flex;position:absolute;left:calc(100% + 10px);bottom:12px;width:auto;height:42px;min-width:0;padding:0 16px;box-sizing:border-box;
+    background:var(--cream);border:1px solid var(--cream);color:var(--blue);text-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;
+    font:500 9.5px/1 var(--label);letter-spacing:.2em;text-transform:uppercase;white-space:nowrap;
+    opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .3s,transform .3s,visibility 0s,background .25s,border-color .25s,color .25s}
+  #pill.idle #pillWa{opacity:0;visibility:hidden;pointer-events:none;transform:translateX(-6px);transition:opacity .3s,transform .3s,visibility 0s .3s}
+  html.pal #pill #pillWa{color:var(--alt)}
+  html.pal2 #pill #pillWa{background:var(--tag);border-color:var(--edge)}
+  @media (hover:hover){ #pill #pillWa:hover{background:var(--flame);border-color:var(--flame);color:var(--cream)} }
+  @media (max-width:1150px){   /* narrow computer screens: the longest label (Timbila Truffle Royale with Explore) is tightened so it stays on screen */
+    #pill .tg{padding:0 12px} #pill button .tg i{letter-spacing:.1em} #pill button .ex{letter-spacing:.1em}
+    #pill.ex button.active .ex{margin-left:10px;padding-left:10px} #pill #pillWa{padding:0 12px;letter-spacing:.12em} }
   #pill .chv{display:flex;flex:0 0 auto;width:36px;height:42px;align-items:center;justify-content:center;color:inherit;cursor:pointer;transform:rotate(-90deg);
     filter:drop-shadow(0 1px 5px rgba(4,30,50,.85)) drop-shadow(0 0 1px rgba(4,30,50,.6))}
   #pill .chv.u{order:-1}
@@ -1524,7 +1537,9 @@ var whlCl=[0,1].map(function(side){ return BL.map(function(b,j){   // the two co
   var c=document.createElement("button"); c.type="button"; c.className="cl"; c.tabIndex=-1; c.setAttribute("aria-hidden","true");
   var n=document.createElement("b"); n.textContent=b.n; c.appendChild(n); c.onclick=function(e){ e.stopPropagation(); pillBtns[j].click(); };
   if(side) whl.appendChild(c); else whl.insertBefore(c,pillBtns[0]); return c; }); });
-whlItems=whlCl[0].concat(pillBtns,whlCl[1]); placeTag();
+whlItems=whlCl[0].concat(pillBtns,whlCl[1]);
+var pillWa=document.createElement("button"); pillWa.type="button"; pillWa.id="pillWa"; pillWa.textContent="Order on WhatsApp"; pillWa.setAttribute("data-wa",""); pillN.appendChild(pillWa);   // (TJ, 3 Dec) the WhatsApp handler below reads data-wa
+placeTag();
 var exOn=null, exPop=null;
 function setEx(ok,pp){   // the explore part slides out of the chosen tag when the scene has played
   if(ok!==exOn){ exOn=ok; pillN.classList.toggle("ex",ok);
@@ -1533,6 +1548,7 @@ function setEx(ok,pp){   // the explore part slides out of the chosen tag when t
   if(pp!==exPop){ exPop=pp; pillN.classList.toggle("popped",pp); }
 }
 function wheelPick(i){ SK.cur=i; pillN.classList.toggle("idle",i<0);      // called whenever the page heads for a blend, or for Home
+  pillWa.setAttribute("data-wa",i>=0?BL[i].n+" "+BL[i].name:""); pillWa.setAttribute("aria-label","Order "+(i>=0?BL[i].name+" ":"")+"on WhatsApp");
   var pal=i>=0&&BL[i].nav, de=document.documentElement; de.classList.toggle("pal",!!pal); de.classList.toggle("pal2",!!(pal&&pal.tag));
   if(pal&&pal.cur) de.style.setProperty("--cur",pal.cur); else de.style.removeProperty("--cur");
   if(pal){ de.style.setProperty("--alt",pal.alt); de.style.setProperty("--hi",pal.hi);
