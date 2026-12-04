@@ -162,6 +162,10 @@ html.pal2 #pill button.active{background:var(--tag);border-color:var(--edge);col
 html.pal2 #pill button.active .ex{border-left-color:color-mix(in srgb,var(--alt) 45%,transparent);border-top-color:color-mix(in srgb,var(--alt) 40%,transparent)}
 html.pal2 #pill.popped button.active{background:var(--tag);border-color:var(--hi);color:var(--alt)}
 #pill button b{transition:color .3s}
+/* (TJ, 4 Dec) while the notes pop up is open the whole scent bar (wheel, caption, glass, label box, Order on WhatsApp) fades away and cannot be tapped; Home and About stay */
+html.popgoal #pill{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s}
+html.popgoal #pill *{pointer-events:none!important}
+@media (prefers-reduced-motion:reduce){ html.popgoal #pill{transition:none} }
 #pill .whl{display:contents} #pill .whl .cl{display:none}   /* (TJ, 27 Nov) the numbers sit in a wheel; only a phone makes it scroll */
 #pill .tg{display:contents}   /* (TJ, 27 Nov) wraps the name and Explore row; only a phone makes it a box of its own */
 @media (hover:hover){ #pill.ex button.active:hover .ex em{transform:translateX(3px)} }
@@ -331,8 +335,11 @@ html.pal2 #pill.popped button.active{background:var(--tag);border-color:var(--hi
 #bloom{position:fixed;inset:0;width:100%;height:100%;z-index:33;pointer-events:none;display:none;color:#FCF8EA;opacity:.9;overflow:visible}   /* the hue of the frosted blend name */
 #veil{position:fixed;z-index:32;display:none;opacity:0;background:rgba(255,248,232,.42);
   -webkit-backdrop-filter:blur(16px) saturate(1.08);backdrop-filter:blur(16px) saturate(1.08)}
-#popX{position:absolute;top:14px;right:18px;z-index:2;border:0;background:none;color:var(--blue);font-size:28px;line-height:1;cursor:pointer}
+#popX{position:absolute;top:14px;right:18px;z-index:2;border:0;background:none;color:var(--pop,var(--blue));font-size:28px;line-height:1;cursor:pointer}
 /* pop-up content: what used to sit in the bottom panel */
+#veil .num,#veil .name{color:var(--pop,var(--blue))}   /* (TJ, 4 Dec) a page can give its pop up one colour (nav.pop); every other page keeps the brand blue */
+#veil .order{background:var(--pop,var(--blue));border-color:var(--pop,var(--blue))}
+#veil .order:hover{background:var(--flame);border-color:var(--flame)}
 #veil .pin{position:absolute;inset:0;overflow:auto;padding:clamp(28px,5vh,60px) clamp(28px,5vw,96px)}
 #veil .name{font-size:clamp(34px,5.4vh,58px)}
 #veil .desc{font-size:15px;max-width:44ch}
@@ -344,10 +351,10 @@ html.pal2 #pill.popped button.active{background:var(--tag);border-color:var(--hi
 /* specimen tags: a small cream card per note, placed by hand for each picture, joined to it by a hairline and a dot */
 #noteRow .tag{position:absolute;transform:translate(-50%,-50%);background:rgba(255,251,242,.95);border:1px solid rgba(17,107,158,.18);
   box-shadow:0 4px 14px rgba(60,40,10,.14);padding:5px 11px 4px;text-align:center;white-space:nowrap;pointer-events:none;z-index:2}
-#noteRow .tag b{display:block;font:500 11px var(--label);letter-spacing:.16em;text-transform:uppercase;color:var(--blue)}
+#noteRow .tag b{display:block;font:500 11px var(--label);letter-spacing:.16em;text-transform:uppercase;color:var(--pop,var(--blue))}
 #noteRow .tag i{display:block;font:400 8.5px var(--label);letter-spacing:.26em;text-transform:uppercase;color:#8a7a55;font-style:normal;margin-top:2px}
-#noteRow .hl{position:absolute;height:1px;background:rgba(17,107,158,.5);transform-origin:0 50%;pointer-events:none;z-index:1}
-#noteRow .hd{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--blue);transform:translate(-50%,-50%);z-index:1}
+#noteRow .hl{position:absolute;height:1px;background:var(--popl,rgba(17,107,158,.5));transform-origin:0 50%;pointer-events:none;z-index:1}
+#noteRow .hd{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--pop,var(--blue));transform:translate(-50%,-50%);z-index:1}
 #card{z-index:45}
 /* the bottle, lifted out of the scene and set in the pop-up in front of the glass */
 #btop{position:fixed;inset:0;width:100%;height:100%;z-index:34;pointer-events:none;display:none}   /* above the glass and frame, behind the notes */
@@ -575,8 +582,8 @@ var BL = [
    col:["#e3b54a","#8fa35a","#5f6b45"], sc:["#f1d58a","#c9a14a","#6b5a2a"], hover:true,
    bot:"o",   // its own bottle frames, lit by this scene (img/ob*), shown while this scene is behind the bottle
    // pattern button, as a share of the scene image: wide, on the horizon above the lion's back; tall, on the grass between the tree and the lion
-   nav:{alt:"#4B2A6B", hi:"#E9A23B", light:true},   // page palette (TJ, 21 Nov): violet, opposite the page's yellow on the colour wheel; marigold gold for the lit number. light (TJ, 3 Dec): a pale photo, so the phone number column turns violet too
-   nameStyle:{kind:"press", inner:true, tint:"75,42,107", op:0.42, d:0},   // (TJ, 3 Dec) the white glass name vanished into the pale sky: a soft see-through violet instead
+   nav:{alt:"#7340A0", pop:"#7340A0", hi:"#E9A23B", light:true},   // page palette (TJ, 21 Nov): violet, opposite the page's yellow on the colour wheel; marigold gold for the lit number. light (TJ, 3 Dec): a pale photo, so the phone number column turns violet too
+   nameStyle:{kind:"press", inner:true, tint:"115,64,160", op:0.8, d:0},   // (TJ, 3 Dec) the white glass name vanished into the pale sky: a soft see-through violet instead
    seal:{wide:[0.156,0.335], tall:[0.25,0.532]},   // tall: where TJ sketched it, on the grass just below the horizon (15 Nov)
    // order of the note pictures in the pop-up, tall and low alternating (the note data above keeps its own order)
    row:{top:["Neroli","Bergamot","African marigold"], heart:["Violet","Jasmine","Cyclamen"], base:["Cedar","Vetiver","Musk"]},
@@ -1192,9 +1199,9 @@ function openPop(e){
   var tg=pillBtns[sealJ], sv=tg&&tg.querySelector(".ex span"); if(!sv) return;
   var r=sv.getBoundingClientRect();   // the pattern band grows out of the underlined words in the chosen tag
   pop.s0={x:r.left+r.width/2, y:r.top+r.height/2, k:Math.min(r.width,56)/25.65};
-  pop.i=sealJ; fillPop(sealJ); pop.goal=1; key="";
+  pop.i=sealJ; fillPop(sealJ); pop.goal=1; document.documentElement.classList.add("popgoal"); key="";
 }
-function closePop(){ pop.goal=0; }
+function closePop(){ pop.goal=0; document.documentElement.classList.remove("popgoal"); }
 // The bottle joins the pop-up: it leaves the scene, puts its cap on as it travels (from wherever the cap was: off, lifting,
 // going back on, or already on mid spin), and settles at the far right above vetiver and musk, its cap rising out of the top
 // edge of the frame, clear of the blend name and the close button. Closing plays it all back, cap included.
@@ -1662,6 +1669,7 @@ function wheelPick(i){ SK.cur=i; pillN.classList.toggle("idle",i<0);      // cal
 function applyPal(i){
   var pal=i>=0&&BL[i].nav, de=document.documentElement; de.classList.toggle("pal",!!pal); de.classList.toggle("pal2",!!(pal&&pal.tag)); de.classList.toggle("lite",!!(pal&&pal.light));
   if(pal&&pal.cur) de.style.setProperty("--cur",pal.cur); else de.style.removeProperty("--cur");
+  if(pal&&pal.pop){ de.style.setProperty("--pop",pal.pop); de.style.setProperty("--popl",pal.pop+"80"); } else { de.style.removeProperty("--pop"); de.style.removeProperty("--popl"); }
   if(pal){ de.style.setProperty("--alt",pal.alt); de.style.setProperty("--hi",pal.hi);
     if(pal.tag){ de.style.setProperty("--tag",pal.tag); de.style.setProperty("--edge",pal.edge); de.style.setProperty("--glass",pal.glass); de.style.setProperty("--navsh",pal.navsh); } }
   placeTag(); }
