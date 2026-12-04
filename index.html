@@ -583,15 +583,18 @@ var BL = [
    // page palette (4 Dec): a near black carved room, so warm gold words and edges, ember orange for the lit number, near black brown glass
    nav:{alt:"#E6BE6A", cur:"#E6BE6A", hi:"#E8743A", tag:"rgba(26,16,6,.92)", edge:"rgba(230,190,106,.85)", glass:"rgba(20,12,4,.45)",
         navsh:"0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(10,6,2,.95)"},
-   // the name in gold (TJ, 4 Dec: "gold letters"): solid metallic gold, light at the top, deeper in the middle, catching light again at the foot
+   // the name in gold (TJ, 4 Dec: "gold letters"): metallic gold, light at the top, deeper in the middle, catching light again at the foot
    oneLineW:true,   // computer screens: the name on one line (WORDS "TIMBILA TRUFFLE ROYALE 1"), sized above the bottle cap like the other names, so it clears both heads; phones keep three lines
-   nameStyle:{fill:["#FCEBB8","#E8BE66","#B8842F","#D9A851"], op:1, glow:"rgba(0,0,0,.6)", blur:14, shade:0.25, shadeTo:0.35, shadeRGB:"10,6,2"},
+   nameOnTag:0.6965,   // phones (TJ, 4 Dec): the three line name is exactly as wide as the label box, on its centre line, 13px above it (0.6965: the share of the outline box the letters fill)
+   // (TJ, 4 Dec, second pass: "too bright") an older antique gold, nearer bronze and brass, a little see through so the carved wall shows in the letters
+   nameStyle:{fill:["#D9B36A","#B88A3E","#8C6424","#A87B34"], op:0.85, glow:"rgba(0,0,0,.45)", blur:10, shade:0.25, shadeTo:0.35, shadeRGB:"10,6,2"},
    // scene (TJ, 4 Dec): a black and gold carved room, he lights a cigar in a leather chair, she pours from a bottle into a glass tower.
    // Nothing cut out yet, so the front layer is the empty placeholder on both shapes and the name sits over the wall above their heads.
    // headW: her hair top (she is the taller); with the one line name it lands at 30 percent of the screen height, well under the letters.
    // head (phones): her hair top, 14px under the bottle's base as on the other pages. midX: the middle of the two people in the tall picture.
    // Sources: lab/scene-options timbila-royale-black-gold-room-wide.jpg and -tall.jpg
-   layers:{wide:{w:3584,h:2016,headW:0.30,sky:"img/timbila-royale-sky.webp?v=royale1",fg:"img/empty-fg.webp"},
+   // zoomW and headGap (TJ, 4 Dec: her head "much closer" to the name): the picture enlarged so her hair top can sit headGap px under the foot of the letters on every computer screen
+   layers:{wide:{w:3584,h:2016,headW:0.30,zoomW:1.15,headGap:16,sky:"img/timbila-royale-sky.webp?v=royale1",fg:"img/empty-fg.webp"},
            tall:{w:2178,h:4852,head:0.452,zoom:0.94,midX:0.4875,sky:"img/timbila-royale-sky-tall.webp?v=royale2",fg:"img/empty-fg.webp"}}},
    // phone (4 Dec): the tall picture has plain darkness added above (450px) and a dark floor below (530px), so it is fitted by the
    // screen width; zoom 0.94 trims the spare edge so his shoe (0.009) and her fingertips (0.966) both stay on screen; midX centres that span
@@ -710,6 +713,7 @@ var TAGH=78, whlP=0, whl=null, HFY=0, whlHintSet=false;   // HFY: height of the 
 function placeTag(){   /* (TJ, 27 Nov, second pass) one box size and one spot for every blend: as wide as the longest name needs, sitting under where
      the tallest (three line) name ends, so it never moves or changes size from one fragrance to the next */
   if(!mq.matches){   // back on a wide screen (a window resized from phone size): drop everything the phone layout set, so the bar sits at the bottom again
+    TGB=null;
     var p0=$("pill"); if(p0 && p0.style.top){ p0.style.top="";
       [].forEach.call(p0.querySelectorAll(".tg"),function(t){ t.style.cssText=""; [].forEach.call(t.children,function(c){ c.style.letterSpacing=""; c.style.fontSize=""; }); }); }
     if(!p0 || !whl || typeof SK==="undefined") return;
@@ -742,6 +746,8 @@ function placeTag(){   /* (TJ, 27 Nov, second pass) one box size and one spot fo
   if(Math.abs(P-whlP)>0.01){ whlP=P; whlCentre(SK.cur,false); } whlFade();
   if(!whlHintSet && SK.cur<0 && !RM){ whlHintSet=true; whlHintT=setTimeout(whlHint,1200); }   // (TJ, 29 Nov) one time hint, first time Home is laid out on a phone
   tgs.forEach(function(tg){ tg.style.width=Math.round(w)+"px"; tg.style.left=Math.round(x)+"px"; tg.style.top=Math.round(y)+"px"; });
+  var nb2={x:Math.round(x),y:Math.round(y),w:Math.round(w)};   // (4 Dec) a page whose name is pinned to the box follows it
+  if(!TGB || TGB.x!==nb2.x || TGB.y!==nb2.y || TGB.w!==nb2.w){ TGB=nb2; BL.forEach(function(b,j){ if(b.nameOnTag && PS[j] && pinName(PS[j],j)) composeScene(j); }); }
 }
 var L={s:1,x:0,y:0,lift:0}, MS=1;  // MS: on a tall phone screen the mist and its reveal are drawn larger around the nozzle
 function size(){
@@ -803,6 +809,14 @@ function fitName(ps,j,shape){
   var nh=nw*wd.h/wd.w, y=Math.max(sceneY0(ps)+NAMEBOX.y*ps.h, NAVCLR);
   ps.nw=nw; ps.ny=Math.max(NAVCLR,Math.min(y,lim-nh));
 }
+var TGB=null;   // the phone label box (left, top, width) as placeTag last set it
+function pinName(ps,j){   /* (TJ, 4 Dec) phone, a page with nameOnTag: the name block as wide as the label box, on its centre line, its foot 13px above the box;
+     smaller only when that would rise into Home and About. It stays put while the picture drifts, as the box does. */
+  var b=BL[j]; if(!b.nameOnTag || !TGB || shapeNow()!=="tall") return false;
+  var wd=wordOf(j), foot=TGB.y-13, nw=TGB.w/b.nameOnTag, nh=nw*wd.h/wd.w;
+  if(foot-nh<NAVCLR){ nh=foot-NAVCLR; nw=nh*wd.w/wd.h; } if(nh<20) return false;
+  ps.nw=nw; ps.nx=TGB.x+TGB.w/2-nw/2; ps.ny=foot-nh; ps.path=namePath(j,nw); ps.done=""; return true;
+}
 function frostCopy(src,w,h){                   // the sky as seen through the glass: blurred, lifted, a touch richer, milky sheen
   var g=mk(Math.max(1,Math.round(w)),Math.max(1,Math.round(h))), c=g.getContext("2d");
   if(FILTER_OK){
@@ -838,11 +852,12 @@ function buildScene(j){
       ph=Math.max(W*SPARE*s.h/s.w, want/s.head, (H-want)/(1-s.head))*(s.zoom||1); pw=ph*s.w/s.h;   // zoom: the people a little larger
       ps.w=pw; ps.h=ph; ps.y0=want-s.head*ph;
     }
-    fitName(ps,j,shape);
+    fitName(ps,j,shape); pinName(ps,j);
     if(s.headW && shape==="wide"){  /* (TJ, 21 Nov) the people's heads land just under the blend name on every desktop screen;
          headW is how far down the picture their heads start. The picture still covers the whole screen. */
       if(s.zoomW){ ps.w*=s.zoomW; ps.h*=s.zoomW; }   /* (TJ, 3 Dec) zoomW: a picture with little room above the heads is enlarged a touch, so the heads can rise into the name; the name keeps its size */
       var wdn=wordOf(j), nb=nameY(0,0,ps)+nameW(ps)*wdn.h/wdn.w+28, wantW=Math.max(nb,H*0.3);
+      if(s.headGap!=null) wantW=nb-28+s.headGap;   // (4 Dec) a page can pin the heads a set gap under the foot of its name
       ps.y0=Math.min(0,Math.max(H-ps.h, wantW-s.headW*ps.h));
     }
     if(s.midX){   /* (TJ, 27 Nov) the couple's middle (midX, a fraction of the picture width) sits on the middle of the screen */
@@ -898,11 +913,11 @@ function sceneU(j,p){ return cl((p-(START+SEG*(j+T.press)))/SEG); }   // 0 when 
 function composeScene(j,p){
   var ps=PS[j]; if(!ps) return;
   if(p==null||isNaN(p)) p=cur; if(p==null||isNaN(p)) p=0;
-  var u=sceneU(j,p), os=layerOff(ps,u,DEPTH.sky), ow=layerOff(ps,u,DEPTH.word), of=layerOff(ps,u,ps.fgd!=null?ps.fgd:DEPTH.fg);
+  var u=sceneU(j,p), os=layerOff(ps,u,DEPTH.sky), ow=ps.nx!=null?[0,0]:layerOff(ps,u,DEPTH.word), of=layerOff(ps,u,ps.fgd!=null?ps.fgd:DEPTH.fg);
   var k=[os,ow,of].map(function(o){return Math.round(o[0]*4)+","+Math.round(o[1]*4)}).join("|")+"|"+W+"|"+H+"|"+dpr;
   if(k===ps.done) return false; ps.done=k;
   var cv=SC[j]; if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
-  var c=cv.getContext("2d"), x0=sceneX0(ps), y0=sceneY0(ps), ny=nameY(y0,ps.h,ps), nx=W/2-nameW(ps)/2;   // the name stays centred on screen
+  var c=cv.getContext("2d"), x0=sceneX0(ps), y0=sceneY0(ps), ny=nameY(y0,ps.h,ps), nx=ps.nx!=null?ps.nx:W/2-nameW(ps)/2;   // the name stays centred on screen (or on a pinned spot, pinName)
   c.setTransform(dpr,0,0,dpr,0,0); c.globalAlpha=1;
   c.drawImage(ps.sky,x0+os[0],y0+os[1],ps.w,ps.h);
   var ns=(shapeNow()==="tall" && BL[j].nameStyleTall) || BL[j].nameStyle;   // a page can style its name differently on phones
