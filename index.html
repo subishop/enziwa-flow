@@ -73,6 +73,11 @@ html,body{overflow:hidden;height:100%;overscroll-behavior:none}
 /* composite layer: previous scene (or cream before the first spray), the new scene revealed through the mist,
    the Blender bottle (multiply for tint and shadow, screen for highlights), the white mist on top */
 #fx{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+/* (TJ, 4 Dec) from Home the canvas rises over the Home picture while the bottle flies in and sprays, so the scene grows out of the
+   spray over Home and no cream page shows; the mist gets its own layer that only lightens what is under it (screen), so no dark box */
+#fxm{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;mix-blend-mode:screen}
+html.fly #fx{z-index:7} html.fly #fxm{display:block;z-index:8}
+html.fly #hero,html.fly #hero *{pointer-events:none !important}
 
 /* panel */
 #panel{position:absolute;left:50%;bottom:0;z-index:5;width:min(980px,94vw);opacity:0;pointer-events:none;
@@ -454,6 +459,7 @@ html.pal2 #pill.popped button.active{background:var(--tag);border-color:var(--hi
 <div id="track">
   <div id="stage">
     <canvas id="fx"></canvas>
+    <canvas id="fxm" aria-hidden="true"></canvas>
 
     <div id="hero">
       <img src="img/bl_00.webp" alt="">
@@ -615,12 +621,13 @@ var BL = [
 ];
 var TIERS=["top","heart","base"], TL={top:"Top",heart:"Heart",base:"Base"};
 var CREAM="#F2EACF";
+var HFZ=false;   // (TJ, 4 Dec) Home held still: the couple freeze from the tap on a number until Home is hidden
 var HERO=0; BL.forEach(function(b,j){ if(b.name==="Omeya Dew") HERO=j; });   // the photo scene the hero is sized from (Omeya Dew)
 
 var RM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var mq = window.matchMedia("(max-width:700px)");
 var $=function(id){return document.getElementById(id)};
-var stage=$("stage"), track=$("track"), hero=$("hero"), fx=$("fx"), fc=fx.getContext("2d"), panel=$("panel"), groups=$("groups"),
+var stage=$("stage"), track=$("track"), hero=$("hero"), fx=$("fx"), fc=fx.getContext("2d"), fxm=$("fxm"), mfc=fxm.getContext("2d"), panel=$("panel"), groups=$("groups"),
     card=$("card"), scrim=$("scrim"), pillCur=$("pillCur"), pillBtns=[].slice.call(document.querySelectorAll("#pill button[data-i]"));
 
 // timeline inside one blend (t from 0 to 1)
@@ -693,6 +700,7 @@ function mk(w,h){var c=document.createElement("canvas");c.width=w;c.height=h;ret
 var M=mk(1,1), mc=M.getContext("2d");          // reveal mask, stage space
 var SS=mk(1,1), ssx=SS.getContext("2d");       // scene cut by the mask
 var FZ=mk(1,1), fzx=FZ.getContext("2d");       // frozen composite while fading back
+var ZF=mk(1,1), ZM=mk(1,1);                    // (4 Dec) a scene and mist left behind by a second tap over Home, fading out
 var SC=BL.map(function(){return mk(1,1)});     // one scene per blend
 
 /* (TJ, 27 Nov) phone: the chosen blend's bottle stands in the upper right, level with the column of numbers (same height as before).
@@ -754,9 +762,9 @@ function size(){
   H=stage.clientHeight; W=stage.clientWidth;
   track.style.height=H+"px";   // tap only: no scroll length
   dpr=Math.min(window.devicePixelRatio||1,1.5);
-  fx.width=Math.round(W*dpr); fx.height=Math.round(H*dpr);
+  fx.width=Math.round(W*dpr); fx.height=Math.round(H*dpr); fxm.width=fx.width; fxm.height=fx.height;
   [M,SS].forEach(function(c){c.width=W;c.height=H});
-  FZ.width=fx.width; FZ.height=fx.height;
+  FZ.width=fx.width; FZ.height=fx.height; ZF.width=ZM.width=fx.width; ZF.height=ZM.height=fx.height;
   var mob=W/H<0.9, base=H*(mob?0.43:0.60), capT=H*(mob?0.03:0.04);   // upright screens (phones and portrait tablets) get the smaller bottle (TJ, 21 Nov)
   var s=(base-capT)/(SQ.base-SQ.capTop);
   L={s:s, x:W/2-SQ.cx*s, y:base-SQ.base*s, lift:0};
@@ -1438,7 +1446,7 @@ void main(){
   }
   function tick(now){
     requestAnimationFrame(tick);
-    if(hero.style.visibility==="hidden"){ last=now; return; }
+    if(hero.style.visibility==="hidden"||HFZ){ last=now; return; }   // hidden, or held still under the spray
     var dt=Math.min(.05,(now-(last||now))/1000); last=now;
     var c=RM?0.5:(now-T0)/PER, ph=c-Math.floor(c), b=breath(ph), s=stream(ph);
     var cp=$("heroCouple"), cv2=$("coupleVid");
@@ -1471,7 +1479,12 @@ var sp={i:-1,state:"idle",p:0,fade:0}, jumpI=null;
    and sprays, and its scene is revealed over the one the visitor came from (any order, any jump). From Home, the price
    bottle flies from its place to the centre and fades into the spinning blend bottle; Home plays that backwards. */
 var T_REST=0.74;                                 // where a blend rests: cap back on, panel in, before the spin out
-var NV={hero:1, under:null, at:-1, bA:1, q:[], busy:false, next:null, inT:false};
+var NV={hero:1, under:null, at:-1, bA:1, q:[], busy:false, next:null, inT:false, hold:false, fly:false, zf:0};
+/* (TJ, 4 Dec) hold: a scent was tapped on Home and Home is still showing; fly: the canvas is lifted over Home (html.fly). Both end in
+   endFly() the moment the new scene fully covers the screen; the bar keeps Home colours (palW waits) until then. */
+function endFly(){ NV.fly=false; NV.hold=false; NV.zf=0; HFZ=false; NV.hero=0; hero.style.opacity=0; hero.style.visibility="hidden"; heroB.style.visibility="";
+  document.documentElement.classList.remove("fly"); mfc.setTransform(1,0,0,1,0,0); mfc.clearRect(0,0,fxm.width,fxm.height);
+  if(NV.palW!==undefined){ var w=NV.palW; NV.palW=undefined; applyPal(w); } key=""; }
 function posOf(i,t){ return START+SEG*(i+t); }
 function easeOut(x){ return 1-(1-x)*(1-x); }
 function navStep(dt){
@@ -1496,6 +1509,12 @@ function flyOff(){ flyB.style.display="none"; }
 function setCap(i){ wheelPick(i); }
 function go(target){
   closeAbout();
+  if(target>=0 && NV.hold){                      // (TJ, 4 Dec) Home is still under the bottle: the next scent sprays over Home too
+    if(target===NV.tgt) return;
+    NV.q.length=0; NV.next=null; NV.inT=false;
+    if(NV.fly){ NV.busy=true; homeAgain(target); return; }
+    NV.busy=false; NV.at=-1;                     // not off Home yet: simply start again
+  }
   if(NV.busy){
     /* (TJ, 29 Nov) a new tap wins at once: between two blends the change in progress is dropped and the new one starts from
        whichever bottle is on screen, so nothing queues up and the page never plays catch up */
@@ -1507,6 +1526,7 @@ function go(target){
     } else { NV.next=target; setCap(target); return; }
   }
   if(target===NV.at) return;
+  if(NV.at<0 && target>=0){ NV.hold=true; HFZ=true; }   // the couple freeze the instant a number is tapped on Home
   NV.busy=true; NV.tgt=target; NV.next=null; NV.inT=false; setCap(target); if(target>=0) ensure(target);
   var from=NV.at, q=NV.q, r0, h0, a0;
   q.push({wait:function(){ closePop(); return pop.t<=0.0005; }});
@@ -1520,27 +1540,48 @@ function go(target){
     q.push({wait:function(){ return outShown>=0.99; }});
   }
   if(target<0){                                  // Home: the spun out bottle becomes the price bottle and flies back
-    q.push({d:0.35, start:function(){ r0=canvasRect(); heroB.style.visibility="hidden"; },
+    q.push({d:0.35, start:function(){ if(NV.fly||NV.hold) endFly(); r0=canvasRect(); heroB.style.visibility="hidden"; },
             f:function(k){ flyAt(r0,k); NV.bA=1-k; }});
     q.push({d:0.9, f:function(k){ var e=ease(k); NV.hero=e; flyAt(lerpR(r0,heroRect(),e),1); },
             end:function(){ flyOff(); heroB.style.visibility=""; NV.hero=1; }});
   } else {
     var b2b=from>=0;
-    if(from<0){                                  // from Home: the price bottle flies to the centre as the hero fades
-      q.push({d:0.6, start:function(){ h0=heroRect(); heroB.style.visibility="hidden"; NV.bA=0; NV.under=-1; tgt=posOf(target,0); },
-              f:function(k){ var e=ease(k); NV.hero=1-e; flyAt(lerpR(h0,canvasRect(),e),1); }});
+    if(from<0){                                  // from Home: the price bottle flies to the centre over Home, which stays (TJ, 4 Dec)
+      q.push({d:0.6, start:function(){ h0=heroRect(); heroB.style.visibility="hidden"; NV.bA=0; NV.under=-1; NV.hero=1;
+                NV.fly=true; NV.flyT=target; document.documentElement.classList.add("fly"); tgt=posOf(target,0); },
+              f:function(k){ flyAt(lerpR(h0,canvasRect(),ease(k)),1); }});
     } else {
       q.push({d:0, start:function(){ NV.under=from; tgt=posOf(target,0); }});
     }
+  }
+  arrive(target,b2b);
+}
+function arrive(target,b2b){ var q=NV.q;
+  if(target>=0){
     q.push({d:b2b?0.55:0.6, start:function(){ NV.inT=true; NV.bA=b2b?0:1; },  // spin in; the price bottle fades into the turning blend bottle
             f:function(k){ tgt=posOf(target,T.ho1*easeOut(k)); if(b2b) NV.bA=Math.min(1,k/0.35);
               if(flyB.style.display==="block") flyAt(canvasRect(),1-ease(rng(k,0,0.45))); },
-            end:function(){ flyOff(); heroB.style.visibility=""; NV.bA=1; }});
+            end:function(){ flyOff(); if(!NV.hold) heroB.style.visibility=""; NV.bA=1; }});   // Home's own bottle stays away while Home shows
     q.push({d:0.35, f:function(k){ tgt=posOf(target,T.ho1+(T.press+0.01-T.ho1)*ease(k)); }});   // cap lifts, the spray plays
     q.push({d:0.9, f:function(k){ tgt=posOf(target,T.press+0.01+(T_REST-T.press-0.01)*ease(k)); }});
   }
-  q.push({d:0, start:function(){ NV.at=target; NV.busy=false; NV.inT=false;
+  q.push({d:0, start:function(){ NV.at=target; NV.busy=false; NV.inT=false;   // the spray carries on over Home after this; endFly ends it
     if(NV.next!==null && NV.next!==target){ var n=NV.next; NV.next=null; go(n); } else { NV.next=null; setCap(target); } }});
+}
+/* (TJ, 4 Dec) a second scent tapped while the first is still flying or spraying over Home: in the air, the bottle simply carries on
+   to the centre for the new scent; later, what the first spray showed (scene, bottle and mist) fades away as the new bottle spins in */
+function homeAgain(target){
+  NV.tgt=NV.flyT=target; setCap(target); ensure(target);
+  var q=NV.q, air=flyB.style.display==="block" && NV.bA<0.001;
+  if(air){ var fr=[parseFloat(flyB.style.left),parseFloat(flyB.style.top),parseFloat(flyB.style.width),parseFloat(flyB.style.height)];
+    q.push({d:0.3, start:function(){ tgt=posOf(target,0); }, f:function(k){ flyAt(lerpR(fr,canvasRect(),ease(k)),1); }});
+    arrive(target,false); return; }
+  var fo=flyB.style.display==="block"?parseFloat(flyB.style.opacity)||0:0;
+  ZF.getContext("2d").clearRect(0,0,ZF.width,ZF.height); ZF.getContext("2d").drawImage(fx,0,0);
+  ZM.getContext("2d").clearRect(0,0,ZM.width,ZM.height); ZM.getContext("2d").drawImage(fxm,0,0);
+  NV.zf=1; NV.bA=0; tgt=posOf(target,0); heroB.style.visibility="hidden";
+  q.push({d:0.5, f:function(k){ NV.zf=1-ease(k); if(fo>0) flyAt(canvasRect(),fo*NV.zf); }, end:function(){ NV.zf=0; if(fo>0) flyOff(); }});
+  arrive(target,true);
 }
 $("pillHome").onclick=function(e){ e.stopPropagation(); go(-1); };
 
@@ -1616,11 +1657,14 @@ function setEx(ok,pp){   // the explore part slides out of the chosen tag when t
 }
 function wheelPick(i){ SK.cur=i; pillN.classList.toggle("idle",i<0);      // called whenever the page heads for a blend, or for Home
   pillWa.setAttribute("data-wa",i>=0?BL[i].n+" "+BL[i].name:""); pillWa.setAttribute("aria-label","Order "+(i>=0?BL[i].name+" ":"")+"on WhatsApp");
+  if(NV.hold) NV.palW=i; else applyPal(i);   // (4 Dec) the bar keeps Home colours while Home is still on screen
+  pillBtns.forEach(function(x,j){ x.classList.toggle("active",j===i); x.setAttribute("aria-pressed",j===i); whlCl[0][j].classList.toggle("active",j===i); whlCl[1][j].classList.toggle("active",j===i); }); placeTag(); whlCentre(i,true); }
+function applyPal(i){
   var pal=i>=0&&BL[i].nav, de=document.documentElement; de.classList.toggle("pal",!!pal); de.classList.toggle("pal2",!!(pal&&pal.tag)); de.classList.toggle("lite",!!(pal&&pal.light));
   if(pal&&pal.cur) de.style.setProperty("--cur",pal.cur); else de.style.removeProperty("--cur");
   if(pal){ de.style.setProperty("--alt",pal.alt); de.style.setProperty("--hi",pal.hi);
     if(pal.tag){ de.style.setProperty("--tag",pal.tag); de.style.setProperty("--edge",pal.edge); de.style.setProperty("--glass",pal.glass); de.style.setProperty("--navsh",pal.navsh); } }
-  pillBtns.forEach(function(x,j){ x.classList.toggle("active",j===i); x.setAttribute("aria-pressed",j===i); whlCl[0][j].classList.toggle("active",j===i); whlCl[1][j].classList.toggle("active",j===i); }); placeTag(); whlCentre(i,true); }
+  placeTag(); }
 function turnDial(dir){   // arrow keys move along the buttons without playing anything; Enter plays the one in focus
   if(wSide()){ whlStep(dir); return; }   // (TJ, 2 Dec) computer: the arrow keys do what the chevrons do
   var f=pillBtns.indexOf(document.activeElement); if(f<0) f=SK.cur>=0?SK.cur:(dir>0?-1:0); pillBtns[mod(f+dir,NB)].focus(); }
@@ -1700,10 +1744,11 @@ function drawBottle(kind,j,alpha,under,mixTo,mix){ // soft contact shadow, then 
 var MIST_MAX=0.8;   // overall strength of the white mist: a veil over the colour, not a sheet
 function grow(p){return 1+1.6*ease(rng(p,0.45,0.85))}   // the reveal finishes a little sooner now the mist leaves earlier
 function fill(p){return ease(rng(p,0.55,0.85))}
-function drawBase(u){ if(u>=0) fc.drawImage(SC[u],0,0,W,H); else { fc.fillStyle=CREAM; fc.fillRect(0,0,W,H); } }   // u: the scene behind the bottle (-1 is cream)
+function drawBase(u){ if(u>=0) fc.drawImage(SC[u],0,0,W,H); else if(NV.fly) fc.clearRect(0,0,W,H); else { fc.fillStyle=CREAM; fc.fillRect(0,0,W,H); } }   // u: the scene behind the bottle (-1 is Home: see through to it while flying, else cream)
+var revFull=false;   // the reveal covered the whole screen on this draw
 function drawReveal(i,p){
   var mi=pick(MASK[i],Math.round(p*(SQ.mask-1))); if(!mi) return;
-  var E=grow(p), g=fill(p), r=frameRect(MS), re=frameRect(E*MS);
+  var E=grow(p), g=fill(p), r=frameRect(MS), re=frameRect(E*MS); revFull=g>=1;
   mc.clearRect(0,0,W,H);
   // masks carry half a clip height of soft margin above and below, so the reveal feathers past the clip edge
   drawF(mc,mi,r[0],r[1]-r[3]*0.5,r[2],r[3]*2);
@@ -1719,9 +1764,10 @@ function drawMistLayer(i,p){
   // full only through the soft rolling cloud; as the clip breaks into thin streaks (about 40% in) the mist fades to a faint veil, then away
   var r=frameRect(MS), a=MIST_MAX*(1-0.8*ease(rng(p,0.38,0.58)))*(1-ease(rng(p,0.58,0.80)));
   if(a<=0.001) return;
-  fc.globalCompositeOperation="screen"; fc.globalAlpha=a;   // white mist filmed on black: screen lays it over any colour
-  drawF(fc,wi,r[0],r[1],r[2],r[3]);
-  fc.globalCompositeOperation="source-over"; fc.globalAlpha=1;
+  var c=NV.fly?mfc:fc;                          // over Home the mist goes on its own layer, which the page lays on with screen
+  c.globalCompositeOperation=NV.fly?"source-over":"screen"; c.globalAlpha=a;   // white mist filmed on black: screen lays it over any colour
+  drawF(c,wi,r[0],r[1],r[2],r[3]);
+  c.globalCompositeOperation="source-over"; c.globalAlpha=1;
 }
 
 function frame(time){
@@ -1732,7 +1778,7 @@ function frame(time){
 
   // opening
   var h=NV.hero;
-  hero.style.opacity=h; hero.style.visibility=h<=0.001?"hidden":"visible";
+  hero.style.opacity=h; hero.style.visibility=h<=0.001?"hidden":"visible";   // (4 Dec) from Home it stays at 1 until endFly
   hero.style.transform="translateY("+(-(1-h)*6)+"svh)";
 
   var i=Math.max(0,Math.min(BL.length-1,Math.floor((p-START)/SEG)));
@@ -1799,9 +1845,10 @@ function frame(time){
 
   // composite
   var hb=pop.t>0.0005?0:1;   // while the pop-up is open the bottle is drawn in front of the glass instead (drawBottleTop)
-  var k=[sv,i,sp.state,Math.round(sp.p*600),Math.round(sp.fade*60),Math.round(t*3000),Math.round(capShown*100),Math.round(liftShown*100),Math.round(outShown*100),Math.round(L.lift),W,H,hb,und,Math.round(NV.bA*100)].join("|");
-  if(k!==key){ key=k;
+  var k=[sv,i,sp.state,Math.round(sp.p*600),Math.round(sp.fade*60),Math.round(t*3000),Math.round(capShown*100),Math.round(liftShown*100),Math.round(outShown*100),Math.round(L.lift),W,H,hb,und,Math.round(NV.bA*100),NV.fly,Math.round(NV.zf*100)].join("|");
+  if(k!==key){ key=k; revFull=false;
     fc.setTransform(dpr,0,0,dpr,0,0); fc.globalAlpha=1; fc.globalCompositeOperation="source-over";
+    if(NV.fly){ mfc.setTransform(1,0,0,1,0,0); mfc.clearRect(0,0,fxm.width,fxm.height); mfc.setTransform(dpr,0,0,dpr,0,0); }
     var set, j;
     if(t<T.spin1){ set="s"; j=Math.round(rng(t,0,T.spin1)*(SQ.spin-1)); }
     else if(sp.state==="done" && outShown>0){ set="o"; j=Math.round(outShown*(SQ.out-1)); }
@@ -1819,6 +1866,10 @@ function frame(time){
     } else {
       drawBase(und); drawBottle(set,j,bottleA*hb,und);
     }
+    if(NV.zf>0){ fc.setTransform(1,0,0,1,0,0); fc.globalAlpha=NV.zf; fc.drawImage(ZF,0,0);
+      mfc.setTransform(1,0,0,1,0,0); mfc.globalAlpha=NV.zf; mfc.drawImage(ZM,0,0); mfc.globalAlpha=1; fc.globalAlpha=1; }
+    // (4 Dec) hand over: once the new scene covers the whole screen, Home is hidden under it and the canvas drops back
+    if(NV.fly && i===NV.flyT && NV.zf<=0 && (sp.state==="done" || (sp.state==="play" && revFull))) endFly();
   }
   drawBottleTop(pop.t);
 
