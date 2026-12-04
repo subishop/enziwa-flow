@@ -693,7 +693,7 @@ function preFor(j){ return (j>=0 && j<BL.length && BL[j].bot) ? BL[j].bot+"b" : 
 // hundreds): the first blend's scene goes to the front of the queue, before the hundreds of bottle and spray frames
 layerImgs(HERO, innerWidth/innerHeight<0.9 ? "tall" : "wide");
 // note pictures for blends with a pop-up load quietly once the scene and frames are on their way, so the pop-up opens full
-setTimeout(function(){ var mob=innerWidth<=700; BL.forEach(function(b){ if(!b.row) return; TIERS.forEach(function(t){ b[t].forEach(function(nm){ noteAsset(nm); if(mob) noteAsset(nm,1); }); }); }); },2500);
+setTimeout(function(){ var mob=innerWidth<=700; BL.forEach(function(b){ if(!b.row) return; TIERS.forEach(function(t){ b[t].forEach(function(nm){ noteAsset(nm); if(mob && HEADS[slug(nm)]) noteAsset(nm,1); }); }); }); },2500);
 bset("b"); BL.forEach(function(b,j){ if(b.bot) bset(preFor(j)); });
 // per blend mist and masks load on demand: the current blend and the next one
 var MIST=BL.map(function(){return []}), MASK=BL.map(function(){return []});
@@ -1054,7 +1054,7 @@ function fillPop(j){
       var tg=document.createElement("span"); tg.className="tag"; tg.innerHTML="<b></b><i></i>"; tg.firstChild.textContent=nm; tg.lastChild.textContent=TL[t];
       var hl=document.createElement("span"); hl.className="hl"; var hd=document.createElement("span"); hd.className="hd";
       bt.appendChild(cv); bt.appendChild(hl); bt.appendChild(hd); bt.appendChild(tg); bt.onclick=function(e){openCard(nm,t,bt,e)}; noteRow.appendChild(bt);
-      TILES.push({el:bt, cv:cv, tg:tg, hl:hl, hd:hd, n:noteAsset(nm), nw:mq.matches?noteAsset(nm,1):null, nm:nm, w:0, k:TILES.length});
+      TILES.push({el:bt, cv:cv, tg:tg, hl:hl, hd:hd, n:noteAsset(nm), nw:(mq.matches&&HEADS[slug(nm)])?noteAsset(nm,1):null, nm:nm, w:0, k:TILES.length});
       [TILES[TILES.length-1].n, TILES[TILES.length-1].nw].forEach(function(a){ if(a){ qbump(a.img); qbump(a.dep); } });   // pop-up open: its notes jump the queue
     });
   });
@@ -1069,7 +1069,11 @@ var HEADS={"neroli":.55, "african-marigold":.38, "violet":.55, "jasmine":.5, "cy
 function drawTilesPhone(t,time,R,line,d){
   var colL=R.x+R.w*0.5, colR=R.x+R.w+6, y0=R.y+58, rh=(line-y0)/9;
   TILES.forEach(function(tl){
-    var k=tl.k, n=(tl.nw&&tl.nw.ok===3)?tl.nw:tl.n, has=n.ok===3&&NG; tl.el.style.display=has?"block":"none"; if(!has) return;
+    // (TJ, 4 Dec) the stems (the HEADS notes) always lie sideways on phones: if the pop-up was built at computer size (Chrome's
+    // phone preview switched on later) the lying-down picture is fetched now, and the upright one is never shown in its place
+    // unless the lying-down one fails to load. Fruits, woods and pods have no lying-down picture and stay upright.
+    if(!tl.nw && HEADS[slug(tl.nm)]){ tl.nw=noteAsset(tl.nm,1); qbump(tl.nw.img); qbump(tl.nw.dep); }
+    var k=tl.k, n=tl.nw?(tl.nw.ok===-1?tl.n:tl.nw):tl.n, has=n.ok===3&&NG; tl.el.style.display=has?"block":"none"; if(!has) return;
     var kind=NOTE_KIND[slug(tl.nm)]||{}, asp=n.img.naturalWidth/n.img.naturalHeight;
     var h=Math.round(rh*(kind.rest?1.3:1.5)), w=Math.round(h*asp), maxW=colR-colL+12; if(w>maxW){ w=Math.round(maxW); h=Math.round(w/asp); }
     var key2=w+"x"+h+(n===tl.nw?"w":"");
