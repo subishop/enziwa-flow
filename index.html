@@ -350,8 +350,14 @@ html.popgoal #pill *{pointer-events:none!important}
 #veil .pchev{flex:none;border:0;background:none;padding:6px 4px;cursor:pointer;color:var(--pop,var(--blue));opacity:.75;transition:opacity .2s,color .2s;-webkit-tap-highlight-color:transparent}
 #veil .pchev svg{display:block;width:12px;height:22px}
 #veil .pchev:hover,#veil .pchev:focus-visible{opacity:1;color:var(--hi,var(--flame))}
-#veil.swap .pleft,#noteRow.swap{animation:pswap .35s ease}
-@keyframes pswap{from{opacity:.15}to{opacity:1}}
+/* (TJ, 6 Dec) chevrons either side of the big blend name on each scene: the whole page moves to the blend either side */
+.tchev{position:fixed;z-index:30;border:0;background:none;padding:0;cursor:pointer;color:var(--alt,var(--cream));opacity:0;pointer-events:none;
+  transition:opacity .4s,color .2s;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))}
+.tchev.on{opacity:.85;pointer-events:auto}
+.tchev svg{display:block;width:100%;height:100%;overflow:visible}
+.tchev svg path{stroke-width:2px}
+.tchev:hover,.tchev:focus-visible{opacity:1;color:var(--hi,var(--flame))}
+html.lite .tchev{filter:none}
 #veil .desc{font-size:15px;max-width:44ch}
 /* note pictures: they grow up from the bottom line before the glass appears. Top notes left, heart middle, base right */
 /* cut-out plants stand on the bottom line; the line is a hard edge (the row ends exactly there), petals may reach past the sides */
@@ -521,6 +527,7 @@ html.popgoal #pill *{pointer-events:none!important}
       <h4 id="cName"></h4><div class="tier" id="cTier"></div><p>Placeholder line about this note, to be written.</p></div>
 
 <div id="popShade"></div>
+<button type="button" class="tchev" id="tPrev" aria-label="Previous scent"><svg viewBox="0 0 12 22" preserveAspectRatio="none" aria-hidden="true"><path d="M10 1 L2 11 L10 21" fill="none" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg></button><button type="button" class="tchev" id="tNext" aria-label="Next scent"><svg viewBox="0 0 12 22" preserveAspectRatio="none" aria-hidden="true"><path d="M2 1 L10 11 L2 21" fill="none" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg></button>
 <div id="veil" role="dialog" aria-label="Scent notes"><button type="button" id="popX" aria-label="Close">&times;</button>
   <div class="pin"><div class="pleft"><div class="num" id="pNum"></div><div class="ptitle"><button type="button" class="pchev" id="pPrev" aria-label="Previous scent"><svg viewBox="0 0 12 22" aria-hidden="true"><path d="M10 1 L2 11 L10 21" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><h2 class="name" id="pName"></h2><button type="button" class="pchev" id="pNext" aria-label="Next scent"><svg viewBox="0 0 12 22" aria-hidden="true"><path d="M2 1 L10 11 L2 21" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button></div><p class="desc" id="pDesc"></p>
     <button class="order" type="button">Order</button></div></div></div>
@@ -952,6 +959,7 @@ function composeScene(j,p){
   if(k===ps.done) return false; ps.done=k;
   var cv=SC[j]; if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
   var c=cv.getContext("2d"), x0=sceneX0(ps), y0=sceneY0(ps), ny=nameY(y0,ps.h,ps), nx=ps.nx!=null?ps.nx:W/2-nameW(ps)/2;   // the name stays centred on screen (or on a pinned spot, pinName)
+  { var wdr=wordOf(j); ps.nrect=[nx+ow[0], ny+ow[1], nameW(ps), nameW(ps)*wdr.h/wdr.w]; }   // (6 Dec) where the name is, for the page chevrons
   c.setTransform(dpr,0,0,dpr,0,0); c.globalAlpha=1;
   c.drawImage(ps.sky,x0+os[0],y0+os[1],ps.w,ps.h);
   var ns=(shapeNow()==="tall" && BL[j].nameStyleTall) || BL[j].nameStyle;   // a page can style its name differently on phones
@@ -1030,7 +1038,7 @@ document.addEventListener("click",closeCard);
 // plain lines grow from the end rings to the corners, the sides draw in, then frosted glass fills the frame. The pattern is never stretched.
 var seal=$("seal"), bloom=$("bloom"), veil=$("veil"), shade=$("popShade");
 var BCX=19.865, BCY=14.325, BHALF=12.63;       // band centre and half length to the outer edge of the end rings, label mm
-var pop={t:0, goal:0, i:-1, view:-1, drawn:"", s0:null}, sealJ=-1;   // view: the blend shown in the pop up when the chevrons moved it away from the scene
+var pop={t:0, goal:0, i:-1, reopen:-1, drawn:"", s0:null}, sealJ=-1;   // reopen: the blend whose pop up opens again once its scene has played
 function placeSeal(i,p,show){
   var b=BL[i], ps=PS[i], shape=shapeNow(); sealJ=i;
   /* the link is no longer drawn on the scene: it is part of the chosen blend's tag (TJ, 20 Nov) */
@@ -1234,16 +1242,27 @@ function openPop(e){
   var tg=pillBtns[sealJ], sv=tg&&tg.querySelector(".ex span"); if(!sv) return;
   var r=sv.getBoundingClientRect();   // the pattern band grows out of the underlined words in the chosen tag
   pop.s0={x:r.left+r.width/2, y:r.top+r.height/2, k:Math.min(r.width,56)/25.65};
-  pop.i=sealJ; pop.view=sealJ; fillPop(sealJ); pop.goal=1; document.documentElement.classList.add("popgoal"); key="";
+  pop.i=sealJ; fillPop(sealJ); pop.goal=1; document.documentElement.classList.add("popgoal"); key="";
 }
-// (TJ, 6 Dec) closing after flicking to another blend takes the page to that blend; its scene plays as usual
-function closePop(){ pop.goal=0; document.documentElement.classList.remove("popgoal");
-  if(pop.view>=0 && pop.view!==pop.i){ var v=pop.view; pop.view=-1; go(v); } else pop.view=-1; }
-function popStep(d){
-  if(pop.goal!==1) return;
-  var j=((pop.view>=0?pop.view:pop.i)+d+BL.length)%BL.length; pop.view=j;
-  fillPop(j); applyPal(j);
-  [veil,noteRow].forEach(function(e){ e.classList.remove("swap"); void e.offsetWidth; e.classList.add("swap"); });
+function closePop(){ pop.goal=0; document.documentElement.classList.remove("popgoal"); }
+// (TJ, 6 Dec) the chevrons move the whole page to the blend either side (never just the pop up, which confused); from inside the
+// pop up it closes, the new scene plays, and the pop up opens again on the new blend
+function stepPage(d,fromPop){
+  var c=SK.cur>=0?SK.cur:0, j=(c+d+BL.length)%BL.length;
+  pop.reopen=fromPop?j:-1; if(pop.goal===1) closePop(); go(j);
+}
+function popStep(d){ if(pop.goal===1) stepPage(d,true); }
+var tPrev=$("tPrev"), tNext=$("tNext");
+tPrev.onclick=function(e){ e.stopPropagation(); stepPage(-1,false); };
+tNext.onclick=function(e){ e.stopPropagation(); stepPage(1,false); };
+function placeTitleChev(j){   // beside the big name of the scene on screen, only while the scene rests and the pop up is shut
+  var ps=j>=0&&PS[j], r=ps&&ps.nrect, on=!!(r&&pop.t<=0.0005&&pop.goal===0);
+  [tPrev,tNext].forEach(function(b){ b.classList.toggle("on",on); });
+  if(!on) return;
+  var sz=Math.max(26,Math.min(64,r[3]*0.55)), cy=r[1]+r[3]/2, gap=Math.max(10,sz*0.35);
+  var lx=Math.max(6,r[0]-gap-sz*0.45), rx=Math.min(W-6-sz*0.45,r[0]+r[2]+gap);
+  tPrev.style.cssText+=";width:"+(sz*0.45).toFixed(1)+"px;height:"+sz.toFixed(1)+"px;left:"+lx.toFixed(1)+"px;top:"+(cy-sz/2).toFixed(1)+"px";
+  tNext.style.cssText+=";width:"+(sz*0.45).toFixed(1)+"px;height:"+sz.toFixed(1)+"px;left:"+rx.toFixed(1)+"px;top:"+(cy-sz/2).toFixed(1)+"px";
 }
 $("pPrev").onclick=function(e){ e.stopPropagation(); popStep(-1); };
 $("pNext").onclick=function(e){ e.stopPropagation(); popStep(1); };
@@ -1894,6 +1913,8 @@ function frame(time){
   else { sj=und; sa=1; }                         // idle or fading back: the previous scene is still behind the bottle
   if(pop.goal===1 && sj!==pop.i) closePop();
   placeSeal(sj,p,sa);
+  placeTitleChev(sp.state==="done"&&sj===i?i:-1);
+  if(pop.reopen>=0 && sp.state==="done" && sj===i && i===pop.reopen && pop.t<=0.0005){ pop.reopen=-1; openPop(); }
   if(pop.t!==pop.goal || pop.t>0 || pop.drawn!==pop.t+"|"+W+"|"+H){   // redrawn every frame while open, to follow the name
     pop.t = RM ? pop.goal : toward(pop.t,pop.goal,dt/(pop.goal?2.0:1.0));
     drawBloom(pop.t); drawTiles(pop.t,time/1000);
