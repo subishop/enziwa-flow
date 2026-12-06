@@ -16,17 +16,14 @@ sm=cv2.resize(a,(w//8,h//8),interpolation=cv2.INTER_AREA); rm=cv2.resize(rough,(
 bgs=cv2.inpaint((sm*255).astype(np.uint8),rm,15,cv2.INPAINT_TELEA).astype(np.float32)/255
 bgs=cv2.GaussianBlur(bgs,(0,0),6); bg=cv2.resize(bgs,(w,h),interpolation=cv2.INTER_CUBIC)
 blab=cv2.cvtColor(bg,cv2.COLOR_RGB2LAB)
-d=np.linalg.norm(lab-blab,axis=2)
-al=np.clip((d-6)/14,0,1)
-core=(cv2.GaussianBlur(d,(0,0),2)>10).astype(np.uint8)
-n,l,st,_=cv2.connectedComponentsWithStats(core,8); keep=np.zeros_like(core)
-for i in range(1,n):
-    if st[i,4]>3000: keep[l==i]=1
-inv=(1-keep).astype(np.uint8); n2,l2,s2,_=cv2.connectedComponentsWithStats(inv,4)
-for i in range(1,n2):
-    x,y,ww,hh,ar=s2[i]
-    if ar<800 and x>0 and y>0 and x+ww<w and y+hh<h: keep[l2==i]=1; al[l2==i]=np.maximum(al[l2==i],0.97)
-al=al*cv2.dilate(keep,np.ones((7,7),np.uint8))
+# (6 Dec) the subject's shape comes from the rembg cut-out model (isnet-general-use), because pale subjects (apple flesh,
+# almonds, ginger, white petals) sit too close to the beige to be told apart by colour; the background model above is still
+# used to take the beige back out of the soft edges, and soft cast shadows are left out by the model
+from rembg import remove, new_session
+m=np.asarray(remove(Image.open(src).convert("RGB"),session=new_session("isnet-general-use"),only_mask=True)).astype(np.float32)/255
+al=np.clip((m-0.08)/0.84,0,1)
+if len(sys.argv)>4 and sys.argv[4]=="pale":   # a pale part the model drops (a heap of vanilla powder): add back what differs from the background by colour
+    d=np.linalg.norm(lab-blab,axis=2); al=np.maximum(al,np.clip((d-5)/10,0,1)*(cv2.GaussianBlur(d,(0,0),3)>6))
 fg=np.clip((a-(1-al[...,None])*bg)/np.maximum(al[...,None],0.05),0,1)
 fg=np.where(al[...,None]>0.02,fg,bg)
 ys,xs=np.where(al>0.05); y0,y1,x0,x1=max(0,ys.min()-12),min(h,ys.max()+1),max(0,xs.min()-12),min(w,xs.max()+13)

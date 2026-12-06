@@ -529,7 +529,7 @@ html.popgoal #pill *{pointer-events:none!important}
 // Data from the public blend key (BLENDS, FULL for blend 31's fourth base note, DESC)
 // sc: placeholder scene colours (top, bottom), picked from different parts of the colour wheel
 var BL = [
-  {n:2,name:"Tamu Orchard",top:["Crisp apple"],heart:["Soft vanilla"],base:["Powdered vanilla","Musk"],
+  {n:2,name:"Tamu Orchard",top:["Crisp apple","Coconut","Heliotrope"],heart:["Madagascar vanilla","Palo santo","Powdered vanilla"],base:["White musk","Tonka","Sandalwood"],
    desc:"Clean, soft and simple. Everyday and office, unisex. Like biting into a cold apple in a sunlit kitchen.",
    col:["#b9cf6a","#e8d7a8","#d9c7a0"], sc:["#ece4b4","#a9b86a","#4f6a32"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette (TJ, 3 Dec): cream words for Home, About and the chosen tag, apple red for the lit number, deep orchard green glass
@@ -546,7 +546,7 @@ var BL = [
    // Sources and work files: Downloads tamu-orchard-scene (scene-final-mist.png, scene-tall-extend.png). head: the man's hat top in the tall picture.
    layers:{wide:{w:3840,h:2143,headW:0.329,keepR:0.875,sky:"img/tamu-orchard-sky.webp?v=orchard1",fg:"img/tamu-orchard-fg.webp?v=orchard1",fgd:0.15},
            tall:{w:1440,h:2560,head:0.400,sky:"img/tamu-orchard-sky-tall.webp?v=orchard1",fg:"img/empty-fg.webp"}}},
-  {n:3,name:"Velvet Zawadi",top:["Strawberry"],heart:["Chocolate"],base:["Whiskey"],
+  {n:3,name:"Velvet Zawadi",top:["Strawberry","Whiskey","Cocoa"],heart:["Milk chocolate","Fresh cream","Caramel"],base:["Vanilla","Tonka","Musk"],
    desc:"Sweet gourmand with a boozy edge. Evening and date night, unisex. Like chocolate dipped strawberries by candlelight.",
    col:["#e0606e","#7a4a32","#b87a3a"], sc:["#e58a95","#8a3a3f","#3a1a17"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette (5 Dec): a pale cream velvet wall, so like Omeya Dew a light page: chocolate brown words, strawberry red lit number
@@ -558,7 +558,7 @@ var BL = [
    // headW: her hat top in the wide picture. head: her hat top in the tall picture. Sources: lab/scene-options velvet-zawadi-scene-wide-master.jpg and -tall.jpg
    layers:{wide:{w:3455,h:1846,headW:0.232,sky:"img/velvet-zawadi-sky.webp?v=velvet2",fg:"img/empty-fg.webp"},
            tall:{w:1880,h:3368,head:0.451,zoom:1.0,midX:0.53,sky:"img/velvet-zawadi-sky-tall.webp?v=velvet2",fg:"img/empty-fg.webp"}}},
-  {n:13,name:"Ruby Oba",top:["Black cherry","Bitter almond","Strawberry"],heart:["Chocolate","Cherry liqueur","Rose"],base:["Vanilla","Tonka","Cinnamon"],
+  {n:13,name:"Ruby Oba",top:["Black cherry","Bitter almond","Strawberry"],heart:["Milk chocolate","Cherry liqueur","Rose"],base:["Vanilla","Tonka","Cinnamon"],
    desc:"Rich cherry liqueur and chocolate. Evening, cold nights, date night, unisex. Like velvet curtains and a cherry cordial in a hotel lounge.",
    col:["#b0243c","#9a3050","#8a5a3a"], sc:["#c2425a","#7a1530","#2e0612"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette (TJ, 21 Nov): teal, the opposite of cherry red on the colour wheel, for Home, About and the chosen tag;
@@ -1074,7 +1074,7 @@ function fillPop(j){
 // Phones: every tag sits at the right edge (TJ, 15 Nov). Each plant is placed so its flower heads end just before its own
 // tag, so a long name (AFRICAN MARIGOLD) pushes its plant further left than a short one. HEADS = how far across the
 // lying-down picture (from its left) the heads or blades reach; the stem runs on under the tag and off the edge.
-var HEADS={"neroli":.55, "african-marigold":.38, "violet":.55, "jasmine":.5, "cyclamen":.55, "vetiver":.6};
+var HEADS={"neroli":.55, "african-marigold":.38, "violet":.55, "jasmine":.5, "cyclamen":.55, "vetiver":.6, "rose":.3, "magnolia":.38, "heliotrope":.45};
 function drawTilesPhone(t,time,R,line,d){
   var colL=R.x+R.w*0.5, colR=R.x+R.w+6, y0=R.y+58, rh=(line-y0)/9;
   TILES.forEach(function(tl){
@@ -1148,7 +1148,17 @@ var SLOT_M=[0.16,0.32,0.06, 0.38,0.50,0.62, 0.84,0.68,0.94];
 // how each kind of note sits on the line. Plants grow on a stem and sway (the default). Resting things (pods, woods, resins,
 // powders) lie on the line, sit lower and do not sway. Add a note here only when it is not a plant.
 var NOTE_KIND={"musk":{rest:1, size:0.42}, "bergamot":{rest:1, size:0.42}, "cedar":{rest:1, size:0.42},
-               "violet":{size:0.86}, "cyclamen":{size:0.86}, "african-marigold":{size:0.94}};
+               "violet":{size:0.86}, "cyclamen":{size:0.86}, "african-marigold":{size:0.94},
+               // (6 Dec) the notes of the other six blends: fruits, woods, resins, sweets and drinks lie on the line; rose, magnolia and heliotrope are plants
+               "crisp-apple":{rest:1,size:0.42}, "coconut":{rest:1,size:0.42}, "madagascar-vanilla":{rest:1,size:0.42}, "vanilla":{rest:1,size:0.42},
+               "powdered-vanilla":{rest:1,size:0.42}, "palo-santo":{rest:1,size:0.42}, "white-musk":{rest:1,size:0.42}, "tonka":{rest:1,size:0.42},
+               "sandalwood":{rest:1,size:0.42}, "strawberry":{rest:1,size:0.42}, "whiskey":{rest:1,size:0.5}, "cocoa":{rest:1,size:0.42},
+               "milk-chocolate":{rest:1,size:0.42}, "fresh-cream":{rest:1,size:0.46}, "caramel":{rest:1,size:0.42}, "black-cherry":{rest:1,size:0.46},
+               "bitter-almond":{rest:1,size:0.42}, "cherry-liqueur":{rest:1,size:0.55}, "cinnamon":{rest:1,size:0.42}, "candied-pear":{rest:1,size:0.5},
+               "marshmallow":{rest:1,size:0.42}, "oud":{rest:1,size:0.42}, "sugar":{rest:1,size:0.42}, "rum":{rest:1,size:0.5},
+               "bitter-orange":{rest:1,size:0.42}, "cardamom":{rest:1,size:0.42}, "dried-fruits":{rest:1,size:0.42}, "white-tobacco":{rest:1,size:0.46},
+               "saffron":{rest:1,size:0.42}, "myrrh":{rest:1,size:0.42}, "blueberry":{rest:1,size:0.42}, "grapefruit":{rest:1,size:0.42},
+               "ginger":{rest:1,size:0.42}, "amber":{rest:1,size:0.42}};
 // where each specimen tag sits: a = the point on the picture the hairline starts from (share of its width and height),
 // o = where the tag's centre sits from that point, in pixels at full size. Each is placed by hand, clear of the line, the motif and the Order button.
 // Rule (TJ, 15 Nov): no tag rises above the tops of the tallest plants; the space above the row is kept free.
