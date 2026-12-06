@@ -23,8 +23,17 @@ from rembg import remove, new_session
 m=np.asarray(remove(Image.open(src).convert("RGB"),session=new_session("isnet-general-use"),only_mask=True)).astype(np.float32)/255
 al=np.clip((m-0.08)/0.84,0,1)
 if len(sys.argv)>4 and sys.argv[4]=="pale":   # a pale part the model drops (a heap of vanilla powder): add back what differs from the background by colour
-    d=np.linalg.norm(lab-blab,axis=2); al=np.maximum(al,np.clip((d-5)/10,0,1)*(cv2.GaussianBlur(d,(0,0),3)>6))
+    d=np.linalg.norm(lab-blab,axis=2); dl=lab[...,0]-blab[...,0]; dc=np.linalg.norm(lab[...,1:]-blab[...,1:],axis=2)
+    d=np.where((dl<-7)&(dc<9),0,d)   # leave the soft cast shadow (the beige, only darker) out of the heap
+    pm=(cv2.GaussianBlur(d,(0,0),4)>4).astype(np.uint8)
+    pm=cv2.morphologyEx(pm,cv2.MORPH_CLOSE,np.ones((15,15),np.uint8)); pm=cv2.morphologyEx(pm,cv2.MORPH_OPEN,np.ones((9,9),np.uint8))
+    n3,l3,s3,_=cv2.connectedComponentsWithStats(pm,8); pk=np.zeros_like(pm)
+    for i in range(1,n3):
+        if s3[i,4]>20000: pk[l3==i]=1   # the heap as one solid shape, so a pale heap is not half see-through (grey)
+    al=np.maximum(al,cv2.GaussianBlur(pk.astype(np.float32),(0,0),1.5))
 fg=np.clip((a-(1-al[...,None])*bg)/np.maximum(al[...,None],0.05),0,1)
+# (6 Dec) inside the subject keep the photo's own colour: taking beige out of a white that the model holds at partial opacity turned sugar cubes blue grey
+wk=np.clip((al-0.45)/0.3,0,1)[...,None]; fg=fg*(1-wk)+a*wk
 fg=np.where(al[...,None]>0.02,fg,bg)
 ys,xs=np.where(al>0.05); y0,y1,x0,x1=max(0,ys.min()-12),min(h,ys.max()+1),max(0,xs.min()-12),min(w,xs.max()+13)
 im=Image.fromarray((np.dstack([fg,al])[y0:y1,x0:x1]*255).astype(np.uint8),"RGBA")
