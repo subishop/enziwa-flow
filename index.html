@@ -323,7 +323,8 @@ html.popgoal #pill *{pointer-events:none!important}
    text grey, and a hairline under the words that draws itself once when the scene arrives. Blue on hover or press. */
 #seal{position:absolute;left:0;top:0;z-index:4;border:0;background:none;padding:8px 4px;cursor:pointer;color:var(--ink);opacity:0;
   pointer-events:none;display:flex;flex-direction:row;align-items:center;gap:1em;font-size:11.5px;transition:opacity .25s,color .25s}
-#seal:hover,#seal:active,#seal:focus-visible{color:var(--blue)}
+#seal{color:var(--pop,var(--ink))}
+#seal:hover,#seal:active,#seal:focus-visible{color:var(--hi,var(--blue))}   /* (TJ, 6 Dec) the explore button takes its page's colours */
 #seal svg{display:block;width:7.8em;height:auto;overflow:visible;opacity:.9}
 #seal span{position:relative;font:400 1em var(--label);letter-spacing:.32em;text-transform:uppercase;white-space:nowrap;padding:0 0 6px .32em}
 #seal span::after{content:"";position:absolute;left:.32em;right:0;bottom:0;height:1px;background:currentColor;opacity:.7;
@@ -332,14 +333,15 @@ html.popgoal #pill *{pointer-events:none!important}
 #seal:hover span::after{opacity:1}
 #seal:focus-visible{outline:1px solid currentColor;outline-offset:6px}
 #popShade{position:fixed;inset:0;z-index:31;display:none;background:rgba(29,42,51,0)}
-#bloom{position:fixed;inset:0;width:100%;height:100%;z-index:33;pointer-events:none;display:none;color:#FCF8EA;opacity:.9;overflow:visible}   /* the hue of the frosted blend name */
-#veil{position:fixed;z-index:32;display:none;opacity:0;background:rgba(255,248,232,.42);
+#bloom{position:fixed;inset:0;width:100%;height:100%;z-index:33;pointer-events:none;display:none;color:var(--bloom,#FCF8EA);opacity:.9;overflow:visible}   /* (TJ, 6 Dec) border, rings and motif in the page's accent colour */   /* the hue of the frosted blend name */
+#veil{position:fixed;z-index:32;display:none;opacity:0;background:var(--veil,rgba(255,248,232,.42));   /* (TJ, 6 Dec) pale glass tinted with the page colour */
+ 
   -webkit-backdrop-filter:blur(16px) saturate(1.08);backdrop-filter:blur(16px) saturate(1.08)}
 #popX{position:absolute;top:14px;right:18px;z-index:2;border:0;background:none;color:var(--pop,var(--blue));font-size:28px;line-height:1;cursor:pointer}
 /* pop-up content: what used to sit in the bottom panel */
 #veil .num,#veil .name{color:var(--pop,var(--blue))}   /* (TJ, 4 Dec) a page can give its pop up one colour (nav.pop); every other page keeps the brand blue */
 #veil .order{background:var(--pop,var(--blue));border-color:var(--pop,var(--blue))}
-#veil .order:hover{background:var(--flame);border-color:var(--flame)}
+#veil .order:hover{background:var(--hi,var(--flame));border-color:var(--hi,var(--flame))}
 #veil .pin{position:absolute;inset:0;overflow:auto;padding:clamp(28px,5vh,60px) clamp(28px,5vw,96px)}
 #veil .name{font-size:clamp(34px,5.4vh,58px)}
 #veil .desc{font-size:15px;max-width:44ch}
@@ -349,7 +351,7 @@ html.popgoal #pill *{pointer-events:none!important}
 #noteRow .nt{position:absolute;bottom:0;border:0;background:none;padding:0;cursor:pointer;transform-origin:50% 100%;pointer-events:auto}
 #noteRow canvas{display:block;filter:drop-shadow(0 10px 18px rgba(60,40,10,.18))}
 /* specimen tags: a small cream card per note, placed by hand for each picture, joined to it by a hairline and a dot */
-#noteRow .tag{position:absolute;transform:translate(-50%,-50%);background:rgba(255,251,242,.95);border:1px solid rgba(17,107,158,.18);
+#noteRow .tag{position:absolute;transform:translate(-50%,-50%);background:rgba(255,251,242,.95);border:1px solid var(--popl,rgba(17,107,158,.18));
   box-shadow:0 4px 14px rgba(60,40,10,.14);padding:5px 11px 4px;text-align:center;white-space:nowrap;pointer-events:none;z-index:2}
 #noteRow .tag b{display:block;font:500 11px var(--label);letter-spacing:.16em;text-transform:uppercase;color:var(--pop,var(--blue))}
 #noteRow .tag i{display:block;font:400 8.5px var(--label);letter-spacing:.26em;text-transform:uppercase;color:#8a7a55;font-style:normal;margin-top:2px}
@@ -1689,10 +1691,17 @@ function wheelPick(i){ SK.cur=i; pillN.classList.toggle("idle",i<0);      // cal
   pillWa.setAttribute("data-wa",i>=0?BL[i].n+" "+BL[i].name:""); pillWa.setAttribute("aria-label","Order "+(i>=0?BL[i].name+" ":"")+"on WhatsApp");
   if(NV.hold) NV.palW=i; else applyPal(i);   // (4 Dec) the bar keeps Home colours while Home is still on screen
   pillBtns.forEach(function(x,j){ x.classList.toggle("active",j===i); x.setAttribute("aria-pressed",j===i); whlCl[0][j].classList.toggle("active",j===i); whlCl[1][j].classList.toggle("active",j===i); }); placeTag(); whlCentre(i,true); }
+function rgbOf(h){ h=h.replace("#",""); return [0,2,4].map(function(k){return parseInt(h.substr(k,2),16)}); }
+function hexOf(c){ var m=c&&c.match(/\d+/g); return m?"#"+m.slice(0,3).map(function(v){return ("0"+(+v).toString(16)).slice(-2)}).join(""):null; }
 function applyPal(i){
   var pal=i>=0&&BL[i].nav, de=document.documentElement; de.classList.toggle("pal",!!pal); de.classList.toggle("pal2",!!(pal&&pal.tag)); de.classList.toggle("lite",!!(pal&&pal.light));
   if(pal&&pal.cur) de.style.setProperty("--cur",pal.cur); else de.style.removeProperty("--cur");
-  if(pal&&pal.pop){ de.style.setProperty("--pop",pal.pop); de.style.setProperty("--popl",pal.pop+"80"); } else { de.style.removeProperty("--pop"); de.style.removeProperty("--popl"); }
+  // (TJ, 6 Dec) the pop up follows each page: words, Order and the explore button in the page's deep colour (nav.pop, else the solid
+  // form of its tag colour), border, rings and motif in its accent (nav.alt), the glass lightly tinted with the deep colour
+  var pc=pal&&(pal.pop||hexOf(pal.tag));
+  if(pc){ var q=rgbOf(pc); de.style.setProperty("--pop",pc); de.style.setProperty("--popl",pc+"80"); de.style.setProperty("--bloom",pal.alt||pc);
+    de.style.setProperty("--veil","rgba("+[255,248,232].map(function(v,k){return Math.round(v*0.88+q[k]*0.12)}).join(",")+",.46)"); }
+  else ["--pop","--popl","--bloom","--veil"].forEach(function(k){ de.style.removeProperty(k); });
   if(pal){ de.style.setProperty("--alt",pal.alt); de.style.setProperty("--hi",pal.hi);
     if(pal.tag){ de.style.setProperty("--tag",pal.tag); de.style.setProperty("--edge",pal.edge); de.style.setProperty("--glass",pal.glass); de.style.setProperty("--navsh",pal.navsh); } }
   placeTag(); }
