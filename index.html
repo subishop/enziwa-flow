@@ -351,7 +351,7 @@ html.popgoal #pill *{pointer-events:none!important}
 #veil .pchev svg{display:block;width:12px;height:22px}
 #veil .pchev:hover,#veil .pchev:focus-visible{opacity:1;color:var(--hi,var(--flame))}
 /* (TJ, 6 Dec) chevrons either side of the big blend name on each scene: the whole page moves to the blend either side */
-.tchev{position:fixed;z-index:30;border:0;background:none;padding:0;cursor:pointer;color:var(--alt,var(--cream));opacity:0;pointer-events:none;
+.tchev{position:fixed;z-index:36;border:0;background:none;padding:0;cursor:pointer;color:var(--alt,var(--cream));opacity:0;pointer-events:none;
   transition:opacity .4s,color .2s;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))}
 .tchev.on{opacity:.85;pointer-events:auto}
 .tchev svg{display:block;width:100%;height:100%;overflow:visible}
@@ -1253,10 +1253,10 @@ function stepPage(d,fromPop){
 }
 function popStep(d){ if(pop.goal===1) stepPage(d,true); }
 var tPrev=$("tPrev"), tNext=$("tNext");
-tPrev.onclick=function(e){ e.stopPropagation(); stepPage(-1,false); };
-tNext.onclick=function(e){ e.stopPropagation(); stepPage(1,false); };
-function placeTitleChev(j){   // beside the big name of the scene on screen, only while the scene rests and the pop up is shut
-  var ps=j>=0&&PS[j], r=ps&&ps.nrect, on=!!(r&&pop.t<=0.0005&&pop.goal===0);
+tPrev.onclick=function(e){ e.stopPropagation(); stepPage(-1,pop.goal===1); };   // (TJ, 6 Dec) with the pop up open the new page opens with its pop up too
+tNext.onclick=function(e){ e.stopPropagation(); stepPage(1,pop.goal===1); };
+function placeTitleChev(j){   // beside the big name of the scene on screen while the scene rests, pop up open or shut (TJ, 6 Dec)
+  var ps=j>=0&&PS[j], r=ps&&ps.nrect, on=!!r;
   [tPrev,tNext].forEach(function(b){ b.classList.toggle("on",on); });
   if(!on) return;
   var sz=Math.max(26,Math.min(64,r[3]*0.55)), cy=r[1]+r[3]/2, gap=Math.max(10,sz*0.35);
