@@ -698,13 +698,18 @@ var BOTC=[752/1708, 96/960, 204/1708, 784/960], FULLC=[0,0,1,1];
 var LQ=[], LACT=0;
 function qload(im,url,prio){ LQ.push({im:im,url:url,p:prio,tries:0}); LQ.sort(function(a,b){return a.p-b.p}); pump(); }
 function qbump(im){ LQ.forEach(function(it){ if(it.im===im) it.p=-1; }); LQ.sort(function(a,b){return a.p-b.p}); }
-function pump(){ while(LACT<3 && LQ.length){ (function(it){ LACT++;
+// (TJ, 6 Dec) notes were missing for 12 seconds and more after the pop-up opened: they waited behind bottle frames already
+// downloading. qnow starts a file at once, outside the three at a time limit; qpri moves a file up the queue.
+function qnow(im){ for(var k=0;k<LQ.length;k++) if(LQ[k].im===im){ qstart(LQ.splice(k,1)[0]); return; } }
+function qpri(im,p){ LQ.forEach(function(it){ if(it.im===im && it.p>p) it.p=p; }); LQ.sort(function(a,b){return a.p-b.p}); }
+function qstart(it){ LACT++;
     var okf=it.im.onload, errf=it.im.onerror;
     it.im.onload=function(e){ LACT--; key=""; bDrawn=""; if(okf) okf.call(this,e); pump(); };
     it.im.onerror=function(e){ LACT--; it.im.onload=okf; it.im.onerror=errf;
       if(it.tries<1){ it.tries++; setTimeout(function(){ LQ.unshift(it); pump(); },1500); } else if(errf) errf.call(this,e);
       pump(); };
-    it.im.src=it.url+(it.tries?"?r="+it.tries:""); })(LQ.shift()); } }
+    it.im.src=it.url+(it.tries?"?r="+it.tries:""); }
+function pump(){ while(LACT<3 && LQ.length) qstart(LQ.shift()); }
 function sheetSeq(file,n,cols,cw,ch,c,prio){ var im=new Image(); im.decoding="async"; qload(im,"img/"+file,prio==null?3:prio); var a=[];
   for(var k=0;k<n;k++) a.push({img:im, sx:(k%cols)*cw, sy:Math.floor(k/cols)*ch, sw:cw, sh:ch, c:c}); return a; }
 function drawF(ctx,f,x,y,w,h){ var c=f.c; ctx.drawImage(f.img,f.sx,f.sy,f.sw,f.sh,x+c[0]*w,y+c[1]*h,c[2]*w,c[3]*h); }
@@ -1082,7 +1087,7 @@ function fillPop(j){
       var hl=document.createElement("span"); hl.className="hl"; var hd=document.createElement("span"); hd.className="hd";
       bt.appendChild(cv); bt.appendChild(hl); bt.appendChild(hd); bt.appendChild(tg); bt.onclick=function(e){openCard(nm,t,bt,e)}; noteRow.appendChild(bt);
       TILES.push({el:bt, cv:cv, tg:tg, hl:hl, hd:hd, n:noteAsset(nm), nw:(mq.matches&&HEADS[slug(nm)])?noteAsset(nm,1):null, nm:nm, w:0, k:TILES.length});
-      [TILES[TILES.length-1].n, TILES[TILES.length-1].nw].forEach(function(a){ if(a){ qbump(a.img); qbump(a.dep); } });   // pop-up open: its notes jump the queue
+      [TILES[TILES.length-1].n, TILES[TILES.length-1].nw].forEach(function(a){ if(a){ qnow(a.img); qnow(a.dep); } });   // pop-up open: its notes start downloading at once
     });
   });
 }
@@ -1099,7 +1104,7 @@ function drawTilesPhone(t,time,R,line,d){
     // (TJ, 4 Dec) the stems (the HEADS notes) always lie sideways on phones: if the pop-up was built at computer size (Chrome's
     // phone preview switched on later) the lying-down picture is fetched now, and the upright one is never shown in its place
     // unless the lying-down one fails to load. Fruits, woods and pods have no lying-down picture and stay upright.
-    if(!tl.nw && HEADS[slug(tl.nm)]){ tl.nw=noteAsset(tl.nm,1); qbump(tl.nw.img); qbump(tl.nw.dep); }
+    if(!tl.nw && HEADS[slug(tl.nm)]){ tl.nw=noteAsset(tl.nm,1); qnow(tl.nw.img); qnow(tl.nw.dep); }
     var k=tl.k, n=tl.nw?(tl.nw.ok===-1?tl.n:tl.nw):tl.n, has=n.ok===3&&NG; tl.el.style.display=has?"block":"none"; if(!has) return;
     var kind=NOTE_KIND[slug(tl.nm)]||{}, asp=n.img.naturalWidth/n.img.naturalHeight;
     var h=Math.round(rh*(kind.rest?1.3:1.5)), w=Math.round(h*asp), maxW=colR-colL+12; if(w>maxW){ w=Math.round(maxW); h=Math.round(w/asp); }
@@ -1245,16 +1250,53 @@ function openPop(e){
   pop.i=sealJ; fillPop(sealJ); pop.goal=1; document.documentElement.classList.add("popgoal"); key="";
 }
 function closePop(){ pop.goal=0; document.documentElement.classList.remove("popgoal"); }
-// (TJ, 6 Dec) the chevrons move the whole page to the blend either side (never just the pop up, which confused); from inside the
-// pop up it closes, the new scene plays, and the pop up opens again on the new blend
-function stepPage(d,fromPop){
-  var c=SK.cur>=0?SK.cur:0, j=(c+d+BL.length)%BL.length;
-  pop.reopen=fromPop?j:-1; if(pop.goal===1) closePop(); go(j);
+// (TJ, 6 Dec) every chevron, beside the big name or in the pop up, slides the whole page sideways onto the blend either side and
+// lands as it is now: pop up open stays open, shut stays shut. Nothing closes, sprays or reopens. A still of this page (scene,
+// glass, border, notes, bottle) slides out while the next page, already at rest, slides in beside it.
+var SLIDE=null;
+function slidePage(d){
+  if(SLIDE) return;
+  var c=SK.cur>=0?SK.cur:0, j=(c+d+BL.length)%BL.length, open=pop.goal===1, W0=innerWidth;
+  var box=document.createElement("div"); box.setAttribute("aria-hidden","true");
+  box.style.cssText="position:fixed;inset:0;z-index:29;pointer-events:none;overflow:visible";
+  var cs=getComputedStyle(document.documentElement);   // the still keeps this page's colours
+  ["--pop","--popl","--bloom","--veil","--alt","--hi","--ink","--tag","--edge","--glass","--cream"].forEach(function(k){ var v=cs.getPropertyValue(k); if(v) box.style.setProperty(k,v); });
+  function still(cv,z){ var n=document.createElement("canvas"), r=cv.getBoundingClientRect(); n.width=cv.width; n.height=cv.height;
+    if(cv.width&&cv.height) n.getContext("2d").drawImage(cv,0,0);
+    n.style.cssText="position:absolute;left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px;z-index:"+z; return n; }
+  box.appendChild(still(fx,0));
+  if(open){
+    var nr=noteRow.cloneNode(true), a=noteRow.querySelectorAll("canvas"), b=nr.querySelectorAll("canvas");
+    for(var k=0;k<a.length;k++) if(a[k].width&&a[k].height) b[k].getContext("2d").drawImage(a[k],0,0);
+    box.appendChild(veil.cloneNode(true)); box.appendChild(bloom.cloneNode(true)); box.appendChild(still(btop,34)); box.appendChild(nr);
+  }
+  [tPrev,tNext].forEach(function(t){ if(t.classList.contains("on")) box.appendChild(t.cloneNode(true)); });
+  document.body.appendChild(box);
+  // the next page, straight to rest
+  closeCard(); NV.q.length=0; NV.busy=false; NV.next=null; NV.inT=false; flyOff();
+  NV.at=j; NV.tgt=j; NV.under=j; NV.bA=1; tgt=cur=posOf(j,T_REST); setCap(j);
+  try{ history.replaceState(null,"","#"+BL[j].n); }catch(e){}
+  pop.reopen=-1;
+  if(open){ pop.i=j; fillPop(j); pop.goal=1; pop.t=1; bNow={set:"d",j:SQ.down-1,pre:preFor(j)}; bDrawn=""; pop.drawn=""; }
+  key="";
+  var live=[fx,veil,bloom,noteRow,btop,tPrev,tNext], x=d*W0, D=RM?0:750, t0=null;   // the clock starts once the new page has drawn, so a slow first frame never makes it jump
+  live.forEach(function(el){ el.style.translate=x+"px 0"; });
+  SLIDE={box:box};
+  function step(now){
+    if(t0===null){ t0=now; requestAnimationFrame(step); return; }
+    var k=D?Math.min(1,(now-t0)/D):1, e=k<0.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+    box.style.transform="translateX("+(-x*e).toFixed(1)+"px)";
+    live.forEach(function(el){ el.style.translate=(x*(1-e)).toFixed(1)+"px 0"; });
+    if(k<1) requestAnimationFrame(step);
+    else { box.remove(); live.forEach(function(el){ el.style.translate=""; }); SLIDE=null; }
+  }
+  requestAnimationFrame(step);
 }
-function popStep(d){ if(pop.goal===1) stepPage(d,true); }
+function stepPage(d){ slidePage(d); }
+function popStep(d){ if(pop.goal===1) slidePage(d); }
 var tPrev=$("tPrev"), tNext=$("tNext");
-tPrev.onclick=function(e){ e.stopPropagation(); stepPage(-1,pop.goal===1); };   // (TJ, 6 Dec) with the pop up open the new page opens with its pop up too
-tNext.onclick=function(e){ e.stopPropagation(); stepPage(1,pop.goal===1); };
+tPrev.onclick=function(e){ e.stopPropagation(); stepPage(-1); };
+tNext.onclick=function(e){ e.stopPropagation(); stepPage(1); };
 function placeTitleChev(j){   // beside the big name of the scene on screen while the scene rests, pop up open or shut (TJ, 6 Dec)
   var ps=j>=0&&PS[j], r=ps&&ps.nrect, on=!!r;
   [tPrev,tNext].forEach(function(b){ b.classList.toggle("on",on); });
@@ -1727,7 +1769,10 @@ function setEx(ok,pp){   // the explore part slides out of the chosen tag when t
       x.setAttribute("aria-label","Blend "+BL[j].n+", "+BL[j].name+(a?". Explore this scent":"")); }); }
   if(pp!==exPop){ exPop=pp; pillN.classList.toggle("popped",pp); }
 }
+function notesFirst(i,p){ var b=BL[i]; if(!b||!b.row) return; var mob=innerWidth<=700;   // (6 Dec) a blend's notes load right after its own scene
+  TIERS.forEach(function(t){ ((b.row&&b.row[t])||b[t]).forEach(function(nm){ [noteAsset(nm), mob&&HEADS[slug(nm)]?noteAsset(nm,1):null].forEach(function(a){ if(a){ qpri(a.img,p); qpri(a.dep,p); } }); }); }); }
 function wheelPick(i){ SK.cur=i; pillN.classList.toggle("idle",i<0);      // called whenever the page heads for a blend, or for Home
+  if(i>=0){ notesFirst(i,2.5); notesFirst((i+1)%BL.length,4.5); notesFirst((i-1+BL.length)%BL.length,4.5); }
   pillWa.setAttribute("data-wa",i>=0?BL[i].n+" "+BL[i].name:""); pillWa.setAttribute("aria-label","Order "+(i>=0?BL[i].name+" ":"")+"on WhatsApp");
   if(NV.hold) NV.palW=i; else applyPal(i);   // (4 Dec) the bar keeps Home colours while Home is still on screen
   pillBtns.forEach(function(x,j){ x.classList.toggle("active",j===i); x.setAttribute("aria-pressed",j===i); whlCl[0][j].classList.toggle("active",j===i); whlCl[1][j].classList.toggle("active",j===i); }); placeTag(); whlCentre(i,true); }
