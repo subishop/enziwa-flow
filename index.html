@@ -359,7 +359,12 @@ html.popgoal #pill *{pointer-events:none!important}
 .tchev:hover,.tchev:focus-visible{opacity:1;color:var(--hi,var(--flame))}
 html.lite .tchev{filter:none}
 #veil .desc{font-size:15px;max-width:44ch}
-@media (min-width:701px){ #veil .desc{max-width:64ch} }   /* (7 Dec) the longer brand voice descriptions run wider on computers, so the Order button stays above the notes */
+/* (TJ, 7 Dec) computers: the wide middle of the pop-up was empty. Number, name and Order stay on the left; the description fills the
+   space beside them, up to the bottle, in a larger size, so the words carry the page */
+@media (min-width:701px){
+  #veil .pleft{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(36px,4.5vw,96px);align-items:start;max-width:calc(100% - clamp(220px,17vw,330px))}
+  #veil .pleft .num{grid-column:1;grid-row:1} #veil .pleft .ptitle{grid-column:1;grid-row:2} #veil .pleft .order{grid-column:1;grid-row:3;justify-self:start}
+  #veil .pleft .desc{grid-column:2;grid-row:1 / span 3;max-width:68ch;margin:0;font-size:clamp(15px,1.1vw,19px);line-height:1.65} }
 /* note pictures: they grow up from the bottom line before the glass appears. Top notes left, heart middle, base right */
 /* cut-out plants stand on the bottom line; the line is a hard edge (the row ends exactly there), petals may reach past the sides */
 #noteRow{position:fixed;left:0;top:0;width:100%;z-index:34;display:none;overflow:hidden;pointer-events:none}
@@ -381,7 +386,13 @@ html.lite .tchev{filter:none}
   #veil .pin{padding:40px 18px 20px}
   #veil .name{font-size:30px} #veil .desc{font-size:13.5px}
   #noteRow .tag{padding:3px 7px 2px} #noteRow .tag b{font-size:9.5px;letter-spacing:.12em} #noteRow .tag i{font-size:7.5px}
-  #veil .pleft{max-width:52%} }   /* phones: the notes take the right half, the text the left */
+  #veil .pleft{max-width:47%}   /* phones: the notes take the right half, the text the left (47%: the longer descriptions ran under the fruit) */
+  /* (TJ, 7 Dec) phones: the call to action stays at the bottom, by the thumb, in the same place as when the pop-up is shut;
+     the Order button inside the pop-up goes, giving the words its room */
+  #veil .order{display:none}
+  html.popgoal #pill{opacity:1;visibility:visible;z-index:36;pointer-events:none}
+  html.popgoal #pill > :not(#pillWa){opacity:0;visibility:hidden}
+  html.popgoal #pill.popped #pillWa,html.popgoal #pill #pillWa{opacity:1;visibility:visible;transform:none;pointer-events:auto!important} }
 @media (prefers-reduced-motion:reduce){
   #card{transition:none !important}
   #seal span::after{transition:none}
@@ -626,7 +637,7 @@ var BL = [
    // the name in gold (TJ, 4 Dec: "gold letters"): metallic gold, light at the top, deeper in the middle, catching light again at the foot
    oneLineW:true,   // computer screens: the name on one line (WORDS "TIMBILA TRUFFLE ROYALE 1"), sized above the bottle cap like the other names, so it clears both heads; phones keep three lines
    twoLineT:true,   // (TJ, 6 Dec) phones: two lines, TIMBILA over TRUFFLE ROYALE (WORDS "TIMBILA TRUFFLE ROYALE 2"), so the pop up starts under the whole name
-   nameOnTag:0.86,   // phones: the name a little wider than the label box, on its centre line, 13px above it
+   // (TJ, 7 Dec) phones: the two line name now sits at the top like every other page (it used to sit on the label box, leaving a gap above)
    // (TJ, 4 Dec, second pass: "too bright") an older antique gold, nearer bronze and brass, a little see through so the carved wall shows in the letters
    nameStyle:{fill:["#D9B36A","#B88A3E","#8C6424","#A87B34"], op:0.85, glow:"rgba(0,0,0,.45)", blur:10, shade:0.25, shadeTo:0.35, shadeRGB:"10,6,2"},
    // scene (TJ, 4 Dec): a black and gold carved room, he lights a cigar in a leather chair, she pours from a bottle into a glass tower.
@@ -1325,7 +1336,7 @@ function bottleTarget(){
   if(mob){   // phone: standing on the bottom line, centred halfway between the left edge and the motif; as large as TJ asked
              // (double) but never over the text or the Order button, and only a little past the left border
     xc=R.x+R.w*0.25;
-    var ob=document.querySelector("#veil .order").getBoundingClientRect(), obB=ob.height?ob.bottom:R.y+R.h*0.45;
+    var ob=$("pDesc").getBoundingClientRect(), obB=ob.height?ob.bottom:R.y+R.h*0.45;   // (7 Dec) under the words: the Order button now sits outside the pop-up
     s2=Math.min(2*Math.min(R.h*0.42,280)/BH, (R.y+R.h-4-(obB+10))/BH, (xc-(R.x-24))/BODYHALF);
     yt=R.y+R.h-4-BH*s2; }
   else {
