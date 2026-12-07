@@ -615,7 +615,7 @@ var BL = [
    // keepR (TJ, 21 Nov): the man's right edge sits at 94 percent of the wide picture; the picture slides left so he is never cut off
    layers:{wide:{w:2048,h:1143,keepR:0.955,sky:"img/oud-panga-sky.webp?v=scarf3",fg:"img/empty-fg.webp"},
            tall:{w:1080,h:2160,head:0.44,sky:"img/oud-panga-sky-tall.webp?v=scarf3",fg:"img/empty-fg.webp"}}},   // head: the man's head top, 44 percent down
-  {n:34,name:"Omeya Dew",top:["Neroli","African marigold","Bergamot"],heart:["Violet","Jasmine","Cyclamen"],base:["Vetiver","Cedar","Musk"],
+  {n:34,name:"Omeya Dew",top:["Blackcurrant","Neroli","African marigold","Bergamot"],heart:["Violet","Jasmine","Cyclamen"],base:["Vetiver","Cedar","Musk"],
    desc:"First light on the savannah, and the grass is still wet with dew. That is how Omeya Dew opens: bright and clean, like cold lemon peel and a handful of ripe blackcurrants. Then the sun climbs and it turns golden. Marigold, soft white flowers, skin warmed by the morning. Underneath sits something quiet and strong, dry wood and clean musk, like a lion resting in the shade. Fresh without trying. You simply walk in, and the room wakes up.",
    col:["#e3b54a","#8fa35a","#5f6b45"], sc:["#f1d58a","#c9a14a","#6b5a2a"], hover:true,
    bot:"o",   // its own bottle frames, lit by this scene (img/ob*), shown while this scene is behind the bottle
@@ -624,7 +624,7 @@ var BL = [
    nameStyle:{kind:"press", inner:true, tint:"115,64,160", op:0.8, d:0},   // (TJ, 3 Dec) the white glass name vanished into the pale sky: a soft see-through violet instead
    seal:{wide:[0.156,0.335], tall:[0.25,0.532]},   // tall: where TJ sketched it, on the grass just below the horizon (15 Nov)
    // order of the note pictures in the pop-up, tall and low alternating (the note data above keeps its own order)
-   row:{top:["Neroli","Bergamot","African marigold"], heart:["Violet","Jasmine","Cyclamen"], base:["Cedar","Vetiver","Musk"]},
+   row:{top:["Blackcurrant","Neroli","Bergamot","African marigold"], heart:["Violet","Jasmine","Cyclamen"], base:["Cedar","Vetiver","Musk"]},
    // three layer scene: sky with the people and tree taken out, then the glass name, then people, lion, tree and land in front
    layers:{wide:{w:2752,h:1536,sky:"img/omeya-dew-sky.webp",fg:"img/omeya-dew-fg.webp"},
            tall:{w:1536,h:2752,sky:"img/omeya-dew-sky-tall.webp",fg:"img/omeya-dew-fg-tall.webp"}}},
@@ -1113,7 +1113,7 @@ function fillPop(j){
 // lying-down picture (from its left) the heads or blades reach; the stem runs on under the tag and off the edge.
 var HEADS={"neroli":.55, "african-marigold":.38, "violet":.55, "jasmine":.5, "cyclamen":.55, "vetiver":.6, "rose":.3, "magnolia":.38, "heliotrope":.45};
 function drawTilesPhone(t,time,R,line,d){
-  var colL=R.x+R.w*0.5, colR=R.x+R.w+6, y0=R.y+58, rh=(line-y0)/9;
+  var colL=R.x+R.w*0.5, colR=R.x+R.w+6, y0=R.y+58, rh=(line-y0)/Math.max(9,TILES.length);   // (7 Dec) Omeya Dew has ten notes
   TILES.forEach(function(tl){
     // (TJ, 4 Dec) the stems (the HEADS notes) always lie sideways on phones: if the pop-up was built at computer size (Chrome's
     // phone preview switched on later) the lying-down picture is fetched now, and the upright one is never shown in its place
@@ -1184,7 +1184,7 @@ var NG=(function(){
 var SLOT_M=[0.16,0.32,0.06, 0.38,0.50,0.62, 0.84,0.68,0.94];
 // how each kind of note sits on the line. Plants grow on a stem and sway (the default). Resting things (pods, woods, resins,
 // powders) lie on the line, sit lower and do not sway. Add a note here only when it is not a plant.
-var NOTE_KIND={"musk":{rest:1, size:0.42}, "bergamot":{rest:1, size:0.42}, "cedar":{rest:1, size:0.42},
+var NOTE_KIND={"blackcurrant":{rest:1, size:0.42}, "musk":{rest:1, size:0.42}, "bergamot":{rest:1, size:0.42}, "cedar":{rest:1, size:0.42},
                "violet":{size:0.86}, "cyclamen":{size:0.86}, "african-marigold":{size:0.94},
                // (6 Dec) the notes of the other six blends: fruits, woods, resins, sweets and drinks lie on the line; rose, magnolia and heliotrope are plants
                "crisp-apple":{rest:1,size:0.42}, "coconut":{rest:1,size:0.42}, "madagascar-vanilla":{rest:1,size:0.42}, "vanilla":{rest:1,size:0.42},
@@ -1216,7 +1216,7 @@ function drawTiles(t,time){
     var k=tl.k, has=tl.n.ok===3 && NG; tl.el.style.display=has?"block":"none"; if(!has) return;   // notes without a picture yet are left out
     var kind=NOTE_KIND[slug(tl.nm)]||{};
     var asp=tl.n.img.naturalWidth/tl.n.img.naturalHeight, h=Math.round(ph0*(mob?[1,.8,.9][k%3]:1)*(kind.size||1)), w=Math.round(h*asp);
-    var cx=R.x+R.w*(mob?SLOT_M[k]:(k+0.5)/9);
+    var cx=R.x+R.w*(mob?SLOT_M[k]:(k+0.5)/Math.max(9,TILES.length));   // (7 Dec) a blend with ten notes spreads them across the same width
     if(tl.w!==w){ tl.w=w; tl.cv.style.width=w+"px"; tl.cv.style.height=h+"px"; tl.cv.width=Math.round(w*d); tl.cv.height=Math.round(h*d); }
     tl.el.style.left=(cx-w/2)+"px"; tl.el.style.zIndex=10-Math.abs(k-4);
     var r=ease(rng(t,0.50+k*0.025,0.74+k*0.025));   // each plant grows up out of the bottom line in turn
