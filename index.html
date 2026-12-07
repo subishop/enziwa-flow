@@ -359,6 +359,7 @@ html.popgoal #pill *{pointer-events:none!important}
 .tchev:hover,.tchev:focus-visible{opacity:1;color:var(--hi,var(--flame))}
 html.lite .tchev{filter:none}
 #veil .desc{font-size:15px;max-width:44ch}
+@media (min-width:701px){ #veil .desc{max-width:64ch} }   /* (7 Dec) the longer brand voice descriptions run wider on computers, so the Order button stays above the notes */
 /* note pictures: they grow up from the bottom line before the glass appears. Top notes left, heart middle, base right */
 /* cut-out plants stand on the bottom line; the line is a hard edge (the row ends exactly there), petals may reach past the sides */
 #noteRow{position:fixed;left:0;top:0;width:100%;z-index:34;display:none;overflow:hidden;pointer-events:none}
