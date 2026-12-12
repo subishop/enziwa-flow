@@ -16,7 +16,7 @@ import re
 import html
 import json
 
-V = "1"   # cache tag for every file in assets/; bump it whenever one of them changes
+V = "2"   # cache tag for every file in assets/; bump it whenever one of them changes
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
 
@@ -49,12 +49,25 @@ def scents():
     return out
 
 
+_S = None
+
+
+def scent_list():
+    global _S
+    if _S is None:
+        _S = scents()
+    return _S
+
+
 def menu(p, here):
-    """the top bar and the full screen menu (which is also the footer). p: the way back to the site root from this page"""
+    """the top bar and the side menu that slides in from the right (which is also the footer).
+    p: the way back to the site root from this page; here: which page this is (a scent's slug on scent pages)"""
     home = p or "./"
     def cur(k):
         return ' aria-current="page"' if k == here else ""
     soc = "".join('<a href="%s" target="_blank" rel="noopener">%s</a>' % (u, n) for n, u in SOCIAL)
+    sc = "".join(f'<li><a href="{p}scents/{s["slug"]}/"{cur(s["slug"])}><span class="m-n">{s["n"]}</span><span class="m-nm">{esc(s["name"])}</span></a></li>'
+                 for s in sorted(scent_list(), key=lambda s: s["n"]))
     return f'''<header id="topbar">
   <a class="tb-logo" href="{home}" aria-label="ENZIWA home"><i></i></a>
   <div class="tb-right">
@@ -63,13 +76,20 @@ def menu(p, here):
   </div>
 </header>
 <div id="menu" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true" hidden>
-  <div class="m-top"><a class="tb-logo" href="{home}" aria-label="ENZIWA home"><i></i></a><button type="button" class="m-x" id="menuX" aria-label="Close menu"><i></i><i></i></button></div>
-  <nav class="m-main" aria-label="Pages"><a href="{home}"{cur("home")}>Home</a><a href="{p}collection/"{cur("collection")}>The Collection</a><a href="{p}find-your-scent/"{cur("quiz")}>Find Your Scent</a><a href="{p}about/"{cur("about")}>About</a></nav>
-  <footer class="m-foot">
-    <div class="m-contact"><h2>Contact</h2><div class="m-row"><a href="mailto:contact@houseofenziwa.com">contact@houseofenziwa.com</a><a href="{WA_Q}" target="_blank" rel="noopener">WhatsApp +256 773 344075</a><span>Kampala, Uganda</span></div></div>
-    <div class="m-follow"><h2>Follow houseofenziwa</h2><div class="m-row">{soc}</div></div>
-    <div class="m-legal"><h2>Legal</h2><div class="m-row"><a href="{p}privacy/"{cur("privacy")}>Privacy Policy</a><a href="{p}terms/"{cur("terms")}>Terms</a><span>&copy; 2026 ENZIWA</span></div></div>
-  </footer>
+  <div class="m-dim" id="menuDim"></div>
+  <div class="m-panel">
+    <div class="m-top"><button type="button" class="m-x" id="menuX" aria-label="Close menu"><i></i><i></i></button></div>
+    <nav class="m-body" aria-label="Pages">
+      <div class="m-g m-col"><h2 class="m-h">The Collection</h2><ul class="m-scents">{sc}</ul></div>
+      <div class="m-g m-pages"><a href="{p}find-your-scent/"{cur("quiz")}>Find Your Scent</a></div>
+      <div class="m-g m-pages"><a href="{p}about/"{cur("about")}>About</a></div>
+      <footer class="m-g m-contact"><h2 class="m-h">Contact</h2>
+        <p class="m-lines"><a href="mailto:contact@houseofenziwa.com">contact@houseofenziwa.com</a><a href="{WA_Q}" target="_blank" rel="noopener">WhatsApp +256 773 344075</a><span>Kampala, Uganda</span></p>
+        <p class="m-row m-soc">{soc}</p>
+        <p class="m-row m-legal"><a href="{p}privacy/"{cur("privacy")}>Privacy Policy</a><a href="{p}terms/"{cur("terms")}>Terms</a><span>&copy; 2026 ENZIWA</span></p>
+      </footer>
+    </nav>
+  </div>
 </div>'''
 
 
@@ -164,7 +184,7 @@ def main():
             "../../", "scent", f'{s["name"]}, No. {s["n"]} | ENZIWA',
             f'{s["name"]}, ENZIWA No. {s["n"]}. {first} {notes}',
             f'<h1 class="vh">{esc(s["name"])}, ENZIWA No. {s["n"]}: {esc(notes)}</h1>\n<p class="vh">{esc(s["desc"])}</p>',
-            slug=s["slug"], here=None))
+            slug=s["slug"], here=s["slug"]))
     write("quiz/index.html", redirect("../find-your-scent/", "Find your scent | ENZIWA", "Find your scent"))
     write("privacy.html", redirect("privacy/", "Privacy Policy | ENZIWA", "Privacy Policy"))
     write("terms.html", redirect("terms/", "Terms | ENZIWA", "Terms"))

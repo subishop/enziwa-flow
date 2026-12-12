@@ -18,16 +18,20 @@
   function pinLinks(){ [].forEach.call(document.querySelectorAll("a[href]"),function(a){
     var h=a.getAttribute("href"); if(!h || /^(#|[a-z]+:)/i.test(h)) return; a.setAttribute("href",a.href); }); }
 
-  /* the menu: full screen, brand blue; closes with the X, Escape, or a tap on a link */
+  /* the menu: a side panel that slides in from the right; closes with the X, Escape, a tap on the dim, or a link.
+     The page on screen is marked in it (a scent page changes its own address as you move between scents, so this runs on opening). */
   var lastFocus=null;
   function menuEl(){ return document.getElementById("menu"); }
-  function openMenu(){ var m=menuEl(); if(!m) return; lastFocus=document.activeElement; m.removeAttribute("hidden");
+  function markMenu(m){ var here=location.pathname.replace(/index\.html$/,"");
+    [].forEach.call(m.querySelectorAll("a[href]"),function(a){ if(a.origin!==location.origin) return;
+      if(a.pathname.replace(/index\.html$/,"")===here) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); }); }
+  function openMenu(){ var m=menuEl(); if(!m) return; lastFocus=document.activeElement; markMenu(m); m.removeAttribute("hidden");
     m.offsetWidth; de.classList.add("menu-open"); m.setAttribute("aria-hidden","false");
     var b=document.getElementById("menuBtn"); if(b) b.setAttribute("aria-expanded","true");
     var x=document.getElementById("menuX"); if(x) x.focus(); }
   function closeMenu(){ var m=menuEl(); if(!m || !de.classList.contains("menu-open")) return; de.classList.remove("menu-open"); m.setAttribute("aria-hidden","true");
     var b=document.getElementById("menuBtn"); if(b) b.setAttribute("aria-expanded","false");
-    setTimeout(function(){ if(!de.classList.contains("menu-open")) m.setAttribute("hidden",""); },320);
+    setTimeout(function(){ if(!de.classList.contains("menu-open")) m.setAttribute("hidden",""); },380);
     if(lastFocus && lastFocus.focus) lastFocus.focus(); }
   window.ENZ.closeMenu=closeMenu;
   document.addEventListener("keydown",function(e){
@@ -70,7 +74,7 @@
   document.addEventListener("click",function(e){
     var t=e.target;
     if(t.closest && t.closest("#menuBtn")){ e.preventDefault(); e.stopPropagation(); openMenu(); return; }
-    if(t.closest && t.closest("#menuX")){ e.preventDefault(); e.stopPropagation(); closeMenu(); return; }
+    if(t.closest && t.closest("#menuX,#menuDim")){ e.preventDefault(); e.stopPropagation(); closeMenu(); return; }
     if(t.closest && t.closest("#menu")){ e.stopPropagation(); if(t.closest("a[href]")) setTimeout(closeMenu,0); return; }
     if(!ORDER) return;   /* list mode: the buttons are plain links to CTA.url */
     var b=t.closest&&t.closest("[data-wa],.order,#heroCta,#aboutCta,[data-cta]"); if(!b) return;
