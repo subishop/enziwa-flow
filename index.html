@@ -63,7 +63,7 @@ html,body{overflow:hidden;height:100%;overscroll-behavior:none}
 #hero .htext{position:absolute;z-index:4;color:var(--cream);pointer-events:auto}
 #hero .hh{font:300 1em/1.08 var(--serif);margin:0}
 #hero .hs{font:300 .4em/1.4 var(--sans);opacity:.85;margin:.55em 0 1em}
-#hero .hcta{font:500 .3em var(--label);letter-spacing:.24em;text-transform:uppercase;color:var(--cream);background:var(--blue);
+#hero .hcta{display:inline-block;text-decoration:none;font:500 .3em var(--label);letter-spacing:.24em;text-transform:uppercase;color:var(--cream);background:var(--blue);
   border:1px solid var(--cream);padding:1.1em 1.6em 1em 1.84em;border-radius:0;cursor:pointer;transition:background .25s,color .25s,border-color .25s}
 #hero .hcta:active{background:var(--flame);border-color:var(--flame);color:var(--cream)}
 @media (hover:hover){ #hero .hcta:hover{background:var(--flame);border-color:var(--flame);color:var(--cream)} }
@@ -88,7 +88,7 @@ html.fly #hero,html.fly #hero *{pointer-events:none !important}
 .num{font-family:var(--label);font-weight:400;font-size:12px;letter-spacing:.3em;color:var(--blue);text-transform:uppercase}
 .name{font-family:var(--serif);font-weight:300;font-size:clamp(30px,4.4svh,46px);color:var(--blue);line-height:1.05;margin-top:8px}
 .desc{font-size:14.5px;line-height:1.6;color:var(--ink);margin-top:12px}
-.order{margin-top:14px;font:500 12px var(--label);letter-spacing:.25em;text-transform:uppercase;padding:12px 26px;
+.order{display:inline-block;text-decoration:none;margin-top:14px;font:500 12px var(--label);letter-spacing:.25em;text-transform:uppercase;padding:12px 26px;
   border-radius:0;   /* square (TJ, 15 Nov) */border:1px solid var(--blue);background:var(--blue);color:var(--cream);cursor:pointer}
 .order:hover{background:var(--flame);border-color:var(--flame)}
 #groups{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding-top:4px;grid-column:2;grid-row:1 / span 2}
@@ -294,6 +294,13 @@ html.popgoal #pill *{pointer-events:none!important}
 .tnav{position:fixed;top:max(6px,env(safe-area-inset-top));z-index:30;height:40px;padding:0 14px;font:500 11px/40px var(--label);letter-spacing:.22em;text-indent:.22em;
   text-transform:uppercase;opacity:.9;text-shadow:0 1px 10px rgba(4,30,50,.85),0 0 2px rgba(4,30,50,.6)}
 .tnav.l{left:4px} .tnav.r{right:4px}
+/* (12 Dec) Find your scent: a third small word, top right beside About, computers only (on a phone the corners are full; the phone has the hero button and the bar along the bottom) */
+a.tnav,a#pillWa,a.order,a.hcta{text-decoration:none;-webkit-tap-highlight-color:transparent}
+a.tnav{display:block}
+.tnav.q{right:96px}
+@media (max-width:700px){ .tnav.q{display:none} }
+html.cta-order .tnav.q,html.cta-order #shop .rel{display:none}
+#pill a#pillWa{align-items:center;justify-content:center;cursor:pointer}
 .tnav:hover,.tnav.active{opacity:1}
 .tnav.active{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
 /* the flying price bottle: carries the hero bottle to the centre and back, so it turns into the blend bottle */
@@ -398,7 +405,7 @@ html.lite .tchev{filter:none}
   #seal span::after{transition:none}
 }
 
-/* after the scenes: find your number, samples, gifts, delivery (placeholder wording, 18 Nov) */
+/* About page: story, the scents, contact (12 Dec: samples, gifts and delivery rows removed until the January release) */
 #shop{background:rgba(17,107,158,.97);color:var(--cream)}   /* About panel: placement and size are set in the bar section above */
 #shop h2{font:300 clamp(30px,4vw,48px)/1.1 var(--serif);margin:0 0 10px;letter-spacing:.01em}
 #shop .lead{font:300 17px/1.5 var(--label);margin:0 0 34px;opacity:.85;max-width:560px}
@@ -417,27 +424,6 @@ html.lite .tchev{filter:none}
 #shop .row h3{font:300 24px/1.2 var(--serif);margin:0 0 8px}
 #shop .row p{font:300 15px/1.55 var(--label);margin:0;opacity:.85}
 
-
-/* sample card (TJ, 18 Nov): the underline under "Need a sample?" grows into a frame like the Omeya Dew pop-up,
-   with the pattern band in the top edge, then frosted glass fills it. The order button stays and turns blue. */
-#hero .hlink{display:block;margin-top:.7em;padding:4px 0;background:none;border:0;cursor:pointer;color:var(--cream);
-  font:400 13px var(--label);letter-spacing:.06em;text-align:left}
-#hero .hlink span{text-decoration:underline;text-underline-offset:4px}
-#hero .hlink:hover{color:#fff}
-#hero .hsample{position:absolute;left:-22px;top:-30px;pointer-events:none;visibility:hidden;z-index:5}
-#hero .hsample.on{pointer-events:auto}
-#hero .hfrost{position:absolute;inset:0;opacity:0;background:rgba(255,248,232,.42);
-  -webkit-backdrop-filter:blur(16px) saturate(1.08);backdrop-filter:blur(16px) saturate(1.08)}
-#hero .hframe{position:absolute;left:0;top:0;overflow:visible;color:#FCF8EA}
-#hero .hsin{position:absolute;left:22px;right:22px;top:40px;opacity:0;color:var(--blue)}
-#hero .hst{font:300 26px/1.1 var(--serif);margin:0 0 10px}
-#hero .hsd{font:400 14px/1.55 var(--label);margin:0;color:var(--ink)}
-#hero .hsx{position:absolute;top:6px;right:6px;width:30px;height:30px;border:0;background:none;color:var(--blue);font:300 24px/1 var(--label);cursor:pointer;opacity:0}
-#hero .htext .hcta{position:relative;z-index:6;transition:background .3s,border-color .3s,color .3s}
-#hero .htext.sampling .hcta{background:var(--blue);border-color:var(--blue);color:var(--cream)}
-#hero .htext.sampling .hcta:active{background:var(--flame);border-color:var(--flame)}
-@media (hover:hover){ #hero .htext.sampling .hcta:hover{background:var(--flame);border-color:var(--flame)} }
-@media (max-aspect-ratio:9/10){ #hero .hsin{top:42px;text-align:center} #hero .hst{font-size:30px;margin-bottom:12px} #hero .hsd{font-size:16.5px;line-height:1.5} }
 
 /* the hero bottle is a Blender render with the price label on the glass and no dip tube (bottle/runpod-render/hero_price_label.py, 18 Nov) */
 /* phone: a soft glow of the background blue behind the headline, so it reads over the couple (TJ, 18 Nov) */
@@ -462,6 +448,10 @@ html.lite .tchev{filter:none}
 #shop .story{font:300 17px/1.6 var(--label);max-width:620px;margin:0;opacity:.9}
 #shop .contact{margin:0;font:300 15px/1.65 var(--label)} #shop .contact p{margin:0}
 #shop .contact a,#shop .legal a{color:var(--cream)}
+#shop .rel{margin:0 0 14px;font:300 15px/1.55 var(--label);opacity:.9;max-width:420px}
+#shop .go{display:inline-block;margin:0 0 16px;font:500 11px var(--label);letter-spacing:.22em;text-transform:uppercase;padding:13px 22px;background:var(--cream);color:var(--blue);border:1px solid var(--cream);border-radius:0;text-decoration:none;transition:background .25s,color .25s,border-color .25s}
+#shop .go:active{background:var(--flame);border-color:var(--flame);color:var(--cream)}
+@media (hover:hover){ #shop .go:hover{background:var(--flame);border-color:var(--flame);color:var(--cream)} }
 #shop .legal{margin:12px 0 0;font:400 11px var(--label);letter-spacing:.2em;text-transform:uppercase;display:flex;gap:22px;flex-wrap:wrap}
 #shop .ah{font:300 22px/1.2 var(--serif);margin:0 0 14px}
 #shop .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:12px}
@@ -505,33 +495,26 @@ html.lite .tchev{filter:none}
       <canvas class="hsp" id="heroSpray" aria-hidden="true"></canvas>
       <div class="hspr" id="heroSprayer" aria-hidden="true"></div>
       <div class="hbottle" id="heroBottle" role="img" aria-label="ENZIWA prices: 30ml 50,000, 50ml 80,000, 100ml 150,000 shillings. Unisex, eau de parfum."></div>
-      <div class="htext" id="heroText"><p class="hh">Smell<br>Expensive<br>All Day</p><p class="hs">African Artisan Perfume</p><button class="hcta" id="heroCta" type="button">Order on WhatsApp</button><button class="hlink" id="heroSampleLink" type="button"><span>Need a sample?</span></button><div class="hsample" id="heroSample" role="dialog" aria-label="Sample set" aria-hidden="true"><div class="hfrost"></div><svg class="hframe" aria-hidden="true"><g class="hb"><use href="#enzBand"/></g><g fill="none" stroke="currentColor" stroke-linecap="square"><line/><line/><line/><line/><line/><circle/><circle/><circle/><circle/></g></svg><div class="hsin"><p class="hst">Sample Set</p><p class="hsd">Three scents of your choice.<br>UGX 10,000, with free delivery anywhere in Kampala.</p></div><button class="hsx" id="heroSampleX" type="button" aria-label="Close">&times;</button></div></div>
+      <div class="htext" id="heroText"><p class="hh">Smell<br>Expensive<br>All Day</p><p class="hs">African Artisan Perfume</p><a class="hcta" id="heroCta" href="quiz/">Find your scent</a></div>
       <div class="sub"><b>Scroll</b></div>
     </div>
 
     <section id="panel" aria-live="polite">
       <div class="phead"><div class="num" id="num"></div><h2 class="name" id="name"></h2></div>
       <div id="groups"></div>
-      <div class="pdesc"><p class="desc" id="desc"></p><button class="order" type="button">Order</button></div>
+      <div class="pdesc"><p class="desc" id="desc"></p><a class="order" href="quiz/">Find your scent</a></div>
     </section>
     <button id="seal" type="button" aria-label="Explore this scent"><svg viewBox="7.05 11.1 25.65 6.45" aria-hidden="true"><use href="#enzBand"/></svg><span>Explore this scent</span></button>
   </div>
 </div>
 <section id="shop" aria-label="About ENZIWA" aria-hidden="true"><div class="abox"><div class="ain">
-  <div class="atabs" role="tablist"><button type="button" role="tab" data-t="story" class="on" aria-selected="true">Our story</button><button type="button" role="tab" data-t="blends" aria-selected="false">Blends</button><button type="button" role="tab" data-t="more" aria-selected="false">Samples</button></div>
+  <div class="atabs" role="tablist"><button type="button" role="tab" data-t="story" class="on" aria-selected="true">Our story</button><button type="button" role="tab" data-t="blends" aria-selected="false">Scents</button></div>
   <div class="apane on" data-p="story"><div class="sl"><h2>About ENZIWA</h2>
-    <p class="story">ENZIWA is an artisan perfume house in Kampala. Every blend is mixed by hand in small batches, given a number and a name, and made to smell expensive all day.</p></div>
-    <div class="sr"><div class="contact"><p>Order on WhatsApp: <a href="https://wa.me/256773344075">+256 773 344075</a></p><p>Kampala, Uganda. Pay by mobile money.</p></div>
+    <p class="story">ENZIWA is an artisan perfume house in Kampala. Every blend is mixed by hand, given a number and a name, and made to smell expensive all day.</p></div>
+    <div class="sr"><p class="rel">Our first release sold out by word of mouth. The next one opens in January. The Priority List gets it first.</p><a class="go" id="aboutCta" href="quiz/">Find your scent</a><div class="contact"><p>Questions? <a href="https://wa.me/256773344075?text=Hi%20ENZIWA%2C%20I%20have%20a%20question." target="_blank" rel="noopener">Message us on WhatsApp</a></p><p>Kampala, Uganda.</p></div>
     <p class="legal"><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms</a></p></div></div>
-  <div class="apane" data-p="blends"><h3 class="ah">Got a sample? Find your number.</h3>
-    <div class="grid"><div class="bl"><div class="n">2</div><h3>Tamu Orchard</h3><p><b>Top</b> Crisp apple</p><p><b>Heart</b> Soft vanilla</p><p><b>Base</b> Powdered vanilla, musk</p><div class="pr">50ml, Unisex<br>UGX 80,000</div><button class="wa" type="button" data-wa="2 Tamu Orchard">Order</button></div><div class="bl"><div class="n">3</div><h3>Velvet Zawadi</h3><p><b>Top</b> Strawberry</p><p><b>Heart</b> Chocolate</p><p><b>Base</b> Whiskey</p><div class="pr">50ml, Unisex<br>UGX 80,000</div><button class="wa" type="button" data-wa="3 Velvet Zawadi">Order</button></div><div class="bl"><div class="n">13</div><h3>Ruby Oba</h3><p><b>Top</b> Black cherry, bitter almond, strawberry</p><p><b>Heart</b> Chocolate, cherry liqueur, rose</p><p><b>Base</b> Vanilla, tonka, cinnamon</p><div class="pr">50ml, Unisex<br>UGX 80,000</div><button class="wa" type="button" data-wa="13 Ruby Oba">Order</button></div><div class="bl"><div class="n">31</div><h3>Oud Panga</h3><p><b>Top</b> Strawberry, candied pear, marshmallow</p><p><b>Heart</b> Caramel, jasmine, labdanum</p><p><b>Base</b> Oud, sandalwood, vanilla</p><div class="pr">50ml, Unisex<br>UGX 80,000</div><button class="wa" type="button" data-wa="31 Oud Panga">Order</button></div><div class="bl"><div class="n">34</div><h3>Omeya Dew</h3><p><b>Top</b> Blackcurrant, neroli, african marigold</p><p><b>Heart</b> Violet, jasmine, cyclamen</p><p><b>Base</b> Vetiver, cedar, musk</p><div class="pr">50ml, Unisex<br>UGX 80,000</div><button class="wa" type="button" data-wa="34 Omeya Dew">Order</button></div><div class="bl"><div class="n">36</div><h3>Timbila Truffle Royale</h3><p><b>Top</b> Rum, bitter orange, cardamom</p><p><b>Heart</b> Dried fruits, white tobacco, saffron</p><p><b>Base</b> Tonka, vanilla, myrrh</p><div class="pr">50ml, Unisex<br>UGX 80,000</div><button class="wa" type="button" data-wa="36 Timbila Truffle Royale">Order</button></div><div class="bl"><div class="n">37</div><h3>Sabo Silk</h3><p><b>Top</b> Blueberry, grapefruit, bergamot</p><p><b>Heart</b> Magnolia, jasmine, ginger</p><p><b>Base</b> Musk, cedar, amber</p><div class="pr">50ml, Unisex<br>UGX 80,000</div><button class="wa" type="button" data-wa="37 Sabo Silk">Order</button></div></div></div>
-  <div class="apane" data-p="more"><div class="rows">
-    <div class="row"><h3>Try before you buy</h3><p>A sample set of three scents of your choice, 2ml each. UGX 10,000, delivery included in Kampala.</p>
-      <button class="wa" type="button" data-wa="samples">Ask for samples</button></div>
-    <div class="row"><h3>Buying gifts?</h3><p>Ordering several bottles for people who matter? Message us and we will put it together.</p>
-      <button class="wa" type="button" data-wa="gifts">Message us</button></div>
-    <div class="row"><h3>Delivery</h3><p>Across Kampala, from UGX 10,000. Pay by mobile money.</p></div>
-  </div></div>
+  <div class="apane" data-p="blends"><h3 class="ah">The scents, each with its own number</h3>
+    <div class="grid"><div class="bl"><div class="n">2</div><h3>Tamu Orchard</h3><p><b>Top</b> Crisp apple</p><p><b>Heart</b> Soft vanilla</p><p><b>Base</b> Powdered vanilla, musk</p><div class="pr">50ml, Unisex<br>UGX 80,000</div></div><div class="bl"><div class="n">3</div><h3>Velvet Zawadi</h3><p><b>Top</b> Strawberry</p><p><b>Heart</b> Chocolate</p><p><b>Base</b> Whiskey</p><div class="pr">50ml, Unisex<br>UGX 80,000</div></div><div class="bl"><div class="n">13</div><h3>Ruby Oba</h3><p><b>Top</b> Black cherry, bitter almond, strawberry</p><p><b>Heart</b> Chocolate, cherry liqueur, rose</p><p><b>Base</b> Vanilla, tonka, cinnamon</p><div class="pr">50ml, Unisex<br>UGX 80,000</div></div><div class="bl"><div class="n">31</div><h3>Oud Panga</h3><p><b>Top</b> Strawberry, candied pear, marshmallow</p><p><b>Heart</b> Caramel, jasmine, labdanum</p><p><b>Base</b> Oud, sandalwood, vanilla</p><div class="pr">50ml, Unisex<br>UGX 80,000</div></div><div class="bl"><div class="n">34</div><h3>Omeya Dew</h3><p><b>Top</b> Blackcurrant, neroli, african marigold</p><p><b>Heart</b> Violet, jasmine, cyclamen</p><p><b>Base</b> Vetiver, cedar, musk</p><div class="pr">50ml, Unisex<br>UGX 80,000</div></div><div class="bl"><div class="n">36</div><h3>Timbila Truffle Royale</h3><p><b>Top</b> Rum, bitter orange, cardamom</p><p><b>Heart</b> Dried fruits, white tobacco, saffron</p><p><b>Base</b> Tonka, vanilla, myrrh</p><div class="pr">50ml, Unisex<br>UGX 80,000</div></div><div class="bl"><div class="n">37</div><h3>Sabo Silk</h3><p><b>Top</b> Blueberry, grapefruit, bergamot</p><p><b>Heart</b> Magnolia, jasmine, ginger</p><p><b>Base</b> Musk, cedar, amber</p><div class="pr">50ml, Unisex<br>UGX 80,000</div></div></div></div>
 </div></div></section>
 <div id="flyB" aria-hidden="true"></div>
 <div id="scrim"></div>
@@ -542,7 +525,7 @@ html.lite .tchev{filter:none}
 <button type="button" class="tchev" id="tPrev" aria-label="Previous scent"><svg viewBox="0 0 12 22" preserveAspectRatio="none" aria-hidden="true"><path d="M10 1 L2 11 L10 21" fill="none" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg></button><button type="button" class="tchev" id="tNext" aria-label="Next scent"><svg viewBox="0 0 12 22" preserveAspectRatio="none" aria-hidden="true"><path d="M2 1 L10 11 L2 21" fill="none" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg></button>
 <div id="veil" role="dialog" aria-label="Scent notes"><button type="button" id="popX" aria-label="Close">&times;</button>
   <div class="pin"><div class="pleft"><div class="num" id="pNum"></div><div class="ptitle"><button type="button" class="pchev" id="pPrev" aria-label="Previous scent"><svg viewBox="0 0 12 22" aria-hidden="true"><path d="M10 1 L2 11 L10 21" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button><h2 class="name" id="pName"></h2><button type="button" class="pchev" id="pNext" aria-label="Next scent"><svg viewBox="0 0 12 22" aria-hidden="true"><path d="M2 1 L10 11 L2 21" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button></div><p class="desc" id="pDesc"></p>
-    <button class="order" type="button">Order</button></div></div></div>
+    <a class="order" href="quiz/">Find your scent</a></div></div></div>
 <div id="noteRow" aria-label="Notes"></div>
 <canvas id="btop" aria-hidden="true"></canvas>
 <svg id="bloom" aria-hidden="true"><defs><!-- the label band (label H, locked), in label millimetres, drawn in currentColor -->
@@ -550,10 +533,14 @@ html.lite .tchev{filter:none}
   <g id="bTop"><use href="#enzBand"/></g><g id="bBot"><use href="#enzBand"/></g>
   <g fill="none" stroke="currentColor" stroke-linecap="square"><line id="ln0"/><line id="ln1"/><line id="ln2"/><line id="ln3"/><line id="ln4"/><line id="ln5"/><line id="ln6"/><line id="ln7"/>
   <circle id="rg0"/><circle id="rg1"/><circle id="rg2"/><circle id="rg3"/></g></svg>
-<button type="button" class="tnav l" id="pillHome">Home</button><button type="button" class="tnav r" id="pillAbout">About</button>
+<button type="button" class="tnav l" id="pillHome">Home</button><button type="button" class="tnav r" id="pillAbout">About</button><a class="tnav r q" id="navQuiz" href="quiz/">Find your scent</a>
 <nav id="pill" class="idle" aria-label="Blends"><p class="cur" id="pillCur">Pick a<br> scent</p></nav>
 
 <script>
+/* (12 Dec) ONE place for every call to action: the Home button, the bar button and Explore pop-up button on each scent, the top
+   corner word and the About button. mode "list": until the January release they all say label and go to url (the scent quiz,
+   which joins the Priority List). mode "order": they go back to Order on WhatsApp with the message builder at the end of the page. */
+var CTA={mode:"list", label:"Find your scent", url:"quiz/"};
 (function(){
 // Data from the public blend key (BLENDS, FULL for blend 31's fourth base note, DESC)
 // sc: placeholder scene colours (top, bottom), picked from different parts of the colour wheel
@@ -1596,7 +1583,7 @@ void main(){
   return {set:set, AR:AR, HY:HY};
 })();
 sizeHero(); placeTag(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ sizeHero(); fitBottle(); placeTag(); });   // the tag widths are final once the fonts are in (TJ, 27 Nov)
-/* the hero button now opens WhatsApp (see the ordering script at the end) */
+/* the hero button follows CTA (see the script at the end) */
 mq.addEventListener && mq.addEventListener("change",function(){closeCard()});
 
 // spray event state, per blend: idle, play, done, fade
@@ -1774,7 +1761,7 @@ var whlCl=[0,1].map(function(side){ return BL.map(function(b,j){   // the two co
   var n=document.createElement("b"); n.textContent=b.n; c.appendChild(n); c.onclick=function(e){ e.stopPropagation(); pillBtns[j].click(); };
   if(side) whl.appendChild(c); else whl.insertBefore(c,pillBtns[0]); return c; }); });
 whlItems=whlCl[0].concat(pillBtns,whlCl[1]);
-var pillWa=document.createElement("button"); pillWa.type="button"; pillWa.id="pillWa"; pillWa.textContent="Order on WhatsApp"; pillWa.setAttribute("data-wa",""); pillN.appendChild(pillWa);   // (TJ, 3 Dec) the WhatsApp handler below reads data-wa
+var pillWa=document.createElement("a"); pillWa.id="pillWa"; pillWa.href=CTA.url; pillWa.textContent=CTA.label; if(CTA.mode==="order") pillWa.setAttribute("data-wa",""); pillN.appendChild(pillWa);   // (TJ, 3 Dec) the WhatsApp handler below reads data-wa
 placeTag();
 var exOn=null, exPop=null;
 function setEx(ok,pp){   // the explore part slides out of the chosen tag when the scene has played
@@ -1787,7 +1774,7 @@ function notesFirst(i,p){ var b=BL[i]; if(!b||!b.row) return; var mob=innerWidth
   TIERS.forEach(function(t){ ((b.row&&b.row[t])||b[t]).forEach(function(nm){ [noteAsset(nm), mob&&HEADS[slug(nm)]?noteAsset(nm,1):null].forEach(function(a){ if(a){ qpri(a.img,p); qpri(a.dep,p); } }); }); }); }
 function wheelPick(i){ SK.cur=i; pillN.classList.toggle("idle",i<0);      // called whenever the page heads for a blend, or for Home
   if(i>=0){ notesFirst(i,2.5); notesFirst((i+1)%BL.length,4.5); notesFirst((i-1+BL.length)%BL.length,4.5); }
-  pillWa.setAttribute("data-wa",i>=0?BL[i].n+" "+BL[i].name:""); pillWa.setAttribute("aria-label","Order "+(i>=0?BL[i].name+" ":"")+"on WhatsApp");
+  if(CTA.mode==="order"){ pillWa.setAttribute("data-wa",i>=0?BL[i].n+" "+BL[i].name:""); pillWa.setAttribute("aria-label","Order "+(i>=0?BL[i].name+" ":"")+"on WhatsApp"); }
   if(NV.hold) NV.palW=i; else applyPal(i);   // (4 Dec) the bar keeps Home colours while Home is still on screen
   pillBtns.forEach(function(x,j){ x.classList.toggle("active",j===i); x.setAttribute("aria-pressed",j===i); whlCl[0][j].classList.toggle("active",j===i); whlCl[1][j].classList.toggle("active",j===i); }); placeTag(); whlCentre(i,true); }
 function rgbOf(h){ h=h.replace("#",""); return [0,2,4].map(function(k){return parseInt(h.substr(k,2),16)}); }
@@ -2024,52 +2011,6 @@ window.__spray=function(){return {i:sp.i,state:sp.state,p:+sp.p.toFixed(2),cap:+
 </script>
 <script>
 
-/* the sample card: t runs 0 to 1. The underline stretches into the bottom edge, the sides rise, the top edge draws out
-   from the pattern band in its middle, rings settle on the corners, then the glass and the words arrive. */
-(function(){
-  var tx=document.getElementById("heroText"), c=document.getElementById("heroSample"), l=document.getElementById("heroSampleLink"),
-      x=document.getElementById("heroSampleX"); if(!tx||!c||!l) return;
-  var fr=c.querySelector(".hfrost"), sv=c.querySelector(".hframe"), band=c.querySelector(".hb"), inn=c.querySelector(".hsin"),
-      L=[].slice.call(sv.querySelectorAll("line")), R=[].slice.call(sv.querySelectorAll("circle"));
-  var BCX=19.865, BCY=14.325, BHALF=12.63, PADX=22, PADT=30;
-  var t=0, goal=0, last=0, run=false;
-  function cl(v){return v<0?0:v>1?1:v} function rg(v,a,b){return cl((v-a)/(b-a))}
-  function ez(v){return v<.5?2*v*v:1-Math.pow(-2*v+2,2)/2}
-  function ln(e,x1,y1,x2,y2,w,o){ e.setAttribute("x1",x1.toFixed(1)); e.setAttribute("y1",y1.toFixed(1)); e.setAttribute("x2",x2.toFixed(1)); e.setAttribute("y2",y2.toFixed(1)); e.setAttribute("stroke-width",w.toFixed(2)); e.style.opacity=o; }
-  function draw(){
-    var r=tx.getBoundingClientRect(), s=l.querySelector("span").getBoundingClientRect();
-    var phone=innerWidth/innerHeight<0.9, bt=document.getElementById("heroCta").getBoundingClientRect(), Wc, X0;
-    if(phone){ Wc=Math.min(290,innerWidth-24); X0=Math.max(12,Math.min(innerWidth-12-Wc,bt.left+bt.width/2-Wc/2)); }   /* phone: a narrow card centred on the button (TJ, 18 Nov) */
-    else { X0=r.left-PADX; Wc=Math.min(r.width+2*PADX, innerWidth-8-X0); }
-    var Hc=s.bottom+4-r.top+PADT, ul=s.left-X0, uw=s.width;
-    c.style.left=(X0-r.left)+"px"; c.style.width=Wc+"px"; c.style.height=Hc+"px"; sv.setAttribute("width",Wc); sv.setAttribute("height",Hc);
-    var k=Math.min(110,Wc*0.45)/(2*BHALF), sw=0.25*k, e=BHALF*k, xc=Wc/2;
-    var a=ez(rg(t,0,.3)), cc=ez(rg(t,.25,.6)), b=ez(rg(t,.5,.85)), rr=ez(rg(t,.7,1)), v=ez(rg(t,.75,1));
-    c.style.visibility=t>0.001?"visible":"hidden";
-    l.style.opacity=(1-rg(t,0,.12)).toFixed(3);
-    ln(L[0], ul+(0-ul)*a, Hc, ul+uw+(Wc-ul-uw)*a, Hc, sw, 1);                     // the underline becomes the bottom edge
-    ln(L[1], 0, Hc, 0, Hc-Hc*cc, sw, cc>0?1:0); ln(L[2], Wc, Hc, Wc, Hc-Hc*cc, sw, cc>0?1:0);   // the sides rise
-    ln(L[3], xc-e, 0, xc-e-(xc-e)*b, 0, sw, b>0?1:0); ln(L[4], xc+e, 0, xc+e+(Wc-xc-e)*b, 0, sw, b>0?1:0);  // the top edge leaves the band
-    band.setAttribute("transform","translate("+xc.toFixed(1)+",0) scale("+(k*(0.6+0.4*b)).toFixed(4)+") translate("+(-BCX)+","+(-BCY)+")");
-    band.style.opacity=b.toFixed(3);
-    [[0,0],[Wc,0],[0,Hc],[Wc,Hc]].forEach(function(q,n){ R[n].setAttribute("cx",q[0]); R[n].setAttribute("cy",q[1]);
-      R[n].setAttribute("r",(0.57*k*rr).toFixed(2)); R[n].setAttribute("stroke-width",sw.toFixed(2)); });
-    fr.style.opacity=v.toFixed(3); inn.style.opacity=v.toFixed(3); x.style.opacity=v.toFixed(3);
-    tx.classList.toggle("sampling",v>0.5);
-  }
-  function step(now){
-    var dt=Math.min(.05,(now-(last||now))/1000); last=now;
-    t=goal?Math.min(1,t+dt/1.1):Math.max(0,t-dt/0.45); draw();
-    if(t!==goal){ requestAnimationFrame(step); } else { run=false; last=0; }
-  }
-  function set(on){ goal=on?1:0; c.classList.toggle("on",on); c.setAttribute("aria-hidden",on?"false":"true");
-    if(matchMedia("(prefers-reduced-motion: reduce)").matches){ t=goal; draw(); return; }
-    if(!run){ run=true; requestAnimationFrame(step); } }
-  l.addEventListener("click",function(e){ e.stopPropagation(); set(true); });
-  x.addEventListener("click",function(e){ e.stopPropagation(); set(false); });
-  document.addEventListener("keydown",function(e){ if(e.key==="Escape") set(false); });
-  addEventListener("resize",function(){ if(t>0) draw(); });
-})();
 /* WhatsApp ordering (18 Nov): every order button opens a chat with the message written for them.
    WA is the ENZIWA business number in international form, digits only (for example 2567XXXXXXXX). Set 18 Nov. */
 (function(){
@@ -2077,6 +2018,11 @@ window.__spray=function(){return {i:sp.i,state:sp.state,p:+sp.p.toFixed(2),cap:+
   /* (TJ, 3 Dec) keep it simple: "I'm interested in ordering" plus a link back to where they pressed the button.
      A scent's link ends in #number (for example #31), which opens the site straight onto that scent. */
   var SITE=location.origin+location.pathname;
+  /* (12 Dec) every call to action takes its words and link from CTA (top of the first script) */
+  var ORDER=CTA.mode==="order";
+  document.documentElement.classList.toggle("cta-order",ORDER);
+  [].forEach.call(document.querySelectorAll("#heroCta,#pillWa,.order,#navQuiz,#aboutCta"),function(el){
+    el.setAttribute("href",CTA.url); el.textContent=ORDER?(el.classList.contains("order")?"Order":"Order on WhatsApp"):CTA.label; });
   function msg(k){
     if(k==="samples") return "Hi ENZIWA, I'm interested in ordering samples.\n"+SITE;
     if(k==="gifts") return "Hi ENZIWA, I'm interested in ordering gifts.\n"+SITE;
@@ -2086,10 +2032,11 @@ window.__spray=function(){return {i:sp.i,state:sp.state,p:+sp.p.toFixed(2),cap:+
   /* the scene bar steps aside once the order section is on screen */
   function go(k){ window.open("https://wa.me/"+WA+"?text="+encodeURIComponent(msg(k)),"_blank","noopener"); }
   document.addEventListener("click",function(e){
-    var b=e.target.closest&&e.target.closest("[data-wa],.order,#heroCta"); if(!b) return;
+    if(!ORDER) return;   /* list mode: the buttons are plain links to CTA.url */
+    var b=e.target.closest&&e.target.closest("[data-wa],.order,#heroCta,#aboutCta"); if(!b) return;
     e.preventDefault(); e.stopPropagation();
     if(b.hasAttribute("data-wa")) return go(b.getAttribute("data-wa"));
-    if(b.id==="heroCta") return go(document.getElementById("heroSample").classList.contains("on")?"samples":"");
+    if(b.id==="heroCta"||b.id==="aboutCta") return go("");
     var inPop=b.closest("#veil"), n=document.getElementById(inPop?"pNum":"num"), nm=document.getElementById(inPop?"pName":"name");
     go(((n&&n.textContent.trim())+" "+(nm&&nm.textContent.trim())).trim());
   },true);
