@@ -1,0 +1,66 @@
+/* ENZIWA, shared by every page (12 Dec 2026): the slim top bar and the full screen menu, which is also the site footer.
+   No rounded corners anywhere (site rule). */
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* the bar: logo on the left (links Home), the hamburger on the right; on wide screens the three page words sit beside it */
+#topbar{position:fixed;left:0;right:0;top:0;z-index:60;height:calc(46px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 4px 0 18px;
+  display:flex;align-items:center;justify-content:space-between;color:#F2EACF;pointer-events:none;font-family:"Jost",system-ui,sans-serif;
+  transition:color .5s 1s,opacity .25s}
+#topbar>*{pointer-events:auto}
+#topbar a,#topbar button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.tb-logo{display:block;width:72px;height:40px;color:inherit;position:relative}
+.tb-logo i{position:absolute;left:0;right:0;top:12px;height:16px;background:currentColor;
+  -webkit-mask:url(logo.svg) left center/contain no-repeat;mask:url(logo.svg) left center/contain no-repeat}
+.tb-right{display:flex;align-items:center}
+.tb-links{display:flex}
+.tb-links a{display:block;font:500 11px/40px "Jost",system-ui,sans-serif;letter-spacing:.22em;text-indent:.22em;text-transform:uppercase;color:inherit;
+  text-decoration:none;padding:0 14px;transition:color .5s,text-shadow .5s}
+.tb-links a:hover,.tb-links a[aria-current=page]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+.tb-burger{display:block;position:relative;width:48px;height:40px;padding:0;margin:0;border:0;background:none;color:inherit;cursor:pointer}
+.tb-burger i{position:absolute;left:14px;right:14px;height:1.5px;background:currentColor}
+.tb-burger i:nth-child(1){top:13px} .tb-burger i:nth-child(2){top:19.25px} .tb-burger i:nth-child(3){top:25.5px}
+#topbar a:focus-visible,#topbar button:focus-visible,#menu a:focus-visible,#menu button:focus-visible{outline:1px solid currentColor;outline-offset:2px}
+@media (max-width:999px){ .tb-links{display:none} }
+
+/* on the scent pages the bar takes each page's own colours, like the old Home and About words */
+html.pal #topbar{color:var(--alt)}
+html.pal #topbar .tb-links a{text-shadow:0 0 10px rgba(255,248,232,.75),0 0 2px rgba(255,248,232,.6)}
+html.pal #topbar .tb-logo i,html.pal #topbar .tb-burger i{filter:drop-shadow(0 0 4px rgba(255,248,232,.7))}
+html.pal2 #topbar .tb-links a{text-shadow:var(--navsh)}
+html.pal2 #topbar .tb-logo i,html.pal2 #topbar .tb-burger i{filter:drop-shadow(0 1px 2px rgba(0,0,0,.85))}
+/* the Explore pop-up has its own close button top right: the bar steps aside while it is open */
+html.popgoal #topbar{opacity:0;pointer-events:none}
+html.popgoal #topbar *{pointer-events:none}
+
+/* the menu */
+#menu{position:fixed;inset:0;z-index:1000;background:#116B9E;color:#F2EACF;font-family:"Jost",system-ui,sans-serif;font-weight:300;
+  display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 calc(12px + env(safe-area-inset-bottom));overflow:hidden;
+  opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+#menu[hidden]{display:none}
+html.menu-open #menu{opacity:1;visibility:visible;transition:opacity .3s}
+html.menu-open,html.menu-open body{overflow:hidden}
+#menu a{color:inherit}
+.m-top{flex:none;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 18px}
+.m-x{display:block;position:relative;width:48px;height:40px;padding:0;margin:0;border:0;background:none;color:inherit;cursor:pointer}
+.m-x i{position:absolute;left:14px;right:14px;top:19.25px;height:1.5px;background:currentColor}
+.m-x i:first-child{transform:rotate(45deg)} .m-x i:last-child{transform:rotate(-45deg)}
+.m-main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:0 clamp(18px,7vw,96px)}
+.m-main a{display:block;width:max-content;max-width:100%;font:300 clamp(28px,min(9.4vw,7.4vh),68px)/1.16 "Jost",system-ui,sans-serif;letter-spacing:.01em;
+  text-decoration:none;padding:.06em 0}
+.m-main a:hover,.m-main a[aria-current=page]{text-decoration:underline;text-underline-offset:.16em;text-decoration-thickness:1px}
+.m-foot{flex:none;margin:0 clamp(18px,7vw,96px);padding-top:clamp(10px,2vh,18px);border-top:1px solid rgba(242,234,207,.35);
+  display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:clamp(8px,1.6vh,14px) 32px;font-size:13px;line-height:1.55}
+.m-foot h2{margin:0 0 2px;font:500 10px/1.6 "Jost",system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;opacity:.72}
+.m-foot p{margin:0}
+.m-foot a{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.m-row{display:flex;flex-wrap:wrap;gap:0 14px}
+.m-contact .m-row{flex-direction:column}
+@media (max-width:700px){
+  .m-foot{grid-template-columns:1fr;font-size:12.5px;line-height:1.5;gap:clamp(6px,1.3vh,11px)}
+  .m-contact .m-row{flex-direction:row}
+}
+@media (max-height:600px){ .m-foot{font-size:12px;line-height:1.4} .m-foot h2{font-size:9.5px} }
+@media (prefers-reduced-motion:reduce){ #menu,html.menu-open #menu{transition:none} #topbar{transition:none} }
+
+/* text pages (privacy, terms) scroll, so the bar scrolls away with them */
+body.doc #topbar{position:absolute}
