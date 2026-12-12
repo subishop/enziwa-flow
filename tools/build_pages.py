@@ -16,7 +16,7 @@ import re
 import html
 import json
 
-V = "2"   # cache tag for every file in assets/; bump it whenever one of them changes
+V = "3"   # cache tag for every file in assets/; bump it whenever one of them changes
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
 
@@ -78,7 +78,7 @@ def menu(p, here):
 <div id="menu" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true" hidden>
   <div class="m-dim" id="menuDim"></div>
   <div class="m-panel">
-    <div class="m-top"><button type="button" class="m-x" id="menuX" aria-label="Close menu"><i></i><i></i></button></div>
+    <div class="m-top"><a class="m-logo" href="{home}" aria-label="ENZIWA home"><i></i></a><button type="button" class="m-x" id="menuX" aria-label="Close menu"><i></i><i></i></button></div>
     <nav class="m-body" aria-label="Pages">
       <div class="m-g m-col"><h2 class="m-h">The Collection</h2><ul class="m-scents">{sc}</ul></div>
       <div class="m-g m-pages"><a href="{p}find-your-scent/"{cur("quiz")}>Find Your Scent</a></div>

@@ -49,7 +49,11 @@ html.menu-open .m-dim{opacity:1}
   transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,1,1)}
 html.menu-open .m-panel{transform:none;transition:transform .36s cubic-bezier(.22,.61,.36,1)}
 #menu a{color:inherit}
-.m-top{flex:none;height:46px;display:flex;align-items:center;justify-content:flex-end;padding:0 4px}
+.m-panel::before{content:"";position:absolute;inset:0;pointer-events:none;background:url(../img/hero-pattern.webp) center top/100% auto repeat-y;mix-blend-mode:screen;opacity:.07}   /* the brand pattern, faint (TJ, 12 Dec) */
+.m-panel>*{position:relative}
+.m-top{flex:none;height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 30px}
+.m-logo{display:block;line-height:0}
+.m-logo i{display:block;height:30px;width:calc(30px * 817.72 / 197);background:#F2EACF;-webkit-mask:url(logo.svg) center/100% 100% no-repeat;mask:url(logo.svg) center/100% 100% no-repeat}
 .m-x{display:block;position:relative;width:48px;height:40px;padding:0;margin:0;border:0;background:none;color:inherit;cursor:pointer}
 .m-x i{position:absolute;left:14px;right:14px;top:19.25px;height:1.5px;background:currentColor}
 .m-x i:first-child{transform:rotate(45deg)} .m-x i:last-child{transform:rotate(-45deg)}
