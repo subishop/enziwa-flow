@@ -87,10 +87,10 @@
   /* a page shown again from the back/forward cache never keeps the menu open */
   window.addEventListener("pageshow",function(e){ if(e.persisted && de.classList.contains("menu-open")){ de.classList.remove("menu-open"); var m=menuEl(); if(m) m.setAttribute("hidden",""); } });
 
-  /* the logo flight (13 Dec 2026, TJ): leaving Home the big logo shrinks and glides into the small centred logo while the page
-     fades to brand blue; the next page fades in from blue with its logo turning from cream to its own colour. Clicking the small
+  /* the logo flight (13 Dec 2026, TJ): leaving Home the big logo turns into perfume mist that settles into the small centred logo while
+     the page fades to brand blue; the next page fades in from blue with its logo turning from cream to its own colour. Clicking the small
      logo flies it back up to full size on Home. Runs in every browser; none of it with reduced motion. */
-  var BLUE="#116B9E", CREAM="#F2EACF", KEY="enzLogo", EASE="cubic-bezier(.65,0,.25,1)", FLY_MS=780;
+  var BLUE="#116B9E", CREAM="#F2EACF", KEY="enzLogo";
   var still=window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var HOME=document.body && document.body.getAttribute("data-page")==="home";
   function store(v){ try{ v==null?sessionStorage.removeItem(KEY):sessionStorage.setItem(KEY,v); }catch(e){} }
@@ -98,10 +98,45 @@
   function veil(under){ var v=document.createElement("div"); v.id="enzVeil"; if(under) v.className="under"; document.body.appendChild(v); return v; }
   function bigLogo(){ return document.querySelector("#hero .word svg"); }
   function smallLogo(){ return document.querySelector("#topbar .tb-logo i"); }
-  function flyer(r){ var src=bigLogo()||document.querySelector("svg[aria-label=ENZIWA]"), w=document.createElement("div"); w.id="enzFly";
-    if(src) w.appendChild(src.cloneNode(true)); else { w.style.background="currentColor"; }
-    w.style.width=r.width+"px"; w.style.height=r.height+"px"; w.style.transform="translate("+r.left+"px,"+r.top+"px)";
-    document.body.appendChild(w); return w; }
+  /* the perfume mist (13 Dec 2026, TJ): the logo is read as a few thousand points; each becomes a speck of light that lifts
+     off, curls through the air on its own path and settles into the same spot of the logo at the other size. The specks leave
+     in a sweep (left to right going up, right to left coming down), a few are gold, and every eighth carries a soft haze. */
+  var MIST_MS=1900;
+  function logoPoints(){ if(logoPoints.p) return logoPoints.p;
+    var path=document.querySelector("#hero .word svg path"); if(!path) return null;
+    var W=520, H=Math.round(W*197/817.72), c=document.createElement("canvas"); c.width=W; c.height=H;
+    var x=c.getContext("2d"); x.scale(W/817.72,H/197); x.fill(new Path2D(path.getAttribute("d")),"evenodd");
+    var d=x.getImageData(0,0,W,H).data, P=[];
+    for(var j=0;j<H;j++) for(var i=0;i<W;i++) if(d[(j*W+i)*4+3]>110) P.push((i+.5)/W,(j+.5)/H);
+    return (logoPoints.p=P); }
+  function mist(A,B,up,done){
+    var P=logoPoints(); if(!P){ done(); return null; }
+    var dpr=Math.min(2,window.devicePixelRatio||1), vw=innerWidth, vh=innerHeight, cv=document.createElement("canvas");
+    cv.id="enzMist"; cv.width=vw*dpr; cv.height=vh*dpr; document.body.appendChild(cv);
+    var g=cv.getContext("2d"); g.scale(dpr,dpr);
+    var n=P.length/2, Q=new Float32Array(n*10), sp=Math.max(A.width,B.width), lift=up?-1:1;
+    for(var k=0;k<n;k++){ var u=P[2*k], v=P[2*k+1], o=k*10, ang=Math.random()*6.2832, r=(0.06+Math.random()*0.24)*sp;
+      var x0=A.left+u*A.width, y0=A.top+v*A.height, x3=B.left+u*B.width, y3=B.top+v*B.height;
+      Q[o]=x0; Q[o+1]=y0;
+      Q[o+2]=x0+Math.cos(ang)*r; Q[o+3]=y0+Math.sin(ang)*r*0.6+lift*Math.random()*0.18*sp;   /* first it puffs out */
+      Q[o+4]=x3+Math.cos(ang+1.9)*r*0.55; Q[o+5]=y3+Math.sin(ang+1.9)*r*0.35-lift*0.05*sp;  /* then curls in */
+      Q[o+6]=x3; Q[o+7]=y3; Q[o+8]=(up?u:1-u)*0.26+Math.random()*0.12; Q[o+9]=Math.random()<0.07?1:(k%8===0?2:0); }
+    var sA=Math.max(0.7,A.width/520*1.45), sB=Math.max(0.6,B.width/520*1.45), t0=performance.now(), live=true;
+    function frame(now){ if(!live) return; var T=(now-t0)/MIST_MS;
+      g.clearRect(0,0,vw,vh); g.globalCompositeOperation="lighter";
+      for(var pass=0;pass<3;pass++){
+        g.fillStyle=pass===1?"#E8B84A":CREAM;
+        for(var k=0;k<n;k++){ var o=k*10, kind=Q[o+9]; if(pass===1?kind!==1:(pass===2?kind!==2:kind===1)) continue;
+          var t=(T-Q[o+8])/0.62; t=t<0?0:t>1?1:t;
+          var e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, m=1-e, w=Math.sin(Math.PI*t);
+          var x=m*m*m*Q[o]+3*m*m*e*Q[o+2]+3*m*e*e*Q[o+4]+e*e*e*Q[o+6]+Math.sin(k*1.31+now*0.004)*7*w;
+          var y=m*m*m*Q[o+1]+3*m*m*e*Q[o+3]+3*m*e*e*Q[o+5]+e*e*e*Q[o+7]+Math.cos(k*0.73+now*0.003)*7*w;
+          var sz=(sA+(sB-sA)*e)*(1+w*0.7);
+          if(pass===2){ g.globalAlpha=0.035*w; g.beginPath(); g.arc(x,y,sz*3.5,0,6.2832); g.fill(); }
+          else { g.globalAlpha=pass===1?0.95:(0.9-0.5*w); g.fillRect(x-sz/2,y-sz/2,sz,sz); } } }
+      if(T<1) requestAnimationFrame(frame); else { live=false; done(cv); } }
+    requestAnimationFrame(frame);
+    return cv; }
   function heroShowing(){ var h=document.getElementById("hero"), s=bigLogo(); if(!h||!s) return false;
     var cs=getComputedStyle(h), r=s.getBoundingClientRect();
     return cs.visibility!=="hidden" && parseFloat(cs.opacity)>0.5 && r.width>4 && r.bottom>0 && r.top<innerHeight; }
@@ -110,14 +145,13 @@
     var s=bigLogo(), t=smallLogo(); if(!s||!t) return false;
     var a=s.getBoundingClientRect(), b=t.getBoundingClientRect(); if(b.width<4) return false;
     if(de.classList.contains("menu-open")) closeMenu();
-    var f=flyer(a), city=document.getElementById("heroCity"), v=veil(false);
+    var city=document.getElementById("heroCity"), v=veil(false);
+    if(city) city.animate([{opacity:1},{opacity:0}],{duration:350,fill:"forwards"});
+    v.animate([{opacity:0},{opacity:1}],{duration:650,delay:120,easing:"ease-in",fill:"forwards"});
+    store("in");
+    var cv=mist(a,b,true,function(){ location.href=url; });
     s.parentNode.style.visibility="hidden";
-    f.animate([{transform:"translate("+a.left+"px,"+a.top+"px) scale(1)"},
-               {transform:"translate("+b.left+"px,"+b.top+"px) scale("+(b.width/a.width)+","+(b.height/a.height)+")"}],
-              {duration:FLY_MS,easing:EASE,fill:"forwards"});
-    if(city) city.animate([{opacity:1},{opacity:0}],{duration:280,fill:"forwards"});
-    v.animate([{opacity:0},{opacity:1}],{duration:520,delay:180,easing:"ease-in",fill:"forwards"});
-    store("in"); setTimeout(function(){ location.href=url; },FLY_MS+20);
+    if(!cv) return false;
     return true;
   }
   function goHome(url){
@@ -152,14 +186,14 @@
       var fly=function(){ var s=bigLogo(), t=smallLogo();
       var a=t&&t.getBoundingClientRect(), b=s&&s.getBoundingClientRect();
       if(!a||!b||a.width<4||b.width<4){ de.classList.remove("enz-hold"); v2.animate([{opacity:1},{opacity:0}],{duration:500,fill:"forwards"}).onfinish=function(){ v2.remove(); }; return; }
-      var f=flyer(a), word=s.parentNode, city=document.getElementById("heroCity"); de.classList.remove("enz-hold");
-      word.style.visibility="hidden"; if(city) city.style.opacity="0";
-      f.animate([{transform:"translate("+a.left+"px,"+a.top+"px) scale(1)"},
-                 {transform:"translate("+b.left+"px,"+b.top+"px) scale("+(b.width/a.width)+","+(b.height/a.height)+")"}],
-                {duration:FLY_MS,easing:EASE,fill:"forwards"}).onfinish=function(){
-        word.style.visibility=""; f.remove();
-        if(city){ city.style.transition="opacity .5s ease"; city.style.opacity=""; } };
-      v2.animate([{opacity:1},{opacity:0}],{duration:600,delay:120,easing:"ease-out",fill:"forwards"}).onfinish=function(){ v2.remove(); }; };
+      var word=s.parentNode, city=document.getElementById("heroCity"); de.classList.remove("enz-hold");
+      if(city) city.style.opacity="0";
+      var cv=mist(a,b,false,function(c){
+        word.style.visibility=""; word.animate([{opacity:0},{opacity:1}],{duration:380,easing:"ease-out"});
+        if(c) c.animate([{opacity:1},{opacity:0}],{duration:420,fill:"forwards"}).onfinish=function(){ c.remove(); };
+        if(city){ city.style.transition="opacity .6s ease"; city.style.opacity=""; } });
+      if(cv) word.style.visibility="hidden";
+      v2.animate([{opacity:1},{opacity:0}],{duration:800,delay:MIST_MS*0.5,easing:"ease-out",fill:"forwards"}).onfinish=function(){ v2.remove(); }; };
       /* the Home scene is built by assets/scenes.js, which runs just after this file */
       /* Home is heavy: for a second or so after it shows, the browser is busy building the scenes and any animation played then
          is never seen. So the blue screen holds with the small logo in place until frames run smoothly (or 3 s pass), then it flies. */
@@ -172,7 +206,7 @@
   arrive();
   /* coming back with the browser's Back button: clear any flight left on screen */
   window.addEventListener("pageshow",function(e){ if(!e.persisted) return;
-    [].forEach.call(document.querySelectorAll("#enzFly,#enzVeil"),function(n){ n.remove(); });
+    [].forEach.call(document.querySelectorAll("#enzMist,#enzVeil"),function(n){ n.remove(); });
     var s=bigLogo(); if(s) s.parentNode.style.visibility=""; var c=document.getElementById("heroCity"); if(c){ c.getAnimations&&c.getAnimations().forEach(function(x){x.cancel();}); } });
 
   function ready(){ pinLinks(); applyCta(); setupAbout(); }
