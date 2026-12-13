@@ -50,8 +50,8 @@ body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
 /* (13 Dec, TJ) the grid sits on off-white paper; names in dark ink */
 
 /* (13 Dec, TJ) the frame dive on Home, see grid.js frame(): the hero stays pinned for the dive length (one screen less the peek), while the panel,
-   pulled up by the same distance, peeks over the bottom of the first screen, then rises and grows to full width. No rounded corners. */
-html.frame-on{--hpeek:clamp(84px,15svh,150px)}
+   pulled up by the same distance, peeks over the bottom of the first screen, then rises and grows to full width. Rounded corners while it is a frame (TJ, 13 Dec), easing to square as it fills the screen. */
+html.frame-on{--hpeek:0px}   /* (13 Dec, TJ) nothing of the panel shows above the fold; it rises in from the bottom edge as you scroll */
 html.frame-on #track{height:calc(200svh - var(--hpeek))!important}   /* !important: scenes.js sets the track's height inline */
 html.frame-on,html.frame-on body{background:var(--blue)}   /* so the shrinking hero never shows cream at its edges */
 html.frame-on .grid-sec{margin-top:-100vh;margin-top:-100svh;z-index:3;transform-origin:50% 0;padding-top:clamp(60px,8vh,90px)}

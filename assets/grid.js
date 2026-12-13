@@ -32,6 +32,7 @@
       var live=p<1;
       gs.style.transform=live?"scale("+(S0+(1-S0)*p).toFixed(4)+")":"";
       gs.style.willChange=live?"transform":"";
+      gs.style.borderRadius=live?(28*(1-p)).toFixed(1)+"px "+(28*(1-p)).toFixed(1)+"px 0 0":"";   /* rounded top corners while it is a frame (TJ) */
       dim.style.opacity=(0.55*p).toFixed(3);
       var sc=1-0.07*p; stage.style.scale=p>0?sc.toFixed(4):""; if(window.ENZ) ENZ.frameScale=sc;   /* the stage (not the hero) shrinks, so the blue page behind shows at its edges, not the scene canvas' cream */
       de.classList.toggle("frame-done",!live); }
