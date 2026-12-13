@@ -104,7 +104,7 @@
   var MIST_MS=1900;
   function logoPoints(){ if(logoPoints.p) return logoPoints.p;
     var path=document.querySelector("#hero .word svg path"); if(!path) return null;
-    var W=520, H=Math.round(W*197/817.72), c=document.createElement("canvas"); c.width=W; c.height=H;
+    var W=760, H=Math.round(W*197/817.72), c=document.createElement("canvas"); c.width=W; c.height=H;
     var x=c.getContext("2d"); x.scale(W/817.72,H/197); x.fill(new Path2D(path.getAttribute("d")),"evenodd");
     var d=x.getImageData(0,0,W,H).data, P=[];
     for(var j=0;j<H;j++) for(var i=0;i<W;i++) if(d[(j*W+i)*4+3]>110) P.push((i+.5)/W,(j+.5)/H);
@@ -120,20 +120,29 @@
       Q[o]=x0; Q[o+1]=y0;
       Q[o+2]=x0+Math.cos(ang)*r; Q[o+3]=y0+Math.sin(ang)*r*0.6+lift*Math.random()*0.18*sp;   /* first it puffs out */
       Q[o+4]=x3+Math.cos(ang+1.9)*r*0.55; Q[o+5]=y3+Math.sin(ang+1.9)*r*0.35-lift*0.05*sp;  /* then curls in */
-      Q[o+6]=x3; Q[o+7]=y3; Q[o+8]=(up?u:1-u)*0.26+Math.random()*0.12; Q[o+9]=Math.random()<0.07?1:(k%8===0?2:0); }
-    var sA=Math.max(0.7,A.width/520*1.45), sB=Math.max(0.6,B.width/520*1.45), t0=performance.now(), live=true;
-    function frame(now){ if(!live) return; var T=(now-t0)/MIST_MS;
+      Q[o+6]=x3; Q[o+7]=y3; Q[o+8]=(up?u:1-u)*0.26+Math.random()*0.12; Q[o+9]=Math.random()<0.04?1:0; }
+    /* at rest a speck is the size of one logo point, so the logo reads solid; in the air it thins to a fine dust (well under
+       a pixel's width on most screens, drawn faint), and a soft glow is drawn underneath at low resolution and smoothed up,
+       so the cloud reads as vapour, not dots */
+    var rA=A.width/760, rB=B.width/760, fine=0.45, dens=Math.min(1,Math.pow(sp/620,1.6)),   /* a smaller logo packs the same mist tighter, so it is drawn thinner */
+        t0=performance.now(), live=true;
+    var hs=6, hz=document.createElement("canvas"); hz.width=Math.ceil(vw/hs); hz.height=Math.ceil(vh/hs);
+    var h=hz.getContext("2d"); h.fillStyle=CREAM;
+    var X=new Float32Array(n), Y=new Float32Array(n), S=new Float32Array(n), W2=new Float32Array(n);
+    function frame(now){ if(!live) return; var T=(now-t0)/MIST_MS, air=0;
+      for(var k=0;k<n;k++){ var o=k*10, t=(T-Q[o+8])/0.62; t=t<0?0:t>1?1:t;
+        var e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, m=1-e, w=Math.sin(Math.PI*t);
+        X[k]=m*m*m*Q[o]+3*m*m*e*Q[o+2]+3*m*e*e*Q[o+4]+e*e*e*Q[o+6]+Math.sin(k*1.31+now*0.004)*7*w;
+        Y[k]=m*m*m*Q[o+1]+3*m*m*e*Q[o+3]+3*m*e*e*Q[o+5]+e*e*e*Q[o+7]+Math.cos(k*0.73+now*0.003)*7*w;
+        var rest=Math.max(0.5,rA+(rB-rA)*e); S[k]=rest+(fine-rest)*Math.min(1,w*1.6); W2[k]=w; air+=w; }
+      air/=n;
+      h.clearRect(0,0,hz.width,hz.height); h.globalCompositeOperation="lighter"; h.globalAlpha=0.05*dens;
+      for(var k=0;k<n;k+=2) if(W2[k]>0.05) h.fillRect(X[k]/hs,Y[k]/hs,1,1);
       g.clearRect(0,0,vw,vh); g.globalCompositeOperation="lighter";
-      for(var pass=0;pass<3;pass++){
-        g.fillStyle=pass===1?"#E8B84A":CREAM;
-        for(var k=0;k<n;k++){ var o=k*10, kind=Q[o+9]; if(pass===1?kind!==1:(pass===2?kind!==2:kind===1)) continue;
-          var t=(T-Q[o+8])/0.62; t=t<0?0:t>1?1:t;
-          var e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, m=1-e, w=Math.sin(Math.PI*t);
-          var x=m*m*m*Q[o]+3*m*m*e*Q[o+2]+3*m*e*e*Q[o+4]+e*e*e*Q[o+6]+Math.sin(k*1.31+now*0.004)*7*w;
-          var y=m*m*m*Q[o+1]+3*m*m*e*Q[o+3]+3*m*e*e*Q[o+5]+e*e*e*Q[o+7]+Math.cos(k*0.73+now*0.003)*7*w;
-          var sz=(sA+(sB-sA)*e)*(1+w*0.7);
-          if(pass===2){ g.globalAlpha=0.035*w; g.beginPath(); g.arc(x,y,sz*3.5,0,6.2832); g.fill(); }
-          else { g.globalAlpha=pass===1?0.95:(0.9-0.5*w); g.fillRect(x-sz/2,y-sz/2,sz,sz); } } }
+      g.globalAlpha=Math.min(1,air*2.2); g.imageSmoothingEnabled=true; g.drawImage(hz,0,0,hz.width*hs,hz.height*hs);
+      for(var pass=0;pass<2;pass++){ g.fillStyle=pass?"#E8B84A":CREAM;
+        for(var k=0;k<n;k++){ var o=k*10; if((Q[o+9]===1)!==(pass===1)) continue;
+          var w=W2[k], sz=S[k]; g.globalAlpha=(pass?0.9:(0.95-0.55*w))*(1-w+w*dens); g.fillRect(X[k]-sz/2,Y[k]-sz/2,sz,sz); } }
       if(T<1) requestAnimationFrame(frame); else { live=false; done(cv); } }
     requestAnimationFrame(frame);
     return cv; }
