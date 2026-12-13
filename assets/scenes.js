@@ -196,9 +196,9 @@ function qstart(it){ LACT++;
     it.im.onerror=function(e){ LACT--; it.im.onload=okf; it.im.onerror=errf;
       if(it.tries<1){ it.tries++; setTimeout(function(){ LQ.unshift(it); pump(); },1500); } else if(errf) errf.call(this,e);
       pump(); };
-    it.im.src=A(it.url)+(it.tries?"?r="+it.tries:""); }
+    it.im.src=A(it.url)+(it.tries?(it.url.indexOf("?")>=0?"&":"?")+"r="+it.tries:""); }
 function pump(){ while(LACT<3 && LQ.length) qstart(LQ.shift()); }
-function sheetSeq(file,n,cols,cw,ch,c,prio){ var im=new Image(); im.decoding="async"; qload(im,"img/"+file,prio==null?3:prio); var a=[];
+function sheetSeq(file,n,cols,cw,ch,c,prio){ var im=new Image(); im.decoding="async"; qload(im,"img/"+file+(/^sheet-o?b[sldo]\.webp$/.test(file)?"?v=22":""),prio==null?3:prio); var a=[];
   for(var k=0;k<n;k++) a.push({img:im, sx:(k%cols)*cw, sy:Math.floor(k/cols)*ch, sw:cw, sh:ch, c:c}); return a; }
 function drawF(ctx,f,x,y,w,h){ var c=f.c; ctx.drawImage(f.img,f.sx,f.sy,f.sw,f.sh,x+c[0]*w,y+c[1]*h,c[2]*w,c[3]*h); }
 // bottle frame sets: the studio set (b*) on cream and placeholder scenes, and per scene lit sets (for example ob* for Omeya Dew)
