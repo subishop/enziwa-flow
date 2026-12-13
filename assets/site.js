@@ -161,10 +161,16 @@
     tex(mk.sharp,0,"M"); tex(mk.mid,1,"N"); tex(mk.soft,2,"B");
     var U={}; ["rA","rB","pA","pB","T","C","V"].forEach(function(k){ U[k]=gl.getUniformLocation(pr,k); });
     function rect(r){ return [r.left*dpr,r.top*dpr,r.width*dpr,r.height*dpr]; }
-    gl.uniform4fv(U.rA,rect(A)); gl.uniform4fv(U.rB,rect(B)); gl.uniform3f(U.C,242/255,234/255,207/255); gl.uniform2f(U.V,cv.width,cv.height);
+    gl.uniform3f(U.C,242/255,234/255,207/255); gl.uniform2f(U.V,cv.width,cv.height);
     gl.viewport(0,0,cv.width,cv.height); gl.clearColor(0,0,0,0);
     var t0=performance.now(), live=true;
+    /* both logos ride one moving frame from where the leaving logo stands to where the arriving one lands, so the vapour
+       travels and shrinks (or grows) on its way and the arriving logo condenses out of that same moving cloud */
+    var ra=rect(A), rb=rect(B), TRAVEL=1500;
     function frame(now){ if(!live) return; var e=now-t0;
+      var k=Math.min(1,e/TRAVEL); k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+      var fr=[ra[0]+(rb[0]-ra[0])*k, ra[1]+(rb[1]-ra[1])*k, ra[2]+(rb[2]-ra[2])*k, ra[3]+(rb[3]-ra[3])*k];
+      gl.uniform4fv(U.rA,fr); gl.uniform4fv(U.rB,fr);
       gl.uniform1f(U.pA,Math.min(1,e/OUT_MS)); gl.uniform1f(U.pB,e<IN_AT?-1:Math.min(1,(e-IN_AT)/IN_MS)); gl.uniform1f(U.T,e/1000);
       gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
       if(e<MIST_MS) requestAnimationFrame(frame); else { live=false; done(cv); } }
