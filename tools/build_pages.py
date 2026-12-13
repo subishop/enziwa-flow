@@ -16,7 +16,7 @@ import re
 import html
 import json
 
-V = "14"   # cache tag for every file in assets/; bump it whenever one of them changes
+V = "15"   # cache tag for every file in assets/; bump it whenever one of them changes
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
 
@@ -90,7 +90,23 @@ def menu(p, here):
 </div>'''
 
 
-def experience(p, page, title, desc, hidden, slug=None, here=None, extra_head=""):
+GRID_ORDER = ["omeya-dew", "oud-panga", "sabo-silk", "velvet-zawadi", "tamu-orchard", "ruby-oba", "timbila-truffle-royale"]
+
+
+def grid(p, tag, page=False):
+    """The Collection grid (13 Dec 2026): one block of markup, used on Home (under the hero) and on collection/. p: way back to the root.
+    The look is assets/grid.css, the tap is assets/grid.js."""
+    by = {s["slug"]: s for s in scent_list()}
+    li = "".join(f'<li><a class="tile" href="{p}scents/{k}/"><span class="t-pic"><span class="t-bg" style="background-image:url({p}img/tile-{k}.webp?v={V})"></span>'
+                 f'<span class="t-shadow"></span><img class="t-bottle" src="{p}img/tile-bottle.webp?v={V}" alt="" width="198" height="525" loading="lazy" decoding="async"></span>'
+                 f'<span class="t-name">{esc(by[k]["name"])}</span></a></li>' for k in GRID_ORDER)
+    return (f'<section class="grid-sec{" page" if page else ""}" id="collection" aria-labelledby="gridH">'
+            f'<{tag} class="g-h" id="gridH">The Collection</{tag}><ul class="g-grid">{li}</ul></section>')
+
+
+def experience(p, page, title, desc, hidden, slug=None, here=None, extra_head="", after="", scenes=True):
+    grid_css = f'<link rel="stylesheet" href="{p}assets/grid.css?v={V}">\n' if after else ""
+    grid_js = f'<script src="{p}assets/grid.js?v={V}"></script>\n' if after else ""
     attrs = f' data-page="{page}"' + (f' data-scent="{slug}"' if slug else "")
     return f'''<!doctype html>
 <html lang="en">
@@ -101,15 +117,16 @@ def experience(p, page, title, desc, hidden, slug=None, here=None, extra_head=""
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
 {extra_head}{FONTS}
-<link rel="stylesheet" href="{p}assets/scenes.css?v={V}">
+{'<link rel="stylesheet" href="' + p + 'assets/scenes.css?v=' + V + '">' if scenes else ''}
 <link rel="stylesheet" href="{p}assets/site.css?v={V}">
-</head>
+{grid_css}</head>
 <body{attrs}>
 {hidden}
 {menu(p, here)}
+{after}
 <script src="{p}assets/site.js?v={V}"></script>
-<script src="{p}assets/scenes.js?v={V}"></script>
-</body>
+{'<script src="' + p + 'assets/scenes.js?v=' + V + '"></script>' if scenes else ''}
+{grid_js}</body>
 </html>
 '''
 
@@ -167,13 +184,12 @@ def main():
         "", "home", "ENZIWA | African Artisan Perfume, Kampala",
         "ENZIWA is an artisan perfume house in Kampala, Uganda. Seven scents, each mixed by hand, given a number and a name, and made to smell expensive all day.",
         '<h1 class="vh">ENZIWA, African artisan perfume from Kampala</h1>\n<p class="vh">Smell expensive all day. Seven hand mixed scents, unisex eau de parfum.</p>',
-        here="home", extra_head=home_head))
+        here="home", extra_head=home_head, after=grid("", "h2")))
     write("collection/index.html", experience(
         "../", "collection", "The Collection | ENZIWA",
         "The ENZIWA collection: seven artisan perfumes from Kampala, each with its own number, name and scene. " +
         ", ".join(f'{s["name"]} No. {s["n"]}' for s in S) + ".",
-        '<h1 class="vh">The ENZIWA collection</h1>\n<p class="vh">' + esc(", ".join(f'{s["name"]}, No. {s["n"]}' for s in S)) + '.</p>',
-        here="collection"))
+        '', here="collection", after=grid("../", "h1", page=True), scenes=False))
     for s in S:
         notes = f'Top notes {", ".join(s["top"]).lower()}. Heart {", ".join(s["heart"]).lower()}. Base {", ".join(s["base"]).lower()}.'
         first = re.split(r"(?<=[.!?])\s", s["desc"])[0]

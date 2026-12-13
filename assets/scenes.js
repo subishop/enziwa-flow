@@ -298,7 +298,7 @@ function size(){
   L={s:s, x:W/2-SQ.cx*s, y:base-SQ.base*s, lift:0};
   fitBottle();
   BL.forEach(function(b,j){buildScene(j)});
-  key=""; placeTag();
+  key=""; placeTag(); if(INFLOW) layoutNotes();
 }
 
 // placeholder scenes: rich gradient, soft glow behind the bottle, the two grey silhouettes
@@ -553,6 +553,7 @@ function placeSeal(i,p,show){
   seal.style.opacity=a.toFixed(3); seal.style.pointerEvents=a>0.5?"auto":"none"; seal.classList.toggle("on",a>0.5);
 }
 function popRect(){   // nearly full width, from just under the big blend name down to above the strip kept for the menu
+  if(INFLOW) return flowRect();
   var mob=mq.matches, j=pop.i>=0?pop.i:shown, ps=PS[j], top=H*0.2;
   var dy=0;
   if(ps){ var wd=wordOf(j); top=nameY(sceneY0(ps),ps.h,ps)+nameW(ps)*(wd.l1||wd.h)/wd.w+(mob?10:16);   // a name on several lines: the pop-up starts under its first line
@@ -717,7 +718,8 @@ function bandAt(x,y,k){ return "translate("+x.toFixed(2)+","+y.toFixed(2)+") sca
 function ln(n,x1,y1,x2,y2,w){ var e=$("ln"+n); e.setAttribute("x1",x1.toFixed(2)); e.setAttribute("y1",y1.toFixed(2)); e.setAttribute("x2",x2.toFixed(2)); e.setAttribute("y2",y2.toFixed(2)); e.setAttribute("stroke-width",w.toFixed(2)); e.style.opacity=Math.abs(x2-x1)+Math.abs(y2-y1)>0.5?1:0; }
 function drawBloom(t){
   pop.drawn=t+"|"+W+"|"+H;
-  var on=t>0.0005; bloom.style.display=on?"block":"none"; veil.style.display=on?"block":"none"; shade.style.display=pop.goal?"block":"none";
+  var on=t>0.0005; bloom.style.display=on?"block":"none"; veil.style.display=(on||INFLOW)?"block":"none"; shade.style.display=(pop.goal&&!INFLOW)?"block":"none";
+  if(INFLOW&&on){ var Rq=popRect(); pop.s0={x:Rq.x+Rq.w/2,y:Rq.y+Rq.h*0.5,k:2.2}; layoutNotes(); }
   if(!on||!pop.s0) return;
   var R=popRect(), s0=pop.s0, k1=Math.max(150,Math.min(260,R.w*0.3))/(2*BHALF), sw;
   var a=ease(rng(t,0,0.42)), b=ease(rng(t,0.32,0.75)), c=ease(rng(t,0.6,0.95)), v=ease(rng(t,0.86,1));   // glass last, after the notes have grown
@@ -743,7 +745,7 @@ function openPop(e){
   pop.s0={x:r.left+r.width/2, y:r.top+r.height/2, k:Math.min(r.width,56)/25.65};
   pop.i=sealJ; fillPop(sealJ); pop.goal=1; document.documentElement.classList.add("popgoal"); key="";
 }
-function closePop(){ pop.goal=0; document.documentElement.classList.remove("popgoal"); }
+function closePop(){ if(INFLOW) return; pop.goal=0; document.documentElement.classList.remove("popgoal"); }
 // (TJ, 6 Dec) every chevron, beside the big name or in the pop up, slides the whole page sideways onto the blend either side and
 // lands as it is now: pop up open stays open, shut stays shut. Nothing closes, sprays or reopens. A still of this page (scene,
 // glass, border, notes, bottle) slides out while the next page, already at rest, slides in beside it.
@@ -786,7 +788,7 @@ function slidePage(d){
   requestAnimationFrame(step);
 }
 function stepPage(d){ slidePage(d); }
-function popStep(d){ if(pop.goal===1) slidePage(d); }
+function popStep(d){ if(pop.goal===1&&!INFLOW) slidePage(d); }
 var tPrev=$("tPrev"), tNext=$("tNext");
 tPrev.onclick=function(e){ e.stopPropagation(); stepPage(-1); };
 tNext.onclick=function(e){ e.stopPropagation(); stepPage(1); };
@@ -801,7 +803,7 @@ function placeTitleChev(j){   // beside the big name of the scene on screen whil
 }
 $("pPrev").onclick=function(e){ e.stopPropagation(); popStep(-1); };
 $("pNext").onclick=function(e){ e.stopPropagation(); popStep(1); };
-document.addEventListener("keydown",function(e){ if(pop.goal===1 && (e.key==="ArrowLeft"||e.key==="ArrowRight")){ e.preventDefault(); e.stopImmediatePropagation(); popStep(e.key==="ArrowLeft"?-1:1); } },true);
+document.addEventListener("keydown",function(e){ if(!INFLOW && pop.goal===1 && (e.key==="ArrowLeft"||e.key==="ArrowRight")){ e.preventDefault(); e.stopImmediatePropagation(); popStep(e.key==="ArrowLeft"?-1:1); } },true);
 // The bottle joins the pop-up: it leaves the scene, puts its cap on as it travels (from wherever the cap was: off, lifting,
 // going back on, or already on mid spin), and settles at the far right above vetiver and musk, its cap rising out of the top
 // edge of the frame, clear of the blend name and the close button. Closing plays it all back, cap included.
@@ -815,12 +817,12 @@ function bottleTarget(){
   if(mob){   // phone: standing on the bottom line, centred halfway between the left edge and the motif; as large as TJ asked
              // (double) but never over the text or the Order button, and only a little past the left border
     xc=R.x+R.w*0.25;
-    var ob=$("pDesc").getBoundingClientRect(), obB=ob.height?ob.bottom:R.y+R.h*0.45;   // (7 Dec) under the words: the Order button now sits outside the pop-up
+    var ob=$("pDesc").getBoundingClientRect(), obB=ob.height?ob.bottom-(INFLOW&&notesEl?notesEl.getBoundingClientRect().top:0):R.y+R.h*0.45;   // (7 Dec) under the words: the Order button now sits outside the pop-up
     s2=Math.min(2*Math.min(R.h*0.42,280)/BH, (R.y+R.h-4-(obB+10))/BH, (xc-(R.x-24))/BODYHALF);
     yt=R.y+R.h-4-BH*s2; }
   else {
     s2=Math.min(1.9,0.62*R.h/(BH-0.6*CAPH));
-    var ps=PS[pop.i], wr=ps?(W-ps.w)/2+(NAMEBOX.x+NAMEBOX.w)*ps.w+16:-1e9;
+    var ps=PS[pop.i], wr=ps&&!INFLOW?(W-ps.w)/2+(NAMEBOX.x+NAMEBOX.w)*ps.w+16:-1e9;
     s2=Math.min(s2,(R.x+R.w+10-wr)/(CAPHALF+BODYHALF));             // room between the name and the right edge
     xc=R.x+R.w-40-BODYHALF*s2; if(xc-CAPHALF*s2<wr) xc=wr+CAPHALF*s2;
     yt=R.y-0.6*CAPH*s2;
@@ -829,6 +831,7 @@ function bottleTarget(){
   return [xc-SQ.cx*s2, yt-CTOP*s2, SQ.w*s2, SQ.h*s2];
 }
 function drawBottleTop(t){
+  if(INFLOW){ drawBottleFlow(t); return; }
   var on=t>0.0005, k2=on?[t.toFixed(4),W,H,bNow.set,bNow.j,tx.toFixed(3),ty.toFixed(3)].join("|"):"off";
   if(k2===bDrawn) return; bDrawn=k2;
   btop.style.display=on?"block":"none"; if(!on) return;
@@ -846,14 +849,83 @@ function drawBottleTop(t){
   bctx.globalAlpha=1;
 }
 // while the pop-up is open the page stays on this blend: no wheel, swipe or key scrolling outside the pop-up itself
-window.addEventListener("wheel",function(e){ if(pop.goal===1 && !(e.target.closest && e.target.closest("#veil .pin"))) e.preventDefault(); },{passive:false});
-window.addEventListener("touchmove",function(e){ if(pop.goal===1 && !(e.target.closest && e.target.closest("#veil .pin"))) e.preventDefault(); },{passive:false});
-window.addEventListener("keydown",function(e){ if(pop.goal===1 && [" ","PageDown","PageUp","ArrowDown","ArrowUp","Home","End"].indexOf(e.key)>=0) e.preventDefault(); });
+window.addEventListener("wheel",function(e){ if(pop.goal===1 && !INFLOW && !(e.target.closest && e.target.closest("#veil .pin"))) e.preventDefault(); },{passive:false});
+window.addEventListener("touchmove",function(e){ if(pop.goal===1 && !INFLOW && !(e.target.closest && e.target.closest("#veil .pin"))) e.preventDefault(); },{passive:false});
+window.addEventListener("keydown",function(e){ if(pop.goal===1 && !INFLOW && [" ","PageDown","PageUp","ArrowDown","ArrowUp","Home","End"].indexOf(e.key)>=0) e.preventDefault(); });
 seal.addEventListener("click",openPop);
 /* the motif mark is half the hairline's length (TJ, 15 Nov): set in CSS as 7.8em against the 15.6em line */
 $("popX").onclick=function(e){e.stopPropagation(); closePop();};
 shade.onclick=closePop; veil.onclick=function(e){e.stopPropagation(); closeCard();};
 document.addEventListener("keydown",function(e){ if(e.key==="Escape") closePop(); });
+
+/* (13 Dec 2026) Scent pages: the pop-up is no longer a pop-up. Its glass frame, patterned band, notes and bottle sit in a section
+   below the scene (#notes) that you scroll down to. The same drawing code runs, with the section's own box standing in for the
+   pop-up's rectangle, and it plays (plants grow, lines draw, glass fills in) each time the section scrolls into view. */
+var INFLOW=PAGE==="scent", notesEl=null, nspace=null, FLOW_LINKS=[["omeya-dew","Omeya Dew"],["oud-panga","Oud Panga"],["sabo-silk","Sabo Silk"],["velvet-zawadi","Velvet Zawadi"],["tamu-orchard","Tamu Orchard"],["ruby-oba","Ruby Oba"],["timbila-truffle-royale","Timbila Truffle Royale"]];
+function flowRect(){
+  var mob=mq.matches, m=mob?12:Math.max(16,W*0.02), n=Math.max(9,TILES.length), top=mob?60:128, h;
+  if(mob){
+    veil.style.width=(W-2*m)+"px";   // measured at its real width, even before the first frame sets it
+    var pd=$("pDesc"), vb=veil.getBoundingClientRect(), db=pd.getBoundingClientRect();
+    h=Math.max(58+n*100+24, db.height?(db.bottom-vb.top)+340:0);   // phones: each note gets a row of its own down the page, and the bottle stands under the words
+  } else h=Math.round(Math.min(Math.max(H*0.78,560),780));
+  return {x:m,y:top,w:W-2*m,h:h};
+}
+function layoutNotes(){
+  if(!notesEl) return; var R=flowRect(), hh=Math.round(R.y+R.h+28);
+  if(nspace.style.height!==hh+"px") nspace.style.height=hh+"px";
+}
+function drawBottleFlow(t){
+  var on=t>0.0005, SH=notesEl?notesEl.offsetHeight:H, k2=on?[t.toFixed(4),W,SH,preFor(START_J)].join("|"):"off";
+  if(k2===bDrawn) return; bDrawn=k2;
+  btop.style.display=on?"block":"none"; if(!on) return;
+  if(btop.width!==Math.round(W*dpr)||btop.height!==Math.round(SH*dpr)){ btop.width=Math.round(W*dpr); btop.height=Math.round(SH*dpr); }
+  bctx.setTransform(dpr,0,0,dpr,0,0); bctx.clearRect(0,0,W,SH);
+  var m=ease(rng(t,0,0.55)), cap=ease(rng(t,0,0.42)), B=bottleTarget(), BS=bset(preFor(START_J)), D=SQ.down-1;
+  bctx.imageSmoothingEnabled=true; bctx.imageSmoothingQuality="high"; bctx.globalAlpha=ease(rng(t,0,0.3));
+  var im=pick(BS.d,Math.round(D*cap)); if(im) drawF(bctx,im,B[0],B[1]+(1-m)*36,B[2],B[3]);   // fades in and settles, the cap coming down onto it
+  bctx.globalAlpha=1;
+}
+if(INFLOW){ (function(){
+  var de=document.documentElement; de.classList.add("flow");
+  var me=START_J>=0?SLUGS[START_J]:"", mi=0; FLOW_LINKS.forEach(function(l,k){ if(l[0]===me) mi=k; });
+  var pv=FLOW_LINKS[(mi+FLOW_LINKS.length-1)%FLOW_LINKS.length], nx=FLOW_LINKS[(mi+1)%FLOW_LINKS.length], b0=BL[START_J];
+  // the pop-up's own chevrons, close button and Order button are not wanted in the page flow
+  ["popX","pPrev","pNext"].forEach(function(id){ var e=$(id); if(e&&e.parentNode) e.parentNode.removeChild(e); });
+  var od=veil.querySelector(".order"); if(od&&od.parentNode) od.parentNode.removeChild(od);
+  veil.setAttribute("role","group");
+  notesEl=document.createElement("section"); notesEl.id="notes"; notesEl.setAttribute("aria-label","Scent notes");
+  nspace=document.createElement("div"); nspace.className="nspace"; notesEl.appendChild(nspace);
+  var lab=CTA.mode==="order"?"Order":CTA.label;
+  var ft=document.createElement("div"); ft.className="nfoot";
+  ft.innerHTML='<a class="order" data-cta href="'+CTA.url+'"'+(CTA.mode==="order"?' data-wa="'+b0.n+" "+b0.name+'"':"")+'>'+lab+'</a>'+
+    '<nav class="nlinks" aria-label="Other scents"><a class="nprev" href="../'+pv[0]+'/"><span>Previous scent</span><b>'+pv[1]+'</b></a><a class="nnext" href="../'+nx[0]+'/"><span>Next scent</span><b>'+nx[1]+'</b></a></nav>';
+  notesEl.appendChild(ft);
+  track.insertAdjacentElement("afterend",notesEl);
+  [bloom,veil,btop,noteRow].forEach(function(e){ notesEl.appendChild(e); });
+  veil.style.pointerEvents="none";
+  $("pNum").textContent="No. "+b0.n; $("pName").textContent=b0.name; $("pDesc").textContent=b0.desc;
+  pop.i=START_J;
+  // the scene's own picture is the backdrop behind the glass, as it was behind the pop-up
+  function backdrop(){ var s=b0.layers&&b0.layers[shapeNow()]; if(s) notesEl.style.backgroundImage='url("'+A(s.sky)+'")'; }
+  backdrop(); window.addEventListener("resize",backdrop);
+  // a quiet cue on the first screen that there is more below
+  var more=document.createElement("button"); more.type="button"; more.id="more"; more.setAttribute("aria-label","Scroll down to the notes");
+  more.innerHTML='<span>Notes</span><svg viewBox="0 0 24 10" aria-hidden="true"><path d="M1 1 L12 9 L23 1" fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>';
+  stage.appendChild(more);
+  more.onclick=function(e){ e.stopPropagation(); window.scrollTo({top:H,behavior:RM?"auto":"smooth"}); };
+  function onS(){ var y=window.scrollY||0; de.classList.toggle("nbar",y>H-60); more.style.opacity=y>H*0.15?0:""; more.style.pointerEvents=y>H*0.15?"none":""; }
+  window.addEventListener("scroll",onS,{passive:true}); onS();
+  // the notes are fetched a little before the section arrives, and it plays when it is in view
+  var filled=false;
+  function ready(){ if(!filled){ filled=true; fillPop(START_J); layoutNotes(); } }
+  if("IntersectionObserver" in window){
+    new IntersectionObserver(function(es){ if(es[0].isIntersecting) ready(); },{rootMargin:"0px 0px 120% 0px"}).observe(notesEl);
+    new IntersectionObserver(function(es){ ready(); pop.i=START_J; pop.goal=es[0].isIntersecting?1:0; },{rootMargin:"0px 0px -14% 0px"}).observe(notesEl);
+  } else { ready(); pop.goal=1; }
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(layoutNotes);
+  layoutNotes();
+})(); }
 
 // helpers
 function cl(x){return x<0?0:x>1?1:x}
@@ -1287,7 +1359,7 @@ function turnDial(dir){   // arrow keys move along the buttons without playing a
   var f=pillBtns.indexOf(document.activeElement); if(f<0) f=SK.cur>=0?SK.cur:(dir>0?-1:0); pillBtns[mod(f+dir,NB)].focus(); }
 function playTop(){ if(PAGE==="home") return; if(!wSide() || !whlP) return; var j=mod(Math.round((whlT!==null?whlT:wGet())/whlP),NB); if(j!==SK.cur) go(j); }   // computer: Enter plays the middle number
 /* (TJ, 3 Dec) a link ending in #number (as sent in the WhatsApp message) opens straight onto that scent */
-function openFromHash(){ if(PAGE==="home") return; var m=(location.hash||"").match(/^#(\d+)/); if(!m) return; var j=-1; BL.forEach(function(b,k){ if(String(b.n)===m[1]) j=k; }); if(j>=0 && j!==SK.cur) go(j); }
+function openFromHash(){ if(PAGE==="home" || PAGE==="scent") return; var m=(location.hash||"").match(/^#(\d+)/); if(!m) return; var j=-1; BL.forEach(function(b,k){ if(String(b.n)===m[1]) j=k; }); if(j>=0 && j!==SK.cur) go(j); }
 setTimeout(openFromHash,1200);   // not on "load": the page's video can hold that back for a long time
 window.addEventListener("hashchange",openFromHash);
 
@@ -1298,17 +1370,17 @@ function closeAbout(){}   /* (12 Dec) About is its own page (about/), so the pan
 
 // nothing scrolls: wheel, swipe and keys only move the notes pop-up, which scrolls inside itself
 function inScroller(el){ return el && el.closest && (el.closest("#veil .pin") || el.closest("#pill .whl")); }
-window.addEventListener("wheel",function(e){ if(!inScroller(e.target)) e.preventDefault(); },{passive:false});
-window.addEventListener("touchmove",function(e){ if(!inScroller(e.target)) e.preventDefault(); },{passive:false});
+window.addEventListener("wheel",function(e){ if(PAGE!=="home" && PAGE!=="scent" && !inScroller(e.target)) e.preventDefault(); },{passive:false});   // (13 Dec) Home scrolls down to the collection grid
+window.addEventListener("touchmove",function(e){ if(PAGE!=="home" && PAGE!=="scent" && !inScroller(e.target)) e.preventDefault(); },{passive:false});
 window.addEventListener("keydown",function(e){
-  if(PAGE==="home" || document.documentElement.classList.contains("menu-open")) return;   // (12 Dec) no wheel on Home; the menu has its own keys
+  if(PAGE==="home" || PAGE==="scent" || document.documentElement.classList.contains("menu-open")) return;   // (12 Dec) no wheel on Home; the menu has its own keys
   if(inScroller(document.activeElement)) return;
   if([" ","PageDown","PageUp","ArrowDown","ArrowUp","Home","End"].indexOf(e.key)>=0) e.preventDefault();
   if(e.key==="ArrowRight"||e.key==="ArrowLeft"){ e.preventDefault(); turnDial(e.key==="ArrowRight"?1:-1); }
   var ae=document.activeElement;
   if(e.key==="Enter" && !(ae && /^(BUTTON|A|INPUT)$/.test(ae.tagName))){ e.preventDefault(); playTop(); }
 });
-window.addEventListener("scroll",function(){ if(window.scrollY) window.scrollTo(0,0); });
+window.addEventListener("scroll",function(){ if(PAGE!=="home" && PAGE!=="scent" && window.scrollY) window.scrollTo(0,0); });
 var capShown=0, liftShown=0, outShown=0, panelGate=0, lastTime=0, lastI=-2, key="", sv=0;
 function setDone(){ sp.state="done"; sp.p=1; capShown=1; liftShown=1; panelGate=1; }
 
@@ -1438,7 +1510,7 @@ function frame(time){
   if(und>=0 && und!==i && composeScene(und,p)) sv++;
 
   // composite
-  var hb=pop.t>0.0005?0:1;   // while the pop-up is open the bottle is drawn in front of the glass instead (drawBottleTop)
+  var hb=(pop.t>0.0005&&!INFLOW)?0:1;   // while the pop-up is open the bottle is drawn in front of the glass instead (drawBottleTop)
   var k=[sv,i,sp.state,Math.round(sp.p*600),Math.round(sp.fade*60),Math.round(t*3000),Math.round(capShown*100),Math.round(liftShown*100),Math.round(outShown*100),Math.round(L.lift),W,H,hb,und,Math.round(NV.bA*100),NV.fly,Math.round(NV.zf*100)].join("|");
   if(k!==key){ key=k; revFull=false;
     fc.setTransform(dpr,0,0,dpr,0,0); fc.globalAlpha=1; fc.globalCompositeOperation="source-over";

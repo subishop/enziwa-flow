@@ -1,0 +1,43 @@
+/* ENZIWA, The Collection grid (13 Dec 2026). One grid, used under the Home hero and on collection/. Square corners everywhere.
+   Tile: a portrait picture with a soft out of focus background of the scent's world, one identical bottle on its own layer
+   (so its cap can be animated later), a soft contact shadow, and the scent name under the tile in the site's label style. */
+:root{--blue:#116B9E;--cream:#F2EACF;--flame:#FF5A1F}
+/* Home scrolls (the scene engine's lock is switched off for Home in scenes.js); the hero stays the first screen */
+html.grid-scroll,html.grid-scroll body,html:has(body[data-page="home"]),body[data-page="home"]{overflow-x:clip;overflow-y:visible;height:auto;overscroll-behavior:auto}
+html:has(body[data-page="home"]){overflow-y:auto}
+html.past-hero #pill,html.past-hero #card{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+body[data-page="collection"]{margin:0;background:var(--blue);color:var(--cream);min-height:100vh;font-family:"Jost",system-ui,sans-serif}
+body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
+
+.grid-sec{position:relative;background:var(--blue);color:var(--cream);font-family:"Jost",system-ui,sans-serif;
+  padding:clamp(72px,14vh,150px) clamp(18px,4vw,56px) clamp(80px,14vh,160px);text-align:center}
+.grid-sec.page{padding-top:clamp(96px,16vh,170px);min-height:100vh}
+.grid-sec *{border-radius:0}
+.g-h{margin:0 0 clamp(40px,8vh,84px);font:300 clamp(26px,3.2vw,44px)/1.1 "Jost",system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--cream)}
+.g-grid{list-style:none;margin:0 auto;padding:0;max-width:1180px;display:grid;grid-template-columns:repeat(24,1fr);column-gap:clamp(14px,1.8vw,26px);row-gap:clamp(34px,5vw,64px)}
+.g-grid li{grid-column:span 6;min-width:0}
+.g-grid li:nth-child(1){grid-column:4/span 6}      /* the row of three sits centred above the row of four */
+.g-grid li:nth-child(4){grid-column:1/span 6}
+.tile{display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.t-pic{position:relative;display:block;width:100%;aspect-ratio:4/5;overflow:hidden;background:#0E5F8E}
+.t-bg{position:absolute;inset:0;background-size:cover;background-position:center;transform:scale(1.04);transition:transform .9s cubic-bezier(.22,.61,.36,1)}
+.t-shadow{position:absolute;left:50%;bottom:11.5%;width:50%;height:5%;transform:translateX(-50%);
+  background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,.22) 55%,rgba(0,0,0,0));filter:blur(3px)}
+.t-bottle{position:absolute;left:50%;bottom:13.2%;height:56%;width:auto;transform:translateX(-50%);pointer-events:none;
+  transition:transform .7s cubic-bezier(.22,.61,.36,1)}
+.t-name{display:block;margin-top:clamp(14px,1.6vw,20px);font:500 clamp(10.5px,.95vw,12.5px)/1.5 "Jost",system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;text-wrap:balance;padding:0 2px}
+@media (hover:hover){
+  .tile:hover .t-bg{transform:scale(1.09)}
+  .tile:hover .t-bottle{transform:translateX(-50%) translateY(-1.2%)}
+  .tile:hover .t-name{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+}
+.tile:focus-visible{outline:1px solid var(--cream);outline-offset:6px}
+@media (max-width:700px){
+  .grid-sec{padding-left:14px;padding-right:14px}
+  .g-grid{grid-template-columns:repeat(4,1fr);column-gap:12px;row-gap:30px;max-width:520px}
+  .g-grid li{grid-column:span 2}
+  .g-grid li:nth-child(1){grid-column:2/span 2}      /* Omeya Dew alone, centred; then three rows of two */
+  .g-grid li:nth-child(4){grid-column:span 2}
+  .t-name{font-size:10px;letter-spacing:.2em}
+}
+@media (prefers-reduced-motion:reduce){ .t-bg,.t-bottle{transition:none} }
