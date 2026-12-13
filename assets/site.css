@@ -8,6 +8,11 @@
   display:flex;align-items:center;justify-content:flex-start;color:#F2EACF;pointer-events:none;font-family:"Jost",system-ui,sans-serif;
   transition:color .5s 1s,opacity .25s}
 #topbar>*{pointer-events:auto}
+/* frosted glass behind the bar (13 Dec 2026, TJ, like the TPS site): only as tall as the bar itself, so text scrolling under the
+   header blurs away instead of clashing with the logo and MENU */
+#topbar{background:rgba(12,34,48,.4);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);
+  border-bottom:1px solid rgba(242,234,207,.10)}
+html.menu-open #topbar{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom-color:transparent}
 #topbar a,#topbar button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .tb-menu{display:flex;align-items:center;height:40px;padding:0 12px 0 0;margin:0;border:0;background:none;color:inherit;cursor:pointer;font:inherit}
 .tb-burger{display:block;position:relative;width:48px;height:40px;flex:none}
@@ -25,9 +30,9 @@
 @media (min-width:1000px){ #topbar{padding-left:18px} }   /* a little more air at the left edge on wide screens */
 
 /* on the scent pages the bar takes each page's own colours, like the old Home and About words */
-html.pal #topbar{color:var(--alt)}
-html.pal #topbar .tb-word{text-shadow:0 0 10px rgba(255,248,232,.75),0 0 2px rgba(255,248,232,.6)}
-html.pal #topbar .tb-logo i,html.pal #topbar .tb-burger i{filter:drop-shadow(0 0 4px rgba(255,248,232,.7))}
+html.pal #topbar{color:#F2EACF}   /* (13 Dec, TJ) the header is cream on every background now; the glass strip keeps it readable */
+html.pal #topbar .tb-word{text-shadow:0 1px 3px rgba(0,0,0,.45)}
+html.pal #topbar .tb-logo i,html.pal #topbar .tb-burger i{filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
 html.pal2 #topbar .tb-word{text-shadow:var(--navsh)}
 html.pal2 #topbar .tb-logo i,html.pal2 #topbar .tb-burger i{filter:drop-shadow(0 1px 2px rgba(0,0,0,.85))}
 /* the Explore pop-up has its own close button top right: the bar steps aside while it is open */
