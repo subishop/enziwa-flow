@@ -48,3 +48,15 @@ body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
 @media (prefers-reduced-motion:reduce){ .t-bg,.t-bottle{transition:none} }
 
 /* (13 Dec, TJ) the grid sits on off-white paper; names in dark ink */
+
+/* (13 Dec, TJ) the frame dive on Home, see grid.js frame(): the hero stays pinned for the dive length (one screen less the peek), while the panel,
+   pulled up by the same distance, peeks over the bottom of the first screen, then rises and grows to full width. No rounded corners. */
+html.frame-on{--hpeek:clamp(84px,15svh,150px)}
+html.frame-on #track{height:calc(200svh - var(--hpeek))!important}   /* !important: scenes.js sets the track's height inline */
+html.frame-on,html.frame-on body{background:var(--blue)}   /* so the shrinking hero never shows cream at its edges */
+html.frame-on .grid-sec{margin-top:-100vh;margin-top:-100svh;z-index:3;transform-origin:50% 0;padding-top:clamp(60px,8vh,90px)}
+#frameDim{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2;background:#07141d;opacity:0;pointer-events:none}
+
+/* contact shadow per surface (13 Dec): lighter on the pale ledge and cloth, wider and softer on the dark shelf */
+.tile[href*="sabo-silk"] .t-shadow,.tile[href*="velvet-zawadi"] .t-shadow{opacity:.55}
+.tile[href*="timbila"] .t-shadow{opacity:.8;width:56%}

@@ -12,6 +12,35 @@
     var past=false;
     function chk(){ var p=window.scrollY>window.innerHeight*0.45; if(p!==past){ past=p; de.classList.toggle("past-hero",p); } }
     window.addEventListener("scroll",chk,{passive:true}); window.addEventListener("resize",chk); chk();
+    if(!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) frame();
+  }
+  /* The frame dive (13 Dec 2026, TJ): the first screen is the hero with the top edge of The Collection panel peeking up at the bottom.
+     Scrolling pins the hero (the track is one screen plus the dive length D, see grid.css html.frame-on) while the panel rises and
+     grows from 86 percent width to full width, the hero (its stage) behind it darkens and shrinks a little. All of it is read from the scroll
+     position (transform, scale and opacity only), so scrolling back up reverses it. When p reaches 1 the panel is full screen with no
+     transform left on it and the page scrolls on down the grid. The Home logo (site.js, homeLogo) uses the same D, so the logo
+     settling into the header and the frame filling the screen are one move. Reduced motion: this never starts, the grid just stacks. */
+  function frame(){
+    var gs=document.querySelector(".grid-sec"), stage=document.getElementById("stage"), track=document.getElementById("track"), hero=document.getElementById("hero");
+    if(!gs||!stage||!track||!hero) return;
+    de.classList.add("frame-on");
+    var dim=document.createElement("div"); dim.id="frameDim"; dim.setAttribute("aria-hidden","true"); document.body.appendChild(dim);
+    var D=1, last=-1, queued=false, S0=0.86;
+    function measure(){ D=Math.max(1,track.offsetHeight-stage.offsetHeight); if(window.ENZ) ENZ.frameD=D; }
+    function upd(){ queued=false;
+      var p=Math.min(1,Math.max(0,(window.scrollY||0)/D)); if(p===last) return; last=p;
+      var live=p<1;
+      gs.style.transform=live?"scale("+(S0+(1-S0)*p).toFixed(4)+")":"";
+      gs.style.willChange=live?"transform":"";
+      dim.style.opacity=(0.55*p).toFixed(3);
+      var sc=1-0.07*p; stage.style.scale=p>0?sc.toFixed(4):""; if(window.ENZ) ENZ.frameScale=sc;   /* the stage (not the hero) shrinks, so the blue page behind shows at its edges, not the scene canvas' cream */
+      de.classList.toggle("frame-done",!live); }
+    function q(){ if(!queued){ queued=true; requestAnimationFrame(upd); } }
+    function re(){ measure(); last=-1; q(); }
+    measure(); upd();
+    window.addEventListener("scroll",q,{passive:true}); window.addEventListener("resize",re); window.addEventListener("load",re);
+    if(document.fonts&&document.fonts.ready) document.fonts.ready.then(re);
+    window.addEventListener("pageshow",re);
   }
   var still=window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 

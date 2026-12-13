@@ -111,7 +111,7 @@ html.menu-open #homeLogo{opacity:0}
 html.on-paper #topbar,body[data-page=collection] #topbar{color:#1d2a33;background:rgba(247,243,234,.72);border-bottom-color:rgba(29,42,51,.08)}
 html.on-paper #topbar .tb-word,body[data-page=collection] #topbar .tb-word{text-shadow:none}
 html.on-paper #topbar .tb-logo i,html.on-paper #topbar .tb-burger i,body[data-page=collection] #topbar .tb-logo i,body[data-page=collection] #topbar .tb-burger i{filter:none}
-html.on-paper #homeLogo{color:#1d2a33}
+html.on-paper #homeLogo,html.logo-dark #homeLogo{color:#1d2a33}
 #homeLogo{transition:color .3s ease}
 /* (13 Dec, TJ) on Home the header (glass, MENU) is hidden while the big logo shows, and fades in once the logo settles into it */
 body[data-page=home] #topbar{opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s}

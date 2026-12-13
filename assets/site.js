@@ -10,7 +10,7 @@
      mode "order": they go back to Order on WhatsApp with the message builder below. */
   var CTA={mode:"list", label:"Find your scent", url:ROOT+"find-your-scent/"};
   var SLUG={2:"tamu-orchard",3:"velvet-zawadi",13:"ruby-oba",31:"oud-panga",34:"omeya-dew",36:"timbila-truffle-royale",37:"sabo-silk"};
-  window.ENZ={ROOT:ROOT, CTA:CTA, SLUG:SLUG};
+  window.ENZ={ROOT:ROOT, CTA:CTA, SLUG:SLUG, frameD:0};
   var de=document.documentElement;
 
   /* every link written relative to its page is fixed to a full address now, so the menu and footer keep working
@@ -100,14 +100,20 @@
     word.style.visibility="hidden";
     var queued=false;
     function place(){ queued=false;
-      var a=svg.getBoundingClientRect(), b=t.getBoundingClientRect(); if(a.width<4||b.width<4) return;
-      var k=Math.min(1,Math.max(0,(window.scrollY||0)/(innerHeight*0.55))); k=k*k*(3-2*k);
+      var a0=svg.getBoundingClientRect(), b=t.getBoundingClientRect(); if(a0.width<4||b.width<4) return;
+      /* the stage shrinks a little during the frame dive (grid.js): measure the big logo's place as if it had not, so the logo itself does not drift */
+      var sc=ENZ.frameScale||1, cx=innerWidth/2, cy=innerHeight/2;
+      var a={left:cx+(a0.left-cx)/sc, top:cy+(a0.top-cy)/sc, width:a0.width/sc, height:a0.height/sc};
+      var Dv=ENZ.frameD||innerHeight*0.55;   /* the frame dive on Home (grid.js) sets its own length, so logo and frame finish together */
+      var k=Math.min(1,Math.max(0,(window.scrollY||0)/Dv)); k=k*k*(3-2*k);
       var sy=window.scrollY||0, top0=a.top+sy;   /* where the big logo sits with the page at the top: it stays put on screen while it shrinks */
       var x=a.left+(b.left-a.left)*k, y=top0+(b.top-top0)*k, w=a.width+(b.width-a.width)*k, h=a.height+(b.height-a.height)*k;
       f.style.transform="translate("+x+"px,"+y+"px)"; f.style.width=w+"px"; f.style.height=h+"px";
       f.classList.toggle("docked",k>=1); de.classList.toggle("hl-docked",k>=0.98);   /* the header fades in only once the logo has settled */
       if(city) city.style.opacity=String(Math.max(0,1-k*2.5));
-      var gs=document.querySelector(".grid-sec"); de.classList.toggle("on-paper",!!gs&&gs.getBoundingClientRect().top<=46&&gs.getBoundingClientRect().bottom>46); }
+      var gs=document.querySelector(".grid-sec"), gr=gs&&gs.getBoundingClientRect();
+      de.classList.toggle("on-paper",!!gs&&gr.top<=46&&gr.bottom>46);
+      de.classList.toggle("logo-dark",!!gs&&gr.top<y+h*0.5); }   /* dark logo once the paper panel's top edge has risen past it */
     function q(){ if(!queued){ queued=true; requestAnimationFrame(place); } }
     window.addEventListener("scroll",q,{passive:true}); window.addEventListener("resize",q);
     if(document.fonts&&document.fonts.ready) document.fonts.ready.then(q);
