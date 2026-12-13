@@ -148,11 +148,11 @@
       v.animate([{opacity:1},{opacity:0}],{duration:650,delay:60,easing:"ease-out",fill:"forwards"}).onfinish=function(){ v.remove(); };
     }
     if(how==="out" && HOME){
-      var v2=veil(false);
+      var v2=veil(false); de.classList.add("enz-hold");   /* the small logo stays showing on the blue until the flight starts */
       var fly=function(){ var s=bigLogo(), t=smallLogo();
       var a=t&&t.getBoundingClientRect(), b=s&&s.getBoundingClientRect();
-      if(!a||!b||a.width<4||b.width<4){ v2.animate([{opacity:1},{opacity:0}],{duration:500,fill:"forwards"}).onfinish=function(){ v2.remove(); }; return; }
-      var f=flyer(a), word=s.parentNode, city=document.getElementById("heroCity");
+      if(!a||!b||a.width<4||b.width<4){ de.classList.remove("enz-hold"); v2.animate([{opacity:1},{opacity:0}],{duration:500,fill:"forwards"}).onfinish=function(){ v2.remove(); }; return; }
+      var f=flyer(a), word=s.parentNode, city=document.getElementById("heroCity"); de.classList.remove("enz-hold");
       word.style.visibility="hidden"; if(city) city.style.opacity="0";
       f.animate([{transform:"translate("+a.left+"px,"+a.top+"px) scale(1)"},
                  {transform:"translate("+b.left+"px,"+b.top+"px) scale("+(b.width/a.width)+","+(b.height/a.height)+")"}],
@@ -161,7 +161,12 @@
         if(city){ city.style.transition="opacity .5s ease"; city.style.opacity=""; } };
       v2.animate([{opacity:1},{opacity:0}],{duration:600,delay:120,easing:"ease-out",fill:"forwards"}).onfinish=function(){ v2.remove(); }; };
       /* the Home scene is built by assets/scenes.js, which runs just after this file */
-      if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",function(){ requestAnimationFrame(fly); }); else requestAnimationFrame(fly);
+      /* Home is heavy: for a second or so after it shows, the browser is busy building the scenes and any animation played then
+         is never seen. So the blue screen holds with the small logo in place until frames run smoothly (or 3 s pass), then it flies. */
+      var smooth=function(){ var last=0, good=0, t0=performance.now();
+        (function tick(now){ if(last && now-last<34) good++; else good=0; last=now;
+          if(good>=6 || now-t0>3000) fly(); else requestAnimationFrame(tick); })(t0); };
+      if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",function(){ requestAnimationFrame(smooth); }); else requestAnimationFrame(smooth);
     }
   }
   arrive();

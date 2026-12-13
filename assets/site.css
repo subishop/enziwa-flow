@@ -105,3 +105,4 @@ body.doc #topbar{position:absolute}
 #enzFly svg{display:block;width:100%;height:100%}
 #enzVeil{position:fixed;inset:0;z-index:3000;pointer-events:none;background:#116B9E}
 #enzVeil.under{z-index:59}
+html.enz-hold #topbar{z-index:3002} html.enz-hold #topbar .tb-logo{visibility:visible!important;color:#F2EACF} html.enz-hold #topbar .tb-menu{visibility:hidden}
