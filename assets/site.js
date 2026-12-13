@@ -108,32 +108,37 @@
     var path=document.querySelector("#hero .word svg path"); if(!path) return null;
     var m=document.createElement("canvas"); m.width=TW; m.height=TH; var x=m.getContext("2d");
     x.fillStyle="#fff"; x.translate(PX,PY); x.scale(LW/817.72,LH/197); x.fill(new Path2D(path.getAttribute("d")),"evenodd");
-    /* the spread field: the logo shrunk, blurred three times and stretched back, so it fades out softly around the letters */
-    var f=6, w=Math.ceil(TW/f), h=Math.ceil(TH/f), b=document.createElement("canvas"); b.width=w; b.height=h;
-    var y=b.getContext("2d"); y.drawImage(m,0,0,w,h);
-    var id=y.getImageData(0,0,w,h), d=id.data, A=new Float32Array(w*h), T=new Float32Array(w*h), i, j, k, r=5, s, mx=0;
-    for(i=0;i<w*h;i++) A[i]=d[i*4+3]/255;
-    for(var pass=0;pass<3;pass++){
-      for(j=0;j<h;j++){ s=0; for(i=-r;i<w+r;i++){ if(i+r<w) s+=A[j*w+i+r]; if(i-r-1>=0) s-=A[j*w+i-r-1]; if(i>=0&&i<w) T[j*w+i]=s/(2*r+1); } }
-      for(i=0;i<w;i++){ s=0; for(j=-r;j<h+r;j++){ if(j+r<h) s+=T[(j+r)*w+i]; if(j-r-1>=0) s-=T[(j-r-1)*w+i]; if(j>=0&&j<h) A[j*w+i]=s/(2*r+1); } } }
-    for(i=0;i<w*h;i++) if(A[i]>mx) mx=A[i];
-    for(i=0;i<w*h;i++){ k=Math.min(255,Math.round(A[i]/mx*255)); d[i*4]=d[i*4+1]=d[i*4+2]=k; d[i*4+3]=255; }
-    y.putImageData(id,0,0);
-    return (inkMasks.m={sharp:m, soft:b}); }
-  var INK_FS="precision highp float;uniform sampler2D M,B;uniform vec4 rA,rB;uniform float pA,pB,T;uniform vec3 C;uniform vec2 V;"+
+    /* two blurred copies: medium and very soft, so the logo can go gradually out of focus into vapour */
+    function blurred(f,r,passes,peak){ var w=Math.ceil(TW/f), h=Math.ceil(TH/f), b=document.createElement("canvas"); b.width=w; b.height=h;
+      var y=b.getContext("2d"); y.drawImage(m,0,0,w,h);
+      var id=y.getImageData(0,0,w,h), d=id.data, A=new Float32Array(w*h), T=new Float32Array(w*h), i, j, k, s, mx=0;
+      for(i=0;i<w*h;i++) A[i]=d[i*4+3]/255;
+      for(var pass=0;pass<passes;pass++){
+        for(j=0;j<h;j++){ s=0; for(i=-r;i<w+r;i++){ if(i+r<w) s+=A[j*w+i+r]; if(i-r-1>=0) s-=A[j*w+i-r-1]; if(i>=0&&i<w) T[j*w+i]=s/(2*r+1); } }
+        for(i=0;i<w;i++){ s=0; for(j=-r;j<h+r;j++){ if(j+r<h) s+=T[(j+r)*w+i]; if(j-r-1>=0) s-=T[(j-r-1)*w+i]; if(j>=0&&j<h) A[j*w+i]=s/(2*r+1); } } }
+      for(i=0;i<w*h;i++) if(A[i]>mx) mx=A[i];
+      for(i=0;i<w*h;i++){ k=Math.min(255,Math.round(A[i]/mx*peak*255)); d[i*4]=d[i*4+1]=d[i*4+2]=k; d[i*4+3]=255; }
+      y.putImageData(id,0,0); return b; }
+    return (inkMasks.m={sharp:m, mid:blurred(3,2,2,0.8), soft:blurred(6,7,3,0.6)}); }
+  var INK_FS="precision highp float;uniform sampler2D M,N,B;uniform vec4 rA,rB;uniform float pA,pB,T;uniform vec3 C;uniform vec2 V;"+
   "float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}"+
   "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}"+
   "float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+17.1;a*=.5;}return s;}"+
+  /* the logo goes out of focus (sharp, then medium, then very soft), breaks into wisps, drifts up and fades; arriving is the reverse */
   "float ink(vec2 fc,vec4 r,float p,float leaving){if(p<0.)return 0.;vec2 l=(fc-r.xy)/r.zw;"+
-  "vec2 uv=(l*vec2("+LW+".,"+LH+".)+vec2("+PX+".,"+PY+".))/vec2("+TW+".,"+TH+".);if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)return 0.;"+
-  "vec2 q=l*vec2(4.15,1.)*3.2;float n1=fb(q+vec2(T*.12,-T*.07)),n2=fb(q*2.4+vec2(-T*.09,T*.11));"+
-  "float g,th,wetA,dry,sharp,run,soft,sA,rA;"+
-  "if(leaving>.5){g=smoothstep(0.,.8,p);th=mix(.6,.3,g);soft=mix(.06,.2,g);run=.026*smoothstep(0.,.9,p);sharp=1.-smoothstep(.03,.55,p);wetA=smoothstep(0.,.15,p)*(1.-smoothstep(.35,1.,p));sA=.32;rA=.4;}"+
-  "else{g=smoothstep(0.,.6,p);th=mix(.66,.46,g);soft=mix(.22,.06,g);dry=smoothstep(.45,1.,p);run=.016*(1.-dry);sharp=smoothstep(.35,.9,p);wetA=smoothstep(0.,.3,p)*(1.-dry);sA=.32;rA=.7;}"+
-  "float f=texture2D(B,uv).r+(n1-.5)*.32;float st=smoothstep(th,th+soft,f);float rim=st*(1.-smoothstep(th+soft*.5,th+soft*2.5,f));"+
-  "vec2 d=vec2(n2-.5,fb(q*2.4+9.3)-.5)*run;float m=texture2D(M,uv+d).r;"+
-  "float edge=smoothstep(0.,.08,uv.x)*smoothstep(1.,.92,uv.x)*smoothstep(0.,.15,uv.y)*smoothstep(1.,.85,uv.y);"+
-  "return max(m*sharp,(st*sA+rim*rA)*wetA*edge);}"+
+  "vec2 uv=(l*vec2("+LW+".,"+LH+".)+vec2("+PX+".,"+PY+".))/vec2("+TW+".,"+TH+".);"+
+  "vec2 q=l*vec2(4.15,1.)*2.6;"+
+  "float lv,al,wet;"+
+  "if(leaving>.5){lv=2.*smoothstep(0.,.8,p);al=1.-smoothstep(.35,1.,p);wet=p;}"+
+  "else{lv=2.*(1.-smoothstep(.05,.95,p));al=smoothstep(0.,.55,p);wet=1.-p;}"+
+  "vec2 fl=vec2(T*.10,-T*.16);float n1=fb(q+fl),n2=fb(q*1.7-fl+5.2),n3=fb(q*1.7+fl+11.7);"+
+  "vec2 d=vec2(n2-.5,n3-.5)*.05*wet+vec2(0.,-.035*wet*wet);"+
+  "vec2 u=uv+d;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return 0.;"+
+  "float s0=texture2D(M,uv+d*.4).r,s1=texture2D(N,u).r,s2=texture2D(B,uv+d*1.6).r;"+
+  "float v=lv<1.?mix(s0,s1,lv):mix(s1,s2,lv-1.);"+
+  "float wisp=mix(1.,.25+1.3*n1,smoothstep(.15,1.4,lv));"+
+  "float edge=smoothstep(0.,.08,u.x)*smoothstep(1.,.92,u.x)*smoothstep(0.,.15,u.y)*smoothstep(1.,.85,u.y);"+
+  "return clamp(v*wisp,0.,1.)*al*edge;}"+
   "void main(){vec2 fc=vec2(gl_FragCoord.x,V.y-gl_FragCoord.y);float a=max(ink(fc,rA,pA,1.),ink(fc,rB,pB,0.));gl_FragColor=vec4(C*a,a);}";
   function mist(A,B,up,done){
     var mk=inkMasks(); if(!mk){ done(); return null; }
@@ -153,7 +158,7 @@
       [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(function(p){ gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE); });
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
       gl.uniform1i(gl.getUniformLocation(pr,name),unit); }
-    tex(mk.sharp,0,"M"); tex(mk.soft,1,"B");
+    tex(mk.sharp,0,"M"); tex(mk.mid,1,"N"); tex(mk.soft,2,"B");
     var U={}; ["rA","rB","pA","pB","T","C","V"].forEach(function(k){ U[k]=gl.getUniformLocation(pr,k); });
     function rect(r){ return [r.left*dpr,r.top*dpr,r.width*dpr,r.height*dpr]; }
     gl.uniform4fv(U.rA,rect(A)); gl.uniform4fv(U.rB,rect(B)); gl.uniform3f(U.C,242/255,234/255,207/255); gl.uniform2f(U.V,cv.width,cv.height);
