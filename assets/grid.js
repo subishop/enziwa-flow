@@ -34,7 +34,7 @@
       gs.style.willChange=live?"transform":"";
       gs.style.borderRadius=live?(28*(1-p)).toFixed(1)+"px "+(28*(1-p)).toFixed(1)+"px 0 0":"";   /* rounded top corners while it is a frame (TJ) */
       dim.style.opacity=(0.55*p).toFixed(3);
-      var sc=1-0.07*p; stage.style.scale=p>0?sc.toFixed(4):""; if(window.ENZ) ENZ.frameScale=sc;   /* the stage (not the hero) shrinks, so the blue page behind shows at its edges, not the scene canvas' cream */
+      stage.style.scale=""; if(window.ENZ) ENZ.frameScale=1;   /* (13 Dec, TJ) the hero no longer shrinks: that showed a border round it; it only darkens */   /* the stage (not the hero) shrinks, so the blue page behind shows at its edges, not the scene canvas' cream */
       de.classList.toggle("frame-done",!live); }
     function q(){ if(!queued){ queued=true; requestAnimationFrame(upd); } }
     function re(){ measure(); last=-1; q(); }
