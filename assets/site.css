@@ -95,13 +95,10 @@ html.menu-open .m-panel{transform:none;transition:transform .36s cubic-bezier(.2
 @media (prefers-reduced-motion:reduce){ #menu,html.menu-open #menu,.m-dim,.m-panel,html.menu-open .m-panel{transition:none} #topbar{transition:none} }
 
 /* text pages (privacy, terms) scroll, so the bar scrolls away with them */
-body.doc #topbar{position:absolute}
+body.doc #topbar{position:fixed}
 
-/* the logo flight (13 Dec 2026, TJ): done by assets/site.js in every browser, not by the browser's own page transitions,
-   which only some browsers run and which skip silently when the next page is slow. Leaving Home the big logo turns into
-   perfume mist that settles into the small centred logo while the page fades to brand blue; the next page fades in from blue and the logo turns
-   from cream to that page's colour. The small logo flies back to full size on Home. Reduced motion: none of it. */
-#enzMist{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:3001;pointer-events:none}
-#enzVeil{position:fixed;inset:0;z-index:3000;pointer-events:none;background:#116B9E}
-#enzVeil.under{z-index:59}
-html.enz-hold #topbar{z-index:3002} html.enz-hold #topbar .tb-logo{visibility:visible!important;color:#F2EACF} html.enz-hold #topbar .tb-menu{visibility:hidden}
+/* the Home logo that shrinks into the header as you scroll (assets/site.js, homeLogo) */
+#homeLogo{position:fixed;left:0;top:0;z-index:61;display:block;color:#F2EACF;pointer-events:none;will-change:transform}
+#homeLogo.docked{pointer-events:auto}
+#homeLogo svg{display:block;width:100%;height:100%}
+html.menu-open #homeLogo{opacity:0}

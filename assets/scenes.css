@@ -508,7 +508,8 @@ html.lite #more{color:var(--alt);text-shadow:none} html.lite #more svg{filter:no
 #more:hover,#more:focus-visible{color:var(--flame)}
 @keyframes moreB{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
 @media (prefers-reduced-motion:reduce){ #more svg{animation:none} }
-html.nbar body #topbar{background:#116B9E;color:#F2EACF;transition:background .25s,color .25s,opacity .25s}
-html.nbar body #topbar .tb-word{text-shadow:none}
-html.nbar body #topbar .tb-logo i,html.nbar body #topbar .tb-burger i{filter:none}
+/* (13 Dec, TJ) below the scene the bar stays see-through: cream, with a soft shadow so it reads on any picture */
+html.nbar body #topbar{background:none;color:#F2EACF;transition:color .25s,opacity .25s}
+html.nbar body #topbar .tb-word{text-shadow:0 1px 3px rgba(0,0,0,.55)}
+html.nbar body #topbar .tb-logo i,html.nbar body #topbar .tb-burger i{filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 @media (max-width:700px){ .nfoot{padding-top:24px} .nlinks b{font-size:15px} #notes .nspace{height:1100px} }
