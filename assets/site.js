@@ -18,7 +18,7 @@
   function pinLinks(){ [].forEach.call(document.querySelectorAll("a[href]"),function(a){
     var h=a.getAttribute("href"); if(!h || /^(#|[a-z]+:)/i.test(h)) return; a.setAttribute("href",a.href); }); }
 
-  /* the menu: a side panel that slides in from the right; closes with the X, Escape, a tap on the dim, or a link.
+  /* the menu: a side panel that slides in from the left; closes with the X, Escape, a tap on the dim, or a link.
      The page on screen is marked in it (a scent page changes its own address as you move between scents, so this runs on opening). */
   var lastFocus=null;
   function menuEl(){ return document.getElementById("menu"); }

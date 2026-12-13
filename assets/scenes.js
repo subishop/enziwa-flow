@@ -329,9 +329,12 @@ var FILTER_OK=(function(){ try{ var t=mk(1,1).getContext("2d"); t.filter="blur(2
 var PS=BL.map(function(){return null});        // prepared layers per blend
 function shapeNow(){ return W/H<0.9 ? "tall" : "wide"; }
 var NAVCLR=56;   // Home and About end 46px down; the blend name always starts below them (TJ, 21 Nov)
+/* (13 Dec 2026) the small ENZIWA logo now sits centred at the top of every page but Home, right above the scent name: on wide
+   screens the big name starts 8px lower so it does not crowd the logo (the logo ends 36px down); phones keep 56 */
+function nameClr(){ return shapeNow()==="wide" ? 64 : NAVCLR; }
 function sceneY0(ps){ return ps.y0!=null ? ps.y0 : (H-ps.h)/2; }
 function sceneX0(ps){ return ps.x0!=null ? ps.x0 : (W-ps.w)/2; }   // a picture slid sideways to keep its people in frame   // a picture anchored to the bottle keeps its own top
-function nameY(y0,ph,ps){ return ps&&ps.ny!=null ? ps.ny : Math.max(y0+NAMEBOX.y*ph, NAVCLR); }
+function nameY(y0,ph,ps){ return ps&&ps.ny!=null ? ps.ny : Math.max(y0+NAMEBOX.y*ph, ps?nameClr():NAVCLR); }
 function nameW(ps){ return ps.nw||NAMEBOX.w*ps.w; }
 /* (TJ, 22 Nov) the bottle never covers the blend name while it rests: the name sits above the bottle's cap (capRest is where the
    cap's top rests in the bottle frame). It moves up first, and only shrinks when there is still no room. On upright screens it
@@ -340,18 +343,18 @@ function fitName(ps,j,shape){
   var wd=wordOf(j); if(wd.l1) return;
   var lim=L.y+SQ.capRest*L.s-12, nw=NAMEBOX.w*ps.w;
   if(shape==="tall"){ nw=Math.min(nw,W-36); var pt=Math.max(104,H*0.13);   // where the number column used to start; the names keep that size
-    if(pt>NAVCLR+30) lim=Math.min(lim,pt-8); }
-  var band=lim-NAVCLR; if(band<20) return;
+    if(pt>nameClr()+30) lim=Math.min(lim,pt-8); }
+  var band=lim-nameClr(); if(band<20) return;
   nw=Math.min(nw,band*wd.w/wd.h);
-  var nh=nw*wd.h/wd.w, y=Math.max(sceneY0(ps)+NAMEBOX.y*ps.h, NAVCLR);
-  ps.nw=nw; ps.ny=Math.max(NAVCLR,Math.min(y,lim-nh));
+  var nh=nw*wd.h/wd.w, y=Math.max(sceneY0(ps)+NAMEBOX.y*ps.h, nameClr());
+  ps.nw=nw; ps.ny=Math.max(nameClr(),Math.min(y,lim-nh));
 }
 var TGB=null;   // the phone label box (left, top, width) as placeTag last set it
 function pinName(ps,j){   /* (TJ, 4 Dec) phone, a page with nameOnTag: the name block as wide as the label box, on its centre line, its foot 13px above the box;
      smaller only when that would rise into Home and About. It stays put while the picture drifts, as the box does. */
   var b=BL[j]; if(!b.nameOnTag || !TGB || shapeNow()!=="tall") return false;
   var wd=wordOf(j), foot=TGB.y-13, nw=TGB.w/b.nameOnTag, nh=nw*wd.h/wd.w;
-  if(foot-nh<NAVCLR){ nh=foot-NAVCLR; nw=nh*wd.w/wd.h; } if(nh<20) return false;
+  if(foot-nh<nameClr()){ nh=foot-nameClr(); nw=nh*wd.w/wd.h; } if(nh<20) return false;
   ps.nw=nw; ps.nx=TGB.x+TGB.w/2-nw/2; ps.ny=foot-nh; ps.path=namePath(j,nw); ps.done=""; return true;
 }
 function frostCopy(src,w,h){                   // the sky as seen through the glass: blurred, lifted, a touch richer, milky sheen

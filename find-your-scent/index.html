@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
 <!--site:head-->
-<link rel="stylesheet" href="../assets/site.css?v=6">
+<link rel="stylesheet" href="../assets/site.css?v=7">
 <!--/site:head-->
 <style>
 *{box-sizing:border-box;border-radius:0!important;-webkit-tap-highlight-color:transparent}
@@ -162,11 +162,8 @@ html.maprd #topbar{position:absolute}
 <body>
 <!--site:menu-->
 <header id="topbar">
+  <button type="button" class="tb-menu" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span class="tb-burger" aria-hidden="true"><i></i><i></i><i></i></span><span class="tb-word" aria-hidden="true">Menu</span></button>
   <a class="tb-logo" href="../" aria-label="ENZIWA home"><i></i></a>
-  <div class="tb-right">
-    <nav class="tb-links" aria-label="Main"><a href="../collection/">The Collection</a><a href="../find-your-scent/" aria-current="page">Find Your Scent</a><a href="../about/">About</a></nav>
-    <button type="button" class="tb-burger" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
-  </div>
 </header>
 <div id="menu" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true" hidden>
   <div class="m-dim" id="menuDim"></div>
@@ -905,7 +902,7 @@ fresh();
 if(params.get("map")==="1") renderMap(); else render();
 </script>
 <!--site:js-->
-<script src="../assets/site.js?v=6"></script>
+<script src="../assets/site.js?v=7"></script>
 <!--/site:js-->
 </body>
 </html>

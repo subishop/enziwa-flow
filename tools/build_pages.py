@@ -16,7 +16,7 @@ import re
 import html
 import json
 
-V = "6"   # cache tag for every file in assets/; bump it whenever one of them changes
+V = "7"   # cache tag for every file in assets/; bump it whenever one of them changes
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
 
@@ -60,7 +60,7 @@ def scent_list():
 
 
 def menu(p, here):
-    """the top bar and the side menu that slides in from the right (which is also the footer).
+    """the top bar (MENU on the left, the small logo centred, 13 Dec 2026) and the side menu that slides in from the left (which is also the footer).
     p: the way back to the site root from this page; here: which page this is (a scent's slug on scent pages)"""
     home = p or "./"
     def cur(k):
@@ -69,11 +69,8 @@ def menu(p, here):
     sc = "".join(f'<li><a href="{p}scents/{s["slug"]}/"{cur(s["slug"])}><span class="m-n">{s["n"]}</span><span class="m-nm">{esc(s["name"])}</span></a></li>'
                  for s in sorted(scent_list(), key=lambda s: s["n"]))
     return f'''<header id="topbar">
+  <button type="button" class="tb-menu" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span class="tb-burger" aria-hidden="true"><i></i><i></i><i></i></span><span class="tb-word" aria-hidden="true">Menu</span></button>
   <a class="tb-logo" href="{home}" aria-label="ENZIWA home"><i></i></a>
-  <div class="tb-right">
-    <nav class="tb-links" aria-label="Main"><a href="{p}collection/"{cur("collection")}>The Collection</a><a href="{p}find-your-scent/"{cur("quiz")}>Find Your Scent</a><a href="{p}about/"{cur("about")}>About</a></nav>
-    <button type="button" class="tb-burger" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
-  </div>
 </header>
 <div id="menu" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true" hidden>
   <div class="m-dim" id="menuDim"></div>
