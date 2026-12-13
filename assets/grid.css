@@ -27,9 +27,9 @@ body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
   transition:transform .7s cubic-bezier(.22,.61,.36,1)}
 /* the tap: the cap lifts in frames of the 3D render (22 frames, 6 x 4 sheet). The layer is the bottle's width but taller, same foot and same scale, so the cap can rise out of the tile */
 .t-lift{position:absolute;left:50%;bottom:13.2%;height:104.34%;aspect-ratio:187/918;transform:translateX(-50%);pointer-events:none;
-  background:url(../img/tile-caplift.webp?v=18) 0 0/600% 400% no-repeat}
-.tap-mist{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:3000;pointer-events:none;mix-blend-mode:screen}
-.tap-veil{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:3001;pointer-events:none;opacity:0}
+  background:url(../img/tile-caplift.webp?v=19) 0 0/600% 400% no-repeat}
+.tap-mist{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:3000;pointer-events:none;mix-blend-mode:screen}   /* the scene (2999) shows through the reveal, the mist (3000) is laid over it with screen */
+.tap-scene{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2999;pointer-events:none}
 .t-name{display:block;margin-top:clamp(14px,1.6vw,20px);font:500 clamp(10.5px,.95vw,12.5px)/1.5 "Jost",system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;text-wrap:balance;padding:0 2px}
 @media (hover:hover){
   .tile:hover .t-bg{transform:scale(1.09)}

@@ -16,6 +16,7 @@ import re
 import html
 import json
 
+GV = "19"   # cache tag for the grid files (assets/grid.js and grid.css) only
 V = "18"   # cache tag for every file in assets/; bump it whenever one of them changes
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
@@ -105,8 +106,8 @@ def grid(p, tag, page=False):
 
 
 def experience(p, page, title, desc, hidden, slug=None, here=None, extra_head="", after="", scenes=True):
-    grid_css = f'<link rel="stylesheet" href="{p}assets/grid.css?v={V}">\n' if after else ""
-    grid_js = f'<script src="{p}assets/grid.js?v={V}"></script>\n' if after else ""
+    grid_css = f'<link rel="stylesheet" href="{p}assets/grid.css?v={GV}">\n' if after else ""
+    grid_js = f'<script src="{p}assets/grid.js?v={GV}"></script>\n' if after else ""
     attrs = f' data-page="{page}"' + (f' data-scent="{slug}"' if slug else "")
     return f'''<!doctype html>
 <html lang="en">
