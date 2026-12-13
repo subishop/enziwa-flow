@@ -98,52 +98,71 @@
   function veil(under){ var v=document.createElement("div"); v.id="enzVeil"; if(under) v.className="under"; document.body.appendChild(v); return v; }
   function bigLogo(){ return document.querySelector("#hero .word svg"); }
   function smallLogo(){ return document.querySelector("#topbar .tb-logo i"); }
-  /* the perfume mist (13 Dec 2026, TJ): the logo is read as a few thousand points; each becomes a speck of light that lifts
-     off, curls through the air on its own path and settles into the same spot of the logo at the other size. The specks leave
-     in a sweep (left to right going up, right to left coming down), a few are gold, and every eighth carries a soft haze. */
-  var MIST_MS=1900;
-  function logoPoints(){ if(logoPoints.p) return logoPoints.p;
+  /* the ink (13 Dec 2026, TJ, after the Ink Headline idea on 21st.dev, written here from scratch): the logo that is leaving
+     bleeds out like ink spreading in water, its edges running and a pooled rim spreading as it fades; the logo that is arriving
+     soaks in as a soft stain with a darker pooled rim, then dries into the crisp logo as the rim fades. No dots: everything is
+     drawn from the logo's real outline by the graphics card, so it stays smooth and sharp on any screen. */
+  var MIST_MS=1750, OUT_MS=1150, IN_AT=450, IN_MS=1300;
+  var TW=2320, TH=954, LW=1800, LH=434, PX=260, PY=260;
+  function inkMasks(){ if(inkMasks.m) return inkMasks.m;
     var path=document.querySelector("#hero .word svg path"); if(!path) return null;
-    var W=760, H=Math.round(W*197/817.72), c=document.createElement("canvas"); c.width=W; c.height=H;
-    var x=c.getContext("2d"); x.scale(W/817.72,H/197); x.fill(new Path2D(path.getAttribute("d")),"evenodd");
-    var d=x.getImageData(0,0,W,H).data, P=[];
-    for(var j=0;j<H;j++) for(var i=0;i<W;i++) if(d[(j*W+i)*4+3]>110) P.push((i+.5)/W,(j+.5)/H);
-    return (logoPoints.p=P); }
+    var m=document.createElement("canvas"); m.width=TW; m.height=TH; var x=m.getContext("2d");
+    x.fillStyle="#fff"; x.translate(PX,PY); x.scale(LW/817.72,LH/197); x.fill(new Path2D(path.getAttribute("d")),"evenodd");
+    /* the spread field: the logo shrunk, blurred three times and stretched back, so it fades out softly around the letters */
+    var f=6, w=Math.ceil(TW/f), h=Math.ceil(TH/f), b=document.createElement("canvas"); b.width=w; b.height=h;
+    var y=b.getContext("2d"); y.drawImage(m,0,0,w,h);
+    var id=y.getImageData(0,0,w,h), d=id.data, A=new Float32Array(w*h), T=new Float32Array(w*h), i, j, k, r=5, s, mx=0;
+    for(i=0;i<w*h;i++) A[i]=d[i*4+3]/255;
+    for(var pass=0;pass<3;pass++){
+      for(j=0;j<h;j++){ s=0; for(i=-r;i<w+r;i++){ if(i+r<w) s+=A[j*w+i+r]; if(i-r-1>=0) s-=A[j*w+i-r-1]; if(i>=0&&i<w) T[j*w+i]=s/(2*r+1); } }
+      for(i=0;i<w;i++){ s=0; for(j=-r;j<h+r;j++){ if(j+r<h) s+=T[(j+r)*w+i]; if(j-r-1>=0) s-=T[(j-r-1)*w+i]; if(j>=0&&j<h) A[j*w+i]=s/(2*r+1); } } }
+    for(i=0;i<w*h;i++) if(A[i]>mx) mx=A[i];
+    for(i=0;i<w*h;i++){ k=Math.min(255,Math.round(A[i]/mx*255)); d[i*4]=d[i*4+1]=d[i*4+2]=k; d[i*4+3]=255; }
+    y.putImageData(id,0,0);
+    return (inkMasks.m={sharp:m, soft:b}); }
+  var INK_FS="precision highp float;uniform sampler2D M,B;uniform vec4 rA,rB;uniform float pA,pB,T;uniform vec3 C;uniform vec2 V;"+
+  "float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}"+
+  "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}"+
+  "float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+17.1;a*=.5;}return s;}"+
+  "float ink(vec2 fc,vec4 r,float p,float leaving){if(p<0.)return 0.;vec2 l=(fc-r.xy)/r.zw;"+
+  "vec2 uv=(l*vec2("+LW+".,"+LH+".)+vec2("+PX+".,"+PY+".))/vec2("+TW+".,"+TH+".);if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)return 0.;"+
+  "vec2 q=l*vec2(4.15,1.)*3.2;float n1=fb(q+vec2(T*.12,-T*.07)),n2=fb(q*2.4+vec2(-T*.09,T*.11));"+
+  "float g,th,wetA,dry,sharp,run,soft,sA,rA;"+
+  "if(leaving>.5){g=smoothstep(0.,.8,p);th=mix(.6,.3,g);soft=mix(.06,.2,g);run=.026*smoothstep(0.,.9,p);sharp=1.-smoothstep(.03,.55,p);wetA=smoothstep(0.,.15,p)*(1.-smoothstep(.35,1.,p));sA=.32;rA=.4;}"+
+  "else{g=smoothstep(0.,.6,p);th=mix(.66,.46,g);soft=mix(.22,.06,g);dry=smoothstep(.45,1.,p);run=.016*(1.-dry);sharp=smoothstep(.35,.9,p);wetA=smoothstep(0.,.3,p)*(1.-dry);sA=.32;rA=.7;}"+
+  "float f=texture2D(B,uv).r+(n1-.5)*.32;float st=smoothstep(th,th+soft,f);float rim=st*(1.-smoothstep(th+soft*.5,th+soft*2.5,f));"+
+  "vec2 d=vec2(n2-.5,fb(q*2.4+9.3)-.5)*run;float m=texture2D(M,uv+d).r;"+
+  "float edge=smoothstep(0.,.08,uv.x)*smoothstep(1.,.92,uv.x)*smoothstep(0.,.15,uv.y)*smoothstep(1.,.85,uv.y);"+
+  "return max(m*sharp,(st*sA+rim*rA)*wetA*edge);}"+
+  "void main(){vec2 fc=vec2(gl_FragCoord.x,V.y-gl_FragCoord.y);float a=max(ink(fc,rA,pA,1.),ink(fc,rB,pB,0.));gl_FragColor=vec4(C*a,a);}";
   function mist(A,B,up,done){
-    var P=logoPoints(); if(!P){ done(); return null; }
+    var mk=inkMasks(); if(!mk){ done(); return null; }
     var dpr=Math.min(2,window.devicePixelRatio||1), vw=innerWidth, vh=innerHeight, cv=document.createElement("canvas");
-    cv.id="enzMist"; cv.width=vw*dpr; cv.height=vh*dpr; document.body.appendChild(cv);
-    var g=cv.getContext("2d"); g.scale(dpr,dpr);
-    var n=P.length/2, Q=new Float32Array(n*10), sp=Math.max(A.width,B.width), lift=up?-1:1;
-    for(var k=0;k<n;k++){ var u=P[2*k], v=P[2*k+1], o=k*10, ang=Math.random()*6.2832, r=(0.06+Math.random()*0.24)*sp;
-      var x0=A.left+u*A.width, y0=A.top+v*A.height, x3=B.left+u*B.width, y3=B.top+v*B.height;
-      Q[o]=x0; Q[o+1]=y0;
-      Q[o+2]=x0+Math.cos(ang)*r; Q[o+3]=y0+Math.sin(ang)*r*0.6+lift*Math.random()*0.18*sp;   /* first it puffs out */
-      Q[o+4]=x3+Math.cos(ang+1.9)*r*0.55; Q[o+5]=y3+Math.sin(ang+1.9)*r*0.35-lift*0.05*sp;  /* then curls in */
-      Q[o+6]=x3; Q[o+7]=y3; Q[o+8]=(up?u:1-u)*0.26+Math.random()*0.12; Q[o+9]=Math.random()<0.04?1:0; }
-    /* at rest a speck is the size of one logo point, so the logo reads solid; in the air it thins to a fine dust (well under
-       a pixel's width on most screens, drawn faint), and a soft glow is drawn underneath at low resolution and smoothed up,
-       so the cloud reads as vapour, not dots */
-    var rA=A.width/760, rB=B.width/760, fine=0.45, dens=Math.min(1,Math.pow(sp/620,1.6)),   /* a smaller logo packs the same mist tighter, so it is drawn thinner */
-        t0=performance.now(), live=true;
-    var hs=6, hz=document.createElement("canvas"); hz.width=Math.ceil(vw/hs); hz.height=Math.ceil(vh/hs);
-    var h=hz.getContext("2d"); h.fillStyle=CREAM;
-    var X=new Float32Array(n), Y=new Float32Array(n), S=new Float32Array(n), W2=new Float32Array(n);
-    function frame(now){ if(!live) return; var T=(now-t0)/MIST_MS, air=0;
-      for(var k=0;k<n;k++){ var o=k*10, t=(T-Q[o+8])/0.62; t=t<0?0:t>1?1:t;
-        var e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, m=1-e, w=Math.sin(Math.PI*t);
-        X[k]=m*m*m*Q[o]+3*m*m*e*Q[o+2]+3*m*e*e*Q[o+4]+e*e*e*Q[o+6]+Math.sin(k*1.31+now*0.004)*7*w;
-        Y[k]=m*m*m*Q[o+1]+3*m*m*e*Q[o+3]+3*m*e*e*Q[o+5]+e*e*e*Q[o+7]+Math.cos(k*0.73+now*0.003)*7*w;
-        var rest=Math.max(0.5,rA+(rB-rA)*e); S[k]=rest+(fine-rest)*Math.min(1,w*1.6); W2[k]=w; air+=w; }
-      air/=n;
-      h.clearRect(0,0,hz.width,hz.height); h.globalCompositeOperation="lighter"; h.globalAlpha=0.05*dens;
-      for(var k=0;k<n;k+=2) if(W2[k]>0.05) h.fillRect(X[k]/hs,Y[k]/hs,1,1);
-      g.clearRect(0,0,vw,vh); g.globalCompositeOperation="lighter";
-      g.globalAlpha=Math.min(1,air*2.2); g.imageSmoothingEnabled=true; g.drawImage(hz,0,0,hz.width*hs,hz.height*hs);
-      for(var pass=0;pass<2;pass++){ g.fillStyle=pass?"#E8B84A":CREAM;
-        for(var k=0;k<n;k++){ var o=k*10; if((Q[o+9]===1)!==(pass===1)) continue;
-          var w=W2[k], sz=S[k]; g.globalAlpha=(pass?0.9:(0.95-0.55*w))*(1-w+w*dens); g.fillRect(X[k]-sz/2,Y[k]-sz/2,sz,sz); } }
-      if(T<1) requestAnimationFrame(frame); else { live=false; done(cv); } }
+    cv.id="enzMist"; cv.width=Math.round(vw*dpr); cv.height=Math.round(vh*dpr);
+    var gl=cv.getContext("webgl",{premultipliedAlpha:true,alpha:true,antialias:false}); if(!gl){ done(); return null; }
+    document.body.appendChild(cv);
+    function sh(t,src){ var s=gl.createShader(t); gl.shaderSource(s,src); gl.compileShader(s); return s; }
+    var pr=gl.createProgram(); gl.attachShader(pr,sh(gl.VERTEX_SHADER,"attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}"));
+    gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,INK_FS)); gl.linkProgram(pr);
+    if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){ cv.remove(); done(); return null; }
+    gl.useProgram(pr); var bf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,bf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    var al=gl.getAttribLocation(pr,"a"); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+    function tex(img,unit,name){ var t=gl.createTexture(); gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,t);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+      [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(function(p){ gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE); });
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      gl.uniform1i(gl.getUniformLocation(pr,name),unit); }
+    tex(mk.sharp,0,"M"); tex(mk.soft,1,"B");
+    var U={}; ["rA","rB","pA","pB","T","C","V"].forEach(function(k){ U[k]=gl.getUniformLocation(pr,k); });
+    function rect(r){ return [r.left*dpr,r.top*dpr,r.width*dpr,r.height*dpr]; }
+    gl.uniform4fv(U.rA,rect(A)); gl.uniform4fv(U.rB,rect(B)); gl.uniform3f(U.C,242/255,234/255,207/255); gl.uniform2f(U.V,cv.width,cv.height);
+    gl.viewport(0,0,cv.width,cv.height); gl.clearColor(0,0,0,0);
+    var t0=performance.now(), live=true;
+    function frame(now){ if(!live) return; var e=now-t0;
+      gl.uniform1f(U.pA,Math.min(1,e/OUT_MS)); gl.uniform1f(U.pB,e<IN_AT?-1:Math.min(1,(e-IN_AT)/IN_MS)); gl.uniform1f(U.T,e/1000);
+      gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      if(e<MIST_MS) requestAnimationFrame(frame); else { live=false; done(cv); } }
     requestAnimationFrame(frame);
     return cv; }
   function heroShowing(){ var h=document.getElementById("hero"), s=bigLogo(); if(!h||!s) return false;
