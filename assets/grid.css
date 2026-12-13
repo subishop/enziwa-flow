@@ -1,6 +1,6 @@
 /* ENZIWA, The Collection grid (13 Dec 2026). One grid, used under the Home hero and on collection/. Square corners everywhere.
    Tile: a portrait picture with a soft out of focus background of the scent's world, one identical bottle on its own layer
-   (so its cap can be animated later), a soft contact shadow, and the scent name under the tile in the site's label style. */
+   (its cap lifts when the tile is tapped, see grid.js), a soft contact shadow, and the scent name under the tile in the site's label style. */
 :root{--blue:#116B9E;--cream:#F2EACF;--flame:#FF5A1F}
 /* Home scrolls (the scene engine's lock is switched off for Home in scenes.js); the hero stays the first screen */
 html.grid-scroll,html.grid-scroll body,html:has(body[data-page="home"]),body[data-page="home"]{overflow-x:clip;overflow-y:visible;height:auto;overscroll-behavior:auto}
@@ -23,8 +23,13 @@ body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
 .t-bg{position:absolute;inset:0;background-size:cover;background-position:center;transform:scale(1.04);transition:transform .9s cubic-bezier(.22,.61,.36,1)}
 .t-shadow{position:absolute;left:50%;bottom:11.5%;width:50%;height:5%;transform:translateX(-50%);
   background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,.22) 55%,rgba(0,0,0,0));filter:blur(3px)}
-.t-bottle{position:absolute;left:50%;bottom:13.2%;height:56%;width:auto;transform:translateX(-50%);pointer-events:none;
+.t-bottle{position:absolute;left:50%;bottom:13.2%;height:52.27%;width:auto;transform:translateX(-50%);pointer-events:none;
   transition:transform .7s cubic-bezier(.22,.61,.36,1)}
+/* the tap: the cap lifts in frames of the 3D render (22 frames, 6 x 4 sheet). The layer is the bottle's width but taller, same foot and same scale, so the cap can rise out of the tile */
+.t-lift{position:absolute;left:50%;bottom:13.2%;height:104.34%;aspect-ratio:187/918;transform:translateX(-50%);pointer-events:none;
+  background:url(../img/tile-caplift.webp?v=18) 0 0/600% 400% no-repeat}
+.tap-mist{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:3000;pointer-events:none;mix-blend-mode:screen}
+.tap-veil{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:3001;pointer-events:none;opacity:0}
 .t-name{display:block;margin-top:clamp(14px,1.6vw,20px);font:500 clamp(10.5px,.95vw,12.5px)/1.5 "Jost",system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;text-wrap:balance;padding:0 2px}
 @media (hover:hover){
   .tile:hover .t-bg{transform:scale(1.09)}

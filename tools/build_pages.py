@@ -16,7 +16,7 @@ import re
 import html
 import json
 
-V = "17"   # cache tag for every file in assets/; bump it whenever one of them changes
+V = "18"   # cache tag for every file in assets/; bump it whenever one of them changes
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
 
@@ -98,7 +98,7 @@ def grid(p, tag, page=False):
     The look is assets/grid.css, the tap is assets/grid.js."""
     by = {s["slug"]: s for s in scent_list()}
     li = "".join(f'<li><a class="tile" href="{p}scents/{k}/"><span class="t-pic"><span class="t-bg" style="background-image:url({p}img/tile-{k}.webp?v={V})"></span>'
-                 f'<span class="t-shadow"></span><img class="t-bottle" src="{p}img/tile-bottle.webp?v={V}" alt="" width="198" height="525" loading="lazy" decoding="async"></span>'
+                 f'<span class="t-shadow"></span><img class="t-bottle" src="{p}img/tile-bottle.webp?v={V}" alt="" width="302" height="742" loading="lazy" decoding="async"></span>'
                  f'<span class="t-name">{esc(by[k]["name"])}</span></a></li>' for k in GRID_ORDER)
     return (f'<section class="grid-sec{" page" if page else ""}" id="collection" aria-labelledby="gridH">'
             f'<{tag} class="g-h" id="gridH">The Collection</{tag}><ul class="g-grid">{li}</ul></section>')
