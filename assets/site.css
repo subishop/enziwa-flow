@@ -114,5 +114,6 @@ html.on-paper #topbar .tb-logo i,html.on-paper #topbar .tb-burger i,body[data-pa
 html.on-paper #homeLogo,html.logo-dark #homeLogo{color:#1d2a33}
 #homeLogo{transition:color .3s ease}
 /* (13 Dec, TJ) on Home the header (glass, MENU) is hidden while the big logo shows, and fades in once the logo settles into it */
-body[data-page=home] #topbar{opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s}
-html.hl-docked body[data-page=home] #topbar,html.menu-open body[data-page=home] #topbar{opacity:1;visibility:visible;transition:opacity .45s ease,visibility 0s}
+/* (13 Dec, TJ) MENU stays visible on Home at all times; only the glass strip waits until the logo has settled into the header */
+body[data-page=home] #topbar{transition:background-color .45s ease,border-color .45s ease,color .3s ease}
+html:not(.hl-docked):not(.menu-open) body[data-page=home] #topbar{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom-color:transparent!important}
