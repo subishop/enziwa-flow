@@ -97,19 +97,11 @@ html.menu-open .m-panel{transform:none;transition:transform .36s cubic-bezier(.2
 /* text pages (privacy, terms) scroll, so the bar scrolls away with them */
 body.doc #topbar{position:absolute}
 
-/* the page change animation (12 Dec 2026, retargeted 13 Dec): the big ENZIWA logo on Home and the small one centred at the top of
-   the other pages are the same element to the browser, so leaving Home it shrinks and glides up to the top centre, and coming
-   back it grows and glides down to the hero; KAMPALA fades. The rest of the page cross fades quickly. Browsers without page to page view transitions
-   (Firefox, older Safari) simply show the logo in its place. Reduced motion: no animation at all. */
-@view-transition{navigation:auto}
-body[data-page=home] #hero .word{view-transition-name:enz-logo}
-body[data-page=home] #hero .city{view-transition-name:enz-city}
-body:not([data-page=home]) #topbar .tb-logo i{view-transition-name:enz-logo}
-::view-transition-group(root){animation-duration:.32s}
-::view-transition-group(enz-logo){animation-duration:.62s;animation-timing-function:cubic-bezier(.45,0,.2,1)}
-::view-transition-old(enz-logo),::view-transition-new(enz-logo){height:100%;animation-duration:.62s;animation-timing-function:cubic-bezier(.45,0,.2,1)}
-::view-transition-group(enz-city),::view-transition-old(enz-city),::view-transition-new(enz-city){animation-duration:.3s}
-@media (prefers-reduced-motion:reduce){
-  @view-transition{navigation:none}
-  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
-}
+/* the logo flight (13 Dec 2026, TJ): done by assets/site.js in every browser, not by the browser's own page transitions,
+   which only some browsers run and which skip silently when the next page is slow. Leaving Home the big logo shrinks and
+   glides into the small centred logo while the page fades to brand blue; the next page fades in from blue and the logo turns
+   from cream to that page's colour. The small logo flies back to full size on Home. Reduced motion: none of it. */
+#enzFly{position:fixed;left:0;top:0;z-index:3001;pointer-events:none;color:var(--cream,#F2EACF);transform-origin:0 0;will-change:transform}
+#enzFly svg{display:block;width:100%;height:100%}
+#enzVeil{position:fixed;inset:0;z-index:3000;pointer-events:none;background:#116B9E}
+#enzVeil.under{z-index:59}

@@ -16,7 +16,7 @@ import re
 import html
 import json
 
-V = "7"   # cache tag for every file in assets/; bump it whenever one of them changes
+V = "8"   # cache tag for every file in assets/; bump it whenever one of them changes
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
 

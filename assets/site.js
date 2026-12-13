@@ -87,6 +87,89 @@
   /* a page shown again from the back/forward cache never keeps the menu open */
   window.addEventListener("pageshow",function(e){ if(e.persisted && de.classList.contains("menu-open")){ de.classList.remove("menu-open"); var m=menuEl(); if(m) m.setAttribute("hidden",""); } });
 
+  /* the logo flight (13 Dec 2026, TJ): leaving Home the big logo shrinks and glides into the small centred logo while the page
+     fades to brand blue; the next page fades in from blue with its logo turning from cream to its own colour. Clicking the small
+     logo flies it back up to full size on Home. Runs in every browser; none of it with reduced motion. */
+  var BLUE="#116B9E", CREAM="#F2EACF", KEY="enzLogo", EASE="cubic-bezier(.65,0,.25,1)", FLY_MS=780;
+  var still=window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var HOME=document.body && document.body.getAttribute("data-page")==="home";
+  function store(v){ try{ v==null?sessionStorage.removeItem(KEY):sessionStorage.setItem(KEY,v); }catch(e){} }
+  function stored(){ try{ return sessionStorage.getItem(KEY); }catch(e){ return null; } }
+  function veil(under){ var v=document.createElement("div"); v.id="enzVeil"; if(under) v.className="under"; document.body.appendChild(v); return v; }
+  function bigLogo(){ return document.querySelector("#hero .word svg"); }
+  function smallLogo(){ return document.querySelector("#topbar .tb-logo i"); }
+  function flyer(r){ var src=bigLogo()||document.querySelector("svg[aria-label=ENZIWA]"), w=document.createElement("div"); w.id="enzFly";
+    if(src) w.appendChild(src.cloneNode(true)); else { w.style.background="currentColor"; }
+    w.style.width=r.width+"px"; w.style.height=r.height+"px"; w.style.transform="translate("+r.left+"px,"+r.top+"px)";
+    document.body.appendChild(w); return w; }
+  function heroShowing(){ var h=document.getElementById("hero"), s=bigLogo(); if(!h||!s) return false;
+    var cs=getComputedStyle(h), r=s.getBoundingClientRect();
+    return cs.visibility!=="hidden" && parseFloat(cs.opacity)>0.5 && r.width>4 && r.bottom>0 && r.top<innerHeight; }
+  function isHomeUrl(u){ var p=u.href.split("#")[0].split("?")[0]; return p===ROOT || p===ROOT+"index.html"; }
+  function leaveHome(url){
+    var s=bigLogo(), t=smallLogo(); if(!s||!t) return false;
+    var a=s.getBoundingClientRect(), b=t.getBoundingClientRect(); if(b.width<4) return false;
+    if(de.classList.contains("menu-open")) closeMenu();
+    var f=flyer(a), city=document.getElementById("heroCity"), v=veil(false);
+    s.parentNode.style.visibility="hidden";
+    f.animate([{transform:"translate("+a.left+"px,"+a.top+"px) scale(1)"},
+               {transform:"translate("+b.left+"px,"+b.top+"px) scale("+(b.width/a.width)+","+(b.height/a.height)+")"}],
+              {duration:FLY_MS,easing:EASE,fill:"forwards"});
+    if(city) city.animate([{opacity:1},{opacity:0}],{duration:280,fill:"forwards"});
+    v.animate([{opacity:0},{opacity:1}],{duration:520,delay:180,easing:"ease-in",fill:"forwards"});
+    store("in"); setTimeout(function(){ location.href=url; },FLY_MS+20);
+    return true;
+  }
+  function goHome(url){
+    var t=smallLogo(); if(!t) return false; var r=t.getBoundingClientRect(); if(r.width<4) return false;
+    if(de.classList.contains("menu-open")) closeMenu();
+    veil(true).animate([{opacity:0},{opacity:1}],{duration:320,easing:"ease-in",fill:"forwards"});
+    store("out"); setTimeout(function(){ location.href=url; },330);
+    return true;
+  }
+  window.addEventListener("click",function(e){
+    if(still || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a=e.target.closest && e.target.closest("a[href]"); if(!a || a.target==="_blank" || a.hasAttribute("download")) return;
+    var u; try{ u=new URL(a.getAttribute("href"),location.href); }catch(x){ return; }
+    if(u.origin!==location.origin || u.href.indexOf(ROOT)!==0) return;
+    if(u.href.split("#")[0]===location.href.split("#")[0]) return;
+    var done=false;
+    if(HOME && !isHomeUrl(u) && heroShowing()) done=leaveHome(u.href);
+    else if(!HOME && isHomeUrl(u)) done=goHome(u.href);
+    if(done){ e.preventDefault(); e.stopPropagation(); }
+  },true);
+  /* arriving: fade in from blue; on a page, the logo turns from cream to its own colour; on Home, the logo grows into place */
+  function arrive(){
+    var how=stored(); store(null); if(!how || still) return;
+    if(how==="in" && !HOME){
+      var v=veil(true), l=document.querySelector("#topbar .tb-logo");
+      if(l){ l.style.color=CREAM; l.offsetWidth; requestAnimationFrame(function(){ requestAnimationFrame(function(){
+        l.style.transition="color .9s ease"; l.style.color=""; setTimeout(function(){ l.style.transition=""; },950); }); }); }
+      v.animate([{opacity:1},{opacity:0}],{duration:650,delay:60,easing:"ease-out",fill:"forwards"}).onfinish=function(){ v.remove(); };
+    }
+    if(how==="out" && HOME){
+      var v2=veil(false);
+      var fly=function(){ var s=bigLogo(), t=smallLogo();
+      var a=t&&t.getBoundingClientRect(), b=s&&s.getBoundingClientRect();
+      if(!a||!b||a.width<4||b.width<4){ v2.animate([{opacity:1},{opacity:0}],{duration:500,fill:"forwards"}).onfinish=function(){ v2.remove(); }; return; }
+      var f=flyer(a), word=s.parentNode, city=document.getElementById("heroCity");
+      word.style.visibility="hidden"; if(city) city.style.opacity="0";
+      f.animate([{transform:"translate("+a.left+"px,"+a.top+"px) scale(1)"},
+                 {transform:"translate("+b.left+"px,"+b.top+"px) scale("+(b.width/a.width)+","+(b.height/a.height)+")"}],
+                {duration:FLY_MS,easing:EASE,fill:"forwards"}).onfinish=function(){
+        word.style.visibility=""; f.remove();
+        if(city){ city.style.transition="opacity .5s ease"; city.style.opacity=""; } };
+      v2.animate([{opacity:1},{opacity:0}],{duration:600,delay:120,easing:"ease-out",fill:"forwards"}).onfinish=function(){ v2.remove(); }; };
+      /* the Home scene is built by assets/scenes.js, which runs just after this file */
+      if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",function(){ requestAnimationFrame(fly); }); else requestAnimationFrame(fly);
+    }
+  }
+  arrive();
+  /* coming back with the browser's Back button: clear any flight left on screen */
+  window.addEventListener("pageshow",function(e){ if(!e.persisted) return;
+    [].forEach.call(document.querySelectorAll("#enzFly,#enzVeil"),function(n){ n.remove(); });
+    var s=bigLogo(); if(s) s.parentNode.style.visibility=""; var c=document.getElementById("heroCity"); if(c){ c.getAnimations&&c.getAnimations().forEach(function(x){x.cancel();}); } });
+
   function ready(){ pinLinks(); applyCta(); setupAbout(); }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",ready); else ready();
 })();
