@@ -107,3 +107,6 @@ body.doc #topbar{position:fixed}
 #homeLogo.docked{pointer-events:auto}
 #homeLogo svg{display:block;width:100%;height:100%}
 html.menu-open #homeLogo{opacity:0}
+/* (13 Dec, TJ) on Home the header (glass, MENU) is hidden while the big logo shows, and fades in once the logo settles into it */
+body[data-page=home] #topbar{opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s}
+html.hl-docked body[data-page=home] #topbar,html.menu-open body[data-page=home] #topbar{opacity:1;visibility:visible;transition:opacity .45s ease,visibility 0s}

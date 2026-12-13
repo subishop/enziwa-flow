@@ -105,7 +105,7 @@
       var sy=window.scrollY||0, top0=a.top+sy;   /* where the big logo sits with the page at the top: it stays put on screen while it shrinks */
       var x=a.left+(b.left-a.left)*k, y=top0+(b.top-top0)*k, w=a.width+(b.width-a.width)*k, h=a.height+(b.height-a.height)*k;
       f.style.transform="translate("+x+"px,"+y+"px)"; f.style.width=w+"px"; f.style.height=h+"px";
-      f.classList.toggle("docked",k>=1);
+      f.classList.toggle("docked",k>=1); de.classList.toggle("hl-docked",k>=0.98);   /* the header fades in only once the logo has settled */
       if(city) city.style.opacity=String(Math.max(0,1-k*2.5)); }
     function q(){ if(!queued){ queued=true; requestAnimationFrame(place); } }
     window.addEventListener("scroll",q,{passive:true}); window.addEventListener("resize",q);
