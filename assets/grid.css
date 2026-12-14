@@ -16,7 +16,7 @@ body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
 .w-pic{position:absolute;inset:0;width:100%;height:100%;display:block}
 .g-h{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}   /* (14 Dec, TJ) the title is pressed into the wall picture; kept for search and screen readers */
 .g-grid{list-style:none;margin:0;padding:0}
-.g-grid li{position:absolute;left:calc(var(--x0)*100%);width:calc((var(--x1) - var(--x0))*100%);top:42.8%;height:37.6%}
+.g-grid li{position:absolute;left:calc(var(--x0)*100%);width:calc((var(--x1) - var(--x0))*100%);top:51.2%;height:37.7%}
 .tile{position:absolute;inset:0;display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .t-hit{position:absolute;inset:0}
 .t-name{position:absolute;left:-40%;right:-40%;top:calc(100% + clamp(10px,1.6vw,22px));font:500 clamp(9.5px,.78vw,12px)/1.55 "Jost",system-ui,sans-serif;letter-spacing:.24em;
