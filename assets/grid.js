@@ -123,7 +123,7 @@
   });
   function play(a){
     warm(); busy=true;
-    var pic=a, bottle=a.querySelector(".t-hit"); if(!bottle){ location.href=a.href; return; }
+    var pic=a, bottle=a.querySelector(".t-bottle"); if(!bottle){ location.href=a.href; return; }
     var vw=innerWidth, vh=innerHeight;
     var br=bottle.getBoundingClientRect();
     var nx=br.left+NOZ.x*br.width, ny=br.top+NOZ.y*br.height;       // nozzle on screen (px)

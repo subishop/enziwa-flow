@@ -16,7 +16,7 @@ import re
 import html
 import json
 
-GV = "30"   # cache tag for the grid files (assets/grid.js and grid.css) only
+GV = "35"   # cache tag for the grid files (assets/grid.js and grid.css) only
 V = "26"   # cache tag for every file in assets/; bump it whenever one of them changes
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
@@ -91,6 +91,7 @@ def menu(p, here):
 </div>'''
 
 
+BOTTLE_W, BOTTLE_H = 216, 519   # the cut-out bottle pictures (set when they are made)
 WALL_ORDER = ["omeya-dew", "oud-panga", "sabo-silk", "velvet-zawadi", "tamu-orchard", "ruby-oba", "timbila-truffle-royale"]
 WALL_X = [(0.0648, 0.1602), (0.1940, 0.2894), (0.3236, 0.4185), (0.4528, 0.5477), (0.5815, 0.6769), (0.7106, 0.8060), (0.8398, 0.9352)]
 GRID_ORDER = ["omeya-dew", "oud-panga", "sabo-silk", "velvet-zawadi", "tamu-orchard", "ruby-oba", "timbila-truffle-royale"]
@@ -99,15 +100,15 @@ GRID_ORDER = ["omeya-dew", "oud-panga", "sabo-silk", "velvet-zawadi", "tamu-orch
 def grid(p, tag, page=False):
     """The Collection grid (13 Dec 2026): one block of markup, used on Home (under the hero) and on collection/. p: way back to the root.
     The look is assets/grid.css, the tap is assets/grid.js."""
-    # (14 Dec 2026, TJ) one rendered picture: the seven bottles in a row on the pressed pattern wall. Each link sits over its bottle
-    # (WALL_X: the bottle's left and right edge as a share of the picture's width; all bottles span WALL_Y top to bottom).
+    # (14 Dec 2026, TJ) layered: the engraved board is the background (img/collection-board.webp), the title is live text styled as an
+    # engraving, and each bottle is its own see-through cut-out (img/collection-bottle-SLUG.webp) floating in front of the board,
+    # so the page decides the arrangement and size (a row on laptops, Omeya Dew alone then pairs on phones).
     by = {s["slug"]: s for s in scent_list()}
-    li = "".join(f'<li style="--x0:{x0};--x1:{x1}"><a class="tile" href="{p}scents/{k}/">'
-                 f'<span class="t-hit"></span><span class="t-name">{esc(by[k]["name"])}</span></a></li>'
-                 for k, (x0, x1) in zip(WALL_ORDER, WALL_X))
+    li = "".join(f'<li><a class="tile" href="{p}scents/{k}/"><img class="t-bottle" src="{p}img/collection-bottle-{k}.webp?v={GV}" '
+                 f'alt="{esc(by[k]["name"])}" width="{BOTTLE_W}" height="{BOTTLE_H}" decoding="async">'
+                 f'<span class="t-name">{esc(by[k]["name"])}</span></a></li>' for k in WALL_ORDER)
     return (f'<section class="grid-sec wall{" page" if page else ""}" id="collection" aria-labelledby="gridH">'
-            f'<div class="w-stage"><img class="w-pic" src="{p}img/collection-wall.webp?v={GV}" alt="" width="2160" height="1350" decoding="async">'
-            f'<{tag} class="g-h" id="gridH">The Collection</{tag}><ul class="g-grid">{li}</ul></div></section>')
+            f'<{tag} class="g-h" id="gridH">The Collection</{tag}><ul class="g-row">{li}</ul></section>')
 
 
 def experience(p, page, title, desc, hidden, slug=None, here=None, extra_head="", after="", scenes=True):

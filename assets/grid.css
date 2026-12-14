@@ -1,37 +1,51 @@
-/* ENZIWA, The Collection (14 Dec 2026, TJ). One rendered picture fills the screen: the seven bottles in a row, standing on a cream
-   surface in front of a cream wall with the master pattern pressed into it. Each scent is a link laid over its bottle, its
-   name under it. Laptop: the picture covers the screen, all seven on one screen. Phone: the same picture at a readable size, swiped sideways. */
-:root{--blue:#116B9E;--cream:#F2EACF;--flame:#FF5A1F;--paper:#F7F3EA;--ink:#1d2a33}
+/* ENZIWA, The Collection (14 Dec 2026, TJ). Layered: the natural board, with the master pattern engraved along its top, is the
+   background (img/collection-board.webp); "The Collection" is live text styled as an engraving cut into the board; each bottle is
+   its own see-through cut-out floating in front of the board with a soft shadow behind it. The page arranges them: one row on
+   laptops (all seven on one screen), Omeya Dew alone then pairs on phones. */
+:root{--blue:#116B9E;--cream:#F2EACF;--flame:#FF5A1F;--paper:#F7F3EA;--ink:#1d2a33;--board:#A0886E;--engrave:#3a2a1c}
 /* Home scrolls (the scene engine's lock is switched off for Home in scenes.js); the hero stays the first screen */
 html.grid-scroll,html.grid-scroll body,html:has(body[data-page="home"]),body[data-page="home"]{overflow-x:clip;overflow-y:visible;height:auto;overscroll-behavior:auto}
 html:has(body[data-page="home"]){overflow-y:auto}
 html.past-hero #pill,html.past-hero #card{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
-body[data-page="collection"]{margin:0;background:var(--paper);color:var(--ink);min-height:100vh;font-family:"Jost",system-ui,sans-serif}
+body[data-page="collection"]{margin:0;background:var(--board);color:var(--engrave);min-height:100vh;font-family:"Jost",system-ui,sans-serif}
 body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
 
-.grid-sec{position:relative;height:100vh;height:100svh;overflow:hidden;background:#EDE5D2;color:var(--ink);font-family:"Jost",system-ui,sans-serif;text-align:center}
+/* the band of engraved pattern is the top BAND of the background picture's height; the title sits just under it */
+.grid-sec{--bandH:max(calc(100svh * var(--band)), calc(100vw / 1.6 * var(--band)));--band:.27;
+  position:relative;height:100vh;height:100svh;overflow:hidden;color:var(--engrave);font-family:"Jost",system-ui,sans-serif;text-align:center;
+  background:var(--board) url(../img/collection-board.webp) center top/cover no-repeat}
 .grid-sec *{border-radius:0}
-/* the stage is the picture's own shape (16:10), sized to cover the screen and centred, so the links stay on their bottles */
-.w-stage{position:absolute;left:50%;top:50%;width:max(100%,160svh);aspect-ratio:16/10;transform:translate(-50%,-50%)}
-.w-pic{position:absolute;inset:0;width:100%;height:100%;display:block}
-.g-h{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}   /* (14 Dec, TJ) the title is pressed into the wall picture; kept for search and screen readers */
-.g-grid{list-style:none;margin:0;padding:0}
-.g-grid li{position:absolute;left:calc(var(--x0)*100%);width:calc((var(--x1) - var(--x0))*100%);top:51.2%;height:37.7%}
-.tile{position:absolute;inset:0;display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
-.t-hit{position:absolute;inset:0}
-.t-name{position:absolute;left:-40%;right:-40%;top:calc(100% + clamp(10px,1.6vw,22px));font:500 clamp(9.5px,.78vw,12px)/1.55 "Jost",system-ui,sans-serif;letter-spacing:.24em;
-  text-transform:uppercase;text-wrap:balance;text-shadow:0 0 10px #F4EEDF,0 0 3px #F4EEDF}
-@media (hover:hover){ .tile:hover .t-name{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px} }
-.tile:focus-visible{outline:1px solid var(--ink);outline-offset:8px}
+/* live title, styled as letters cut into the board: dark in the groove, a fine light edge under each stroke, a fine dark edge over it */
+.g-h{position:absolute;left:0;right:0;top:calc(var(--bandH) + clamp(18px,4svh,48px));margin:0;
+  font:400 clamp(26px,4.4vw,72px)/1 "Jost",system-ui,sans-serif;letter-spacing:.32em;padding-left:.32em;text-transform:uppercase;
+  color:rgba(58,40,26,.88);mix-blend-mode:multiply;
+  text-shadow:0 1px 0 rgba(255,244,226,.55),0 -1px 0 rgba(0,0,0,.28)}
+/* the bottles: one centred row, sized to the screen so all seven and their names fit */
+.g-row{--bh:min(44svh,22vw);position:absolute;left:0;right:0;bottom:clamp(40px,9svh,110px);margin:0;padding:0;list-style:none;
+  display:flex;justify-content:center;align-items:flex-end;gap:calc(var(--bh) * .13)}
+.g-row li{flex:0 0 auto}
+.tile{display:flex;flex-direction:column;align-items:center;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.t-bottle{display:block;height:var(--bh);width:auto;
+  filter:drop-shadow(calc(var(--bh)*.05) calc(var(--bh)*.07) calc(var(--bh)*.06) rgba(46,30,16,.34));   /* the shadow on the board behind: the bottle floats */
+  transition:transform .6s cubic-bezier(.22,.61,.36,1),filter .6s cubic-bezier(.22,.61,.36,1)}
+.t-name{display:block;margin-top:clamp(12px,2.2svh,24px);font:500 clamp(9.5px,.8vw,12.5px)/1.5 "Jost",system-ui,sans-serif;letter-spacing:.24em;
+  text-transform:uppercase;white-space:nowrap;color:rgba(58,40,26,.9);text-shadow:0 1px 0 rgba(255,244,226,.45)}
+@media (hover:hover){
+  .tile:hover .t-bottle{transform:translateY(-6px);filter:drop-shadow(calc(var(--bh)*.07) calc(var(--bh)*.1) calc(var(--bh)*.08) rgba(46,30,16,.3))}
+  .tile:hover .t-name{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+}
+.tile:focus-visible{outline:1px solid var(--engrave);outline-offset:8px}
 .tap-mist{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:3000;pointer-events:none;mix-blend-mode:screen}   /* the scene (2999) shows through the reveal, the mist (3000) is laid over it with screen */
 .tap-scene{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2999;pointer-events:none}
+@media (prefers-reduced-motion:reduce){ .t-bottle{transition:none} }
 
-/* phone: the row is too small to read at screen width, so the picture keeps a readable height and slides sideways */
+/* phone: Omeya Dew alone, then pairs; the section grows and scrolls; the board keeps its band at the top */
 @media (max-aspect-ratio:1/1){
-  .grid-sec{overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-  .grid-sec::-webkit-scrollbar{display:none}
-  .w-stage{position:relative;left:auto;top:auto;transform:none;height:100%;width:auto}
-  .g-grid li{scroll-snap-align:center}
+  .grid-sec{height:auto;min-height:100svh;--bandH:calc(100svh * var(--band));background:url(../img/collection-board.webp) center top/auto 100svh no-repeat,url(../img/collection-board-plain.webp) center top/auto 62.5svh repeat var(--board)}   /* the engraved band once at the top, plain board below */
+  .g-h{position:relative;top:auto;padding-top:calc(var(--bandH) + 22px);font-size:clamp(22px,7vw,34px);letter-spacing:.22em;padding-left:.22em}
+  .g-row{--bh:min(38svh,68vw);position:relative;bottom:auto;display:grid;grid-template-columns:repeat(2,auto);justify-content:center;
+    column-gap:calc(var(--bh)*.16);row-gap:34px;padding:34px 0 70px}
+  .g-row li:first-child{grid-column:1/-1;justify-self:center}
   .t-name{font-size:10px;letter-spacing:.2em}
 }
 
