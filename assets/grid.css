@@ -26,12 +26,14 @@ body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
 .g-row li{flex:0 0 auto}
 .tile{display:flex;flex-direction:column;align-items:center;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .t-bottle{display:block;height:var(--bh);width:auto;
-  filter:drop-shadow(calc(var(--bh)*.05) calc(var(--bh)*.07) calc(var(--bh)*.06) rgba(46,30,16,.34));   /* the shadow on the board behind: the bottle floats */
+  /* (TJ, 14 Dec) floating a few cm in front of the board: a faint light rim first, then a shadow that falls well below and
+     to the side, soft and faint, as from a bottle held away from the wall */
+  filter:drop-shadow(0 0 1px rgba(255,246,228,.55)) drop-shadow(calc(var(--bh)*.09) calc(var(--bh)*.17) calc(var(--bh)*.11) rgba(46,30,16,.26));
   transition:transform .6s cubic-bezier(.22,.61,.36,1),filter .6s cubic-bezier(.22,.61,.36,1)}
 .t-name{display:block;margin-top:clamp(12px,2.2svh,24px);font:500 clamp(9.5px,.8vw,12.5px)/1.5 "Jost",system-ui,sans-serif;letter-spacing:.24em;
   text-transform:uppercase;white-space:nowrap;color:rgba(58,40,26,.9);text-shadow:0 1px 0 rgba(255,244,226,.45)}
 @media (hover:hover){
-  .tile:hover .t-bottle{transform:translateY(-6px);filter:drop-shadow(calc(var(--bh)*.07) calc(var(--bh)*.1) calc(var(--bh)*.08) rgba(46,30,16,.3))}
+  .tile:hover .t-bottle{transform:translateY(-6px);filter:drop-shadow(0 0 1px rgba(255,246,228,.55)) drop-shadow(calc(var(--bh)*.11) calc(var(--bh)*.21) calc(var(--bh)*.13) rgba(46,30,16,.22))}
   .tile:hover .t-name{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
 }
 .tile:focus-visible{outline:1px solid var(--engrave);outline-offset:8px}
