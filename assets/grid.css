@@ -14,8 +14,7 @@ body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
 /* the stage is the picture's own shape (16:10), sized to cover the screen and centred, so the links stay on their bottles */
 .w-stage{position:absolute;left:50%;top:50%;width:max(100%,160svh);aspect-ratio:16/10;transform:translate(-50%,-50%)}
 .w-pic{position:absolute;inset:0;width:100%;height:100%;display:block}
-.g-h{position:absolute;left:0;right:0;top:12%;margin:0;font:400 clamp(13px,1.05vw,17px)/1 "Jost",system-ui,sans-serif;letter-spacing:.42em;text-transform:uppercase;color:var(--ink);
-  text-shadow:0 0 14px #F4EEDF,0 0 4px #F4EEDF}
+.g-h{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}   /* (14 Dec, TJ) the title is pressed into the wall picture; kept for search and screen readers */
 .g-grid{list-style:none;margin:0;padding:0}
 .g-grid li{position:absolute;left:calc(var(--x0)*100%);width:calc((var(--x1) - var(--x0))*100%);top:42.8%;height:37.6%}
 .tile{position:absolute;inset:0;display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
@@ -34,7 +33,6 @@ body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
   .w-stage{position:relative;left:auto;top:auto;transform:none;height:100%;width:auto}
   .g-grid li{scroll-snap-align:center}
   .t-name{font-size:10px;letter-spacing:.2em}
-  .g-h{position:absolute;left:0;width:100vw;text-align:center}
 }
 
 /* (13 Dec, TJ) the frame dive on Home, see grid.js frame(): the hero stays pinned for the dive length, while the panel rises in from the
