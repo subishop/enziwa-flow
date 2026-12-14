@@ -16,7 +16,7 @@ import re
 import html
 import json
 
-GV = "36"   # cache tag for the grid files (assets/grid.js and grid.css) only
+GV = "37"   # cache tag for the grid files (assets/grid.js and grid.css) only
 V = "26"   # cache tag for every file in assets/; bump it whenever one of them changes
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
@@ -91,7 +91,7 @@ def menu(p, here):
 </div>'''
 
 
-BOTTLE_W, BOTTLE_H = 216, 519   # the cut-out bottle pictures (set when they are made)
+BOTTLE_W, BOTTLE_H = 377, 633   # the cut-out bottle pictures (set when they are made)
 WALL_ORDER = ["omeya-dew", "oud-panga", "sabo-silk", "velvet-zawadi", "tamu-orchard", "ruby-oba", "timbila-truffle-royale"]
 WALL_X = [(0.0648, 0.1602), (0.1940, 0.2894), (0.3236, 0.4185), (0.4528, 0.5477), (0.5815, 0.6769), (0.7106, 0.8060), (0.8398, 0.9352)]
 GRID_ORDER = ["omeya-dew", "oud-panga", "sabo-silk", "velvet-zawadi", "tamu-orchard", "ruby-oba", "timbila-truffle-royale"]

@@ -21,19 +21,19 @@ body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
   color:rgba(58,40,26,.88);mix-blend-mode:multiply;
   text-shadow:0 1px 0 rgba(255,244,226,.55),0 -1px 0 rgba(0,0,0,.28)}
 /* the bottles: one centred row, sized to the screen so all seven and their names fit */
-.g-row{--bh:min(44svh,22vw);position:absolute;left:0;right:0;bottom:clamp(40px,9svh,110px);margin:0;padding:0;list-style:none;
+.g-row{--bh:min(44svh,22vw);--hs:1.2485;--ml:-.1696;--mr:-.1696;--mt:-.0493;--mb:-.1992;position:absolute;left:0;right:0;bottom:clamp(40px,9svh,110px);margin:0;padding:0;list-style:none;
   display:flex;justify-content:center;align-items:flex-end;gap:calc(var(--bh) * .13)}
 .g-row li{flex:0 0 auto}
 .tile{display:flex;flex-direction:column;align-items:center;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
-.t-bottle{display:block;height:var(--bh);width:auto;
-  /* (TJ, 14 Dec) floating a few cm in front of the board: a faint light rim first, then a shadow that falls well below and
-     to the side, soft and faint, as from a bottle held away from the wall */
-  filter:drop-shadow(0 0 1px rgba(255,246,228,.55)) drop-shadow(calc(var(--bh)*.09) calc(var(--bh)*.17) calc(var(--bh)*.11) rgba(46,30,16,.26));
-  transition:transform .6s cubic-bezier(.22,.61,.36,1),filter .6s cubic-bezier(.22,.61,.36,1)}
+.t-bottle{display:block;height:calc(var(--bh) * var(--hs,1));width:auto;
+  /* (TJ, 14 Dec) each picture is the bottle floating 6 cm in front of the board with its own rendered shadow; the picture is wider
+     and taller than the bottle (room for the shadow), so negative margins keep the bottles themselves evenly spaced */
+  margin:calc(var(--bh) * var(--mt,0)) calc(var(--bh) * var(--mr,0)) calc(var(--bh) * var(--mb,0)) calc(var(--bh) * var(--ml,0));
+  transition:transform .6s cubic-bezier(.22,.61,.36,1)}
 .t-name{display:block;margin-top:clamp(12px,2.2svh,24px);font:500 clamp(9.5px,.8vw,12.5px)/1.5 "Jost",system-ui,sans-serif;letter-spacing:.24em;
   text-transform:uppercase;white-space:nowrap;color:rgba(58,40,26,.9);text-shadow:0 1px 0 rgba(255,244,226,.45)}
 @media (hover:hover){
-  .tile:hover .t-bottle{transform:translateY(-6px);filter:drop-shadow(0 0 1px rgba(255,246,228,.55)) drop-shadow(calc(var(--bh)*.11) calc(var(--bh)*.21) calc(var(--bh)*.13) rgba(46,30,16,.22))}
+  .tile:hover .t-bottle{transform:translateY(-6px)}
   .tile:hover .t-name{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
 }
 .tile:focus-visible{outline:1px solid var(--engrave);outline-offset:8px}
