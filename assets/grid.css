@@ -1,8 +1,8 @@
 /* ENZIWA, The Collection (14 Dec 2026, TJ). Layered: the natural board, with the master pattern engraved along its top, is the
-   background (img/collection-board.webp); "The Collection" is live text styled as an engraving cut into the board; each bottle is
+   background (img/collection-plaster.webp); "The Collection" is live text styled as an engraving cut into the board; each bottle is
    its own see-through cut-out floating in front of the board with a soft shadow behind it. The page arranges them: one row on
    laptops (all seven on one screen), Omeya Dew alone then pairs on phones. */
-:root{--blue:#116B9E;--cream:#F2EACF;--flame:#FF5A1F;--paper:#F7F3EA;--ink:#1d2a33;--board:#A0886E;--engrave:#3a2a1c}
+:root{--blue:#116B9E;--cream:#F2EACF;--flame:#FF5A1F;--paper:#F7F3EA;--ink:#1d2a33;--board:#E1DBCB;--engrave:#2b2620}
 /* Home scrolls (the scene engine's lock is switched off for Home in scenes.js); the hero stays the first screen */
 html.grid-scroll,html.grid-scroll body,html:has(body[data-page="home"]),body[data-page="home"]{overflow-x:clip;overflow-y:visible;height:auto;overscroll-behavior:auto}
 html:has(body[data-page="home"]){overflow-y:auto}
@@ -11,15 +11,15 @@ body[data-page="collection"]{margin:0;background:var(--board);color:var(--engrav
 body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
 
 /* the band of engraved pattern is the top BAND of the background picture's height; the title sits just under it */
-.grid-sec{--bandH:max(calc(100svh * var(--band)), calc(100vw / 1.6 * var(--band)));--band:.27;
+.grid-sec{--bandH:max(calc(100svh * var(--band)), calc(100vw / 1.6 * var(--band)));--band:.275;
   position:relative;height:100vh;height:100svh;overflow:hidden;color:var(--engrave);font-family:"Jost",system-ui,sans-serif;text-align:center;
-  background:var(--board) url(../img/collection-board.webp) center top/cover no-repeat}
+  background:var(--board) url(../img/collection-plaster.webp) center top/cover no-repeat}
 .grid-sec *{border-radius:0}
 /* live title, styled as letters cut into the board: dark in the groove, a fine light edge under each stroke, a fine dark edge over it */
 .g-h{position:absolute;left:0;right:0;top:calc(var(--bandH) + clamp(18px,4svh,48px));margin:0;
   font:400 clamp(26px,4.4vw,72px)/1 "Jost",system-ui,sans-serif;letter-spacing:.32em;padding-left:.32em;text-transform:uppercase;
-  color:rgba(58,40,26,.88);mix-blend-mode:multiply;
-  text-shadow:0 1px 0 rgba(255,244,226,.55),0 -1px 0 rgba(0,0,0,.28)}
+  color:rgba(43,38,32,.9);mix-blend-mode:multiply;
+  text-shadow:0 1px 0 rgba(255,253,246,.8),0 -1px 0 rgba(0,0,0,.12)}
 /* the bottles: one centred row, sized to the screen so all seven and their names fit */
 .g-row{--bh:min(44svh,22vw);--hs:1.2485;--ml:-.1696;--mr:-.1696;--mt:-.0493;--mb:-.1992;position:absolute;left:0;right:0;bottom:clamp(40px,9svh,110px);margin:0;padding:0;list-style:none;
   display:flex;justify-content:center;align-items:flex-end;gap:calc(var(--bh) * .13)}
@@ -31,7 +31,7 @@ body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
   margin:calc(var(--bh) * var(--mt,0)) calc(var(--bh) * var(--mr,0)) calc(var(--bh) * var(--mb,0)) calc(var(--bh) * var(--ml,0));
   transition:transform .6s cubic-bezier(.22,.61,.36,1)}
 .t-name{display:block;margin-top:clamp(12px,2.2svh,24px);font:500 clamp(9.5px,.8vw,12.5px)/1.5 "Jost",system-ui,sans-serif;letter-spacing:.24em;
-  text-transform:uppercase;white-space:nowrap;color:rgba(58,40,26,.9);text-shadow:0 1px 0 rgba(255,244,226,.45)}
+  text-transform:uppercase;white-space:nowrap;color:rgba(43,38,32,.88);text-shadow:0 1px 0 rgba(255,253,246,.7)}
 @media (hover:hover){
   .tile:hover .t-bottle{transform:translateY(-6px)}
   .tile:hover .t-name{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
@@ -43,7 +43,7 @@ body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
 
 /* phone: Omeya Dew alone, then pairs; the section grows and scrolls; the board keeps its band at the top */
 @media (max-aspect-ratio:1/1){
-  .grid-sec{height:auto;min-height:100svh;--bandH:calc(100svh * var(--band));background:url(../img/collection-board.webp) center top/auto 100svh no-repeat,url(../img/collection-board-plain.webp) center top/auto 62.5svh repeat var(--board)}   /* the engraved band once at the top, plain board below */
+  .grid-sec{height:auto;min-height:100svh;--bandH:calc(100svh * var(--band));background:url(../img/collection-plaster.webp) center top/auto 100svh no-repeat,url(../img/collection-plaster-plain.webp) center top/auto 55.6svh repeat var(--board)}   /* the engraved band once at the top, plain board below */
   .g-h{position:relative;top:auto;padding-top:calc(var(--bandH) + 22px);font-size:clamp(22px,7vw,34px);letter-spacing:.22em;padding-left:.22em}
   .g-row{--bh:min(38svh,68vw);position:relative;bottom:auto;display:grid;grid-template-columns:repeat(2,auto);justify-content:center;
     column-gap:calc(var(--bh)*.16);row-gap:34px;padding:34px 0 70px}
