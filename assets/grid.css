@@ -1,6 +1,7 @@
-/* ENZIWA, The Collection grid (13 Dec 2026). One grid, used under the Home hero and on collection/. Square corners everywhere.
-   Tile: a portrait picture with a soft out of focus background of the scent's world, one identical bottle on its own layer
-   (its cap lifts when the tile is tapped, see grid.js), a soft contact shadow, and the scent name under the tile in the site's label style. */
+/* ENZIWA, The Collection (14 Dec 2026, TJ). One rendered picture fills the screen: the seven bottles in a row, standing on a cream
+   surface in front of a cream wall with the master pattern pressed into it. A light layer (grid.js wallLight) throws each juice's colour
+   onto the wall behind its bottle and lets it shimmer softly, like light through liquid. Each scent is a link laid over its bottle, its
+   name under it. Laptop: the picture covers the screen, all seven on one screen. Phone: the same picture at a readable size, swiped sideways. */
 :root{--blue:#116B9E;--cream:#F2EACF;--flame:#FF5A1F;--paper:#F7F3EA;--ink:#1d2a33}
 /* Home scrolls (the scene engine's lock is switched off for Home in scenes.js); the hero stays the first screen */
 html.grid-scroll,html.grid-scroll body,html:has(body[data-page="home"]),body[data-page="home"]{overflow-x:clip;overflow-y:visible;height:auto;overscroll-behavior:auto}
@@ -9,58 +10,39 @@ html.past-hero #pill,html.past-hero #card{opacity:0!important;visibility:hidden!
 body[data-page="collection"]{margin:0;background:var(--paper);color:var(--ink);min-height:100vh;font-family:"Jost",system-ui,sans-serif}
 body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
 
-.grid-sec{position:relative;background:var(--paper);color:var(--ink);font-family:"Jost",system-ui,sans-serif;
-  padding:clamp(72px,14vh,150px) clamp(18px,4vw,56px) clamp(80px,14vh,160px);text-align:center}
-.grid-sec.page{padding-top:clamp(96px,16vh,170px);min-height:100vh}
+.grid-sec{position:relative;height:100vh;height:100svh;overflow:hidden;background:#EDE5D2;color:var(--ink);font-family:"Jost",system-ui,sans-serif;text-align:center}
 .grid-sec *{border-radius:0}
-.g-h{margin:0 0 clamp(40px,8vh,84px);font:300 clamp(26px,3.2vw,44px)/1.1 "Jost",system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
-.g-grid{list-style:none;margin:0 auto;padding:0;max-width:1180px;display:grid;grid-template-columns:repeat(24,1fr);column-gap:clamp(14px,1.8vw,26px);row-gap:clamp(34px,5vw,64px)}
-.g-grid li{grid-column:span 6;min-width:0}
-.g-grid li:nth-child(1){grid-column:4/span 6}      /* the row of three sits centred above the row of four */
-.g-grid li:nth-child(4){grid-column:1/span 6}
-.tile{display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
-.t-pic{position:relative;display:block;width:100%;aspect-ratio:4/5;overflow:hidden;background:#E9E3D6}
-.t-bg{position:absolute;inset:0;background-size:cover;background-position:center;transform:scale(1.04)}
-.t-shadow{position:absolute;left:50%;bottom:11.5%;width:50%;height:5%;transform:translateX(-50%);
-  background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,.22) 55%,rgba(0,0,0,0));filter:blur(3px)}
-.t-bottle{position:absolute;left:50%;bottom:13.2%;height:52.27%;width:auto;transform:translateX(-50%);pointer-events:none;
-}
-/* the tap: the cap lifts in frames of the 3D render (22 frames, 6 x 4 sheet). The layer is the bottle's width but taller, same foot and same scale, so the cap can rise out of the tile */
-.t-lift{position:absolute;left:50%;bottom:13.2%;height:104.34%;aspect-ratio:187/918;transform:translateX(-50%);pointer-events:none;
-  background:url(../img/tile-caplift.webp?v=19) 0 0/600% 400% no-repeat}
+/* the stage is the picture's own shape (16:10), sized to cover the screen and centred, so the links stay on their bottles */
+.w-stage{position:absolute;left:50%;top:50%;width:max(100%,160svh);aspect-ratio:16/10;transform:translate(-50%,-50%)}
+.w-pic,.w-light{position:absolute;inset:0;width:100%;height:100%;display:block}
+.w-light{pointer-events:none}
+.g-h{position:absolute;left:0;right:0;top:12%;margin:0;font:400 clamp(13px,1.05vw,17px)/1 "Jost",system-ui,sans-serif;letter-spacing:.42em;text-transform:uppercase;color:var(--ink);
+  text-shadow:0 0 14px #F4EEDF,0 0 4px #F4EEDF}
+.g-grid{list-style:none;margin:0;padding:0}
+.g-grid li{position:absolute;left:calc(var(--x0)*100%);width:calc((var(--x1) - var(--x0))*100%);top:42.8%;height:37.6%}
+.tile{position:absolute;inset:0;display:block;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.t-hit{position:absolute;inset:0}
+.t-name{position:absolute;left:-40%;right:-40%;top:calc(100% + clamp(10px,1.6vw,22px));font:500 clamp(9.5px,.78vw,12px)/1.55 "Jost",system-ui,sans-serif;letter-spacing:.24em;
+  text-transform:uppercase;text-wrap:balance;text-shadow:0 0 10px #F4EEDF,0 0 3px #F4EEDF}
+@media (hover:hover){ .tile:hover .t-name{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px} }
+.tile:focus-visible{outline:1px solid var(--ink);outline-offset:8px}
 .tap-mist{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:3000;pointer-events:none;mix-blend-mode:screen}   /* the scene (2999) shows through the reveal, the mist (3000) is laid over it with screen */
 .tap-scene{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2999;pointer-events:none}
-.t-name{display:block;margin-top:clamp(14px,1.6vw,20px);font:500 clamp(10.5px,.95vw,12.5px)/1.5 "Jost",system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;text-wrap:balance;padding:0 2px}
-@media (hover:hover){
-  .tile:hover .t-pic{transform:scale(1.025);box-shadow:0 18px 40px -18px rgba(29,42,51,.45)}
-  .tile:hover .t-name{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
-}
-.tile:focus-visible{outline:1px solid var(--ink);outline-offset:6px}
-@media (max-width:700px){
-  .grid-sec{padding-left:14px;padding-right:14px}
-  .g-grid{grid-template-columns:repeat(4,1fr);column-gap:12px;row-gap:30px;max-width:520px}
-  .g-grid li{grid-column:span 2}
-  .g-grid li:nth-child(1){grid-column:2/span 2}      /* Omeya Dew alone, centred; then three rows of two */
-  .g-grid li:nth-child(4){grid-column:span 2}
+
+/* phone: the row is too small to read at screen width, so the picture keeps a readable height and slides sideways */
+@media (max-aspect-ratio:1/1){
+  .grid-sec{overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .grid-sec::-webkit-scrollbar{display:none}
+  .w-stage{position:relative;left:auto;top:auto;transform:none;height:100%;width:auto}
+  .g-grid li{scroll-snap-align:center}
   .t-name{font-size:10px;letter-spacing:.2em}
+  .g-h{position:absolute;left:0;width:100vw;text-align:center}
 }
-@media (prefers-reduced-motion:reduce){ .t-bg,.t-bottle{transition:none} }
 
-/* (13 Dec, TJ) the grid sits on off-white paper; names in dark ink */
-
-/* (13 Dec, TJ) the frame dive on Home, see grid.js frame(): the hero stays pinned for the dive length (one screen less the peek), while the panel,
-   pulled up by the same distance, peeks over the bottom of the first screen, then rises and grows to full width. Rounded corners while it is a frame (TJ, 13 Dec), easing to square as it fills the screen. */
-html.frame-on{--hpeek:0px}   /* (13 Dec, TJ) nothing of the panel shows above the fold; it rises in from the bottom edge as you scroll */
+/* (13 Dec, TJ) the frame dive on Home, see grid.js frame(): the hero stays pinned for the dive length, while the panel rises in from the
+   bottom edge and grows to full width. Rounded top corners while it is a frame, easing to square as it fills the screen. */
+html.frame-on{--hpeek:0px}
 html.frame-on #track{height:calc(200svh - var(--hpeek))!important}   /* !important: scenes.js sets the track's height inline */
-html.frame-on,html.frame-on body{background:var(--blue)}   /* so the shrinking hero never shows cream at its edges */
-html.frame-on .grid-sec{margin-top:-100vh;margin-top:-100svh;z-index:3;transform-origin:50% 0;padding-top:clamp(60px,8vh,90px)}
+html.frame-on,html.frame-on body{background:var(--blue)}
+html.frame-on .grid-sec{margin-top:-100vh;margin-top:-100svh;z-index:3;transform-origin:50% 0}
 #frameDim{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2;background:#07141d;opacity:0;pointer-events:none}
-
-/* contact shadow per surface (13 Dec): lighter on the pale ledge and cloth, wider and softer on the dark shelf */
-.tile[href*="sabo-silk"] .t-shadow,.tile[href*="velvet-zawadi"] .t-shadow{opacity:.55}
-.tile[href*="timbila"] .t-shadow{opacity:.8;width:56%}
-/* (13 Dec, TJ) the bottle and its background are one fixed picture: nothing moves inside the tile. Hover and press move the whole tile
-   together, subtly (a slight lift on hover, a slight press on tap). */
-.t-pic{transition:transform .6s cubic-bezier(.22,.61,.36,1),box-shadow .6s cubic-bezier(.22,.61,.36,1)}
-.tile:active .t-pic{transform:scale(.985);transition-duration:.15s}
-@media (prefers-reduced-motion:reduce){ .t-pic{transition:none} }
