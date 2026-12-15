@@ -883,7 +883,7 @@ function drawBottleFlow(t){
   bctx.setTransform(dpr,0,0,dpr,0,0); bctx.clearRect(0,0,W,SH);
   var m=ease(rng(t,0,0.55)), cap=ease(rng(t,0,0.42)), B=bottleTarget(), BS=bset(preFor(START_J)), D=SQ.down-1;
   bctx.imageSmoothingEnabled=true; bctx.imageSmoothingQuality="high"; bctx.globalAlpha=ease(rng(t,0,0.3));
-  var im=pick(BS.d,Math.round(D*cap)); if(im) drawF(bctx,im,B[0],B[1]+(1-m)*36,B[2],B[3]);   // fades in and settles, the cap coming down onto it
+  if(!drawRealBottle(bctx,B[0],B[1]+(1-m)*36,B[2],B[3],1-cap)){ var im=pick(BS.d,Math.round(D*cap)); if(im) drawF(bctx,im,B[0],B[1]+(1-m)*36,B[2],B[3]); }   // fades in and settles, the cap coming down onto it
   bctx.globalAlpha=1;
 }
 if(INFLOW){ (function(){
@@ -906,9 +906,8 @@ if(INFLOW){ (function(){
   veil.style.pointerEvents="none";
   $("pNum").textContent="No. "+b0.n; $("pName").textContent=b0.name; $("pDesc").textContent=b0.desc;
   pop.i=START_J;
-  // the scene's own picture is the backdrop behind the glass, as it was behind the pop-up
-  function backdrop(){ var s=b0.layers&&b0.layers[shapeNow()]; if(s) notesEl.style.backgroundImage='url("'+A(s.sky)+'")'; }
-  backdrop(); window.addEventListener("resize",backdrop);
+  /* (15 Dec, TJ) no second picture: the scene stays pinned behind and the glass panel rides up over it with the scroll, then on up
+     and out. It arrives already built; nothing builds around it after it lands. */
   // a quiet cue on the first screen that there is more below
   var more=document.createElement("button"); more.type="button"; more.id="more"; more.setAttribute("aria-label","Scroll down to the notes");
   more.innerHTML='<span>Notes</span><svg viewBox="0 0 24 10" aria-hidden="true"><path d="M1 1 L12 9 L23 1" fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>';
@@ -918,11 +917,10 @@ if(INFLOW){ (function(){
   window.addEventListener("scroll",onS,{passive:true}); onS();
   // the notes are fetched a little before the section arrives, and it plays when it is in view
   var filled=false;
-  function ready(){ if(!filled){ filled=true; fillPop(START_J); layoutNotes(); } }
+  function ready(){ if(!filled){ filled=true; fillPop(START_J); layoutNotes(); pop.i=START_J; pop.goal=1; pop.t=1; } }
   if("IntersectionObserver" in window){
     new IntersectionObserver(function(es){ if(es[0].isIntersecting) ready(); },{rootMargin:"0px 0px 120% 0px"}).observe(notesEl);
-    new IntersectionObserver(function(es){ ready(); pop.i=START_J; pop.goal=es[0].isIntersecting?1:0; },{rootMargin:"0px 0px -14% 0px"}).observe(notesEl);
-  } else { ready(); pop.goal=1; }
+  } else ready();
   if(document.fonts&&document.fonts.ready) document.fonts.ready.then(layoutNotes);
   layoutNotes();
 })(); }
@@ -1389,15 +1387,30 @@ function frameRect(e){ // frame rect in stage px, scaled by e around the nozzle
   var w=SQ.w*L.s, h=SQ.h*L.s, px=L.x+SQ.cx*L.s, py=L.y+L.lift+SQ.nozY*L.s;
   return [px-(px-L.x)*e, py-(py-(L.y+L.lift))*e, w*e, h*e];
 }
+/* (15 Dec 2026) Scent pages show the real labelled bottle and the real cap (TJ): img/scent-bottle-SLUG.webp (the Collection bottle
+   with see-through glass, no shadow) and img/collection-cap.webp, not the old 3D frames. The picture is 377 x 633: the body's centre
+   is at x 187.5 and its foot at row 530; the cap sits 34.4 percent across, 30.6 percent wide and 3.5 percent down, as on the Collection.
+   It is fitted into the 854 x 480 box the old frames used: cap top at row 197 of that box, foot at row 436, centred on x 427 (the old bottle's size). */
+var SBOT=null, SCAP=null;
+if(PAGE==="scent"){ SBOT=new Image(); SCAP=new Image(); [SBOT,SCAP].forEach(function(im){ im.decoding="async"; im.onload=function(){ key=""; bDrawn=""; }; });
+  SBOT.src=ROOT+"img/scent-bottle-"+SLUGS[START_J]+".webp?v=1"; SCAP.src=ROOT+"img/collection-cap.webp?v=40"; }
+function drawRealBottle(ctx,x,y,w,h,lift){   // lift: 0 the cap sits on the bottle, 1 it is lifted clear
+  if(!ok(SBOT)||!ok(SCAP)) return false;
+  var s=w/854, k=239*s/508, bx=x+427*s-187.5*k, by=y+436*s-530*k, cw=377*k*0.306, ch=cw*413/320;
+  ctx.drawImage(SBOT,bx,by,377*k,633*k);
+  ctx.drawImage(SCAP,bx+377*k*0.344,by+633*k*0.035-(lift||0)*ch*1.15,cw,ch);
+  return true;
+}
 function drawBottle(kind,j,alpha,under,mixTo,mix){ // soft contact shadow, then the see-through bottle frame drawn normally
   // under: the blend whose scene is behind the bottle (-1 is cream); mixTo/mix crossfade to another blend's lit frames during a reveal
   var b=pick(bset(preFor(under))[kind],j), r=frameRect(1);
-  if(!b||alpha<=0.001) return;
+  if((!b&&!INFLOW)||alpha<=0.001) return;
   fc.globalAlpha=alpha;
   var hv=BL[shown]&&BL[shown].hover, cx=L.x+SQ.cx*L.s, cy=L.y+L.lift+(SQ.base-2)*L.s+(hv?H*0.12:0), rw=(hv?150:110)*L.s;
   fc.save(); fc.translate(cx,cy); fc.scale(1,0.16);
   var g=fc.createRadialGradient(0,0,0,0,0,rw); g.addColorStop(0,hv?"rgba(40,30,10,.22)":"rgba(0,0,0,.30)"); g.addColorStop(1,"rgba(0,0,0,0)");
   fc.fillStyle=g; fc.beginPath(); fc.arc(0,0,rw,0,6.2832); fc.fill(); fc.restore();
+  if(INFLOW){ fc.imageSmoothingEnabled=true; fc.imageSmoothingQuality="high"; drawRealBottle(fc,r[0],r[1],r[2],r[3],0); fc.globalAlpha=1; return; }
   fc.imageSmoothingEnabled=true; fc.imageSmoothingQuality="high";   // clean, crisp downscale of the large frames
   var b2=mix>0.001 && preFor(mixTo)!==preFor(under) ? pick(bset(preFor(mixTo))[kind],j) : null;
   if(b2 && mix>=0.999) b=b2, b2=null;

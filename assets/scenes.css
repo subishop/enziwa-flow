@@ -483,7 +483,10 @@ body[data-page=home] #topbar .tb-logo{visibility:hidden}
 /* (13 Dec 2026) Scent pages: no wheel, no pop-up. The pop-up's glass, band, notes and bottle sit in a section below the scene (#notes). */
 html.flow,html.flow body{overflow-x:clip;overflow-y:auto;height:auto;overscroll-behavior:auto}
 body[data-page=scent] #pill,body[data-page=scent] #seal,body[data-page=scent] .tchev,body[data-page=scent] #popShade{display:none!important}
-#notes{position:relative;isolation:isolate;display:flex;flex-direction:column;overflow:hidden;background:var(--cream) center top/cover no-repeat}
+#notes{position:relative;z-index:2;display:flex;flex-direction:column;overflow:hidden;background:transparent}
+/* (15 Dec, TJ) the scene stays pinned for the whole page; the glass panel rides up over it with the scroll, then on up and out */
+html.flow #stage{position:fixed;top:0;left:0;z-index:0}
+html.flow #track{height:100vh;height:100svh}
 #notes .nspace{flex:none;height:900px}
 #notes #veil{position:absolute}
 #notes #bloom,#notes #btop{position:absolute;inset:0;width:100%;height:100%}
