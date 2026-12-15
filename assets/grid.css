@@ -25,21 +25,24 @@ body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
   display:flex;justify-content:center;align-items:flex-end;gap:calc(var(--bh) * .13)}
 .g-row li{flex:0 0 auto}
 .tile{display:flex;flex-direction:column;align-items:center;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
-.t-bottle{display:block;height:calc(var(--bh) * var(--hs,1));width:auto;
-  /* (TJ, 14 Dec) each picture is the bottle floating 6 cm in front of the board with its own rendered shadow; the picture is wider
-     and taller than the bottle (room for the shadow), so negative margins keep the bottles themselves evenly spaced */
+.t-b{position:relative;display:block;height:calc(var(--bh) * var(--hs,1));aspect-ratio:377/633;
+  /* the picture is wider and taller than the bottle (room for its shadow); negative margins keep the bottles themselves evenly spaced */
   margin:calc(var(--bh) * var(--mt,0)) calc(var(--bh) * var(--mr,0)) calc(var(--bh) * var(--mb,0)) calc(var(--bh) * var(--ml,0));
   transition:transform .6s cubic-bezier(.22,.61,.36,1)}
+.t-bottle{display:block;width:100%;height:100%}
+/* (15 Dec, TJ) the real cap (the owner's cap, retouched) is its own layer, seated flush on the neck; tapping lifts it off (grid.js) */
+.t-cap{position:absolute;left:34.4%;width:30.6%;top:3.5%;height:auto;pointer-events:none;
+  filter:drop-shadow(0 1px 1px rgba(30,20,12,.35));will-change:transform}
 .t-name{display:block;margin-top:clamp(12px,2.2svh,24px);font:500 clamp(9.5px,.8vw,12.5px)/1.5 "Jost",system-ui,sans-serif;letter-spacing:.24em;
   text-transform:uppercase;white-space:nowrap;color:rgba(43,38,32,.88);text-shadow:0 1px 0 rgba(255,253,246,.7)}
 @media (hover:hover){
-  .tile:hover .t-bottle{transform:translateY(-6px)}
+  .tile:hover .t-b{transform:translateY(-6px)}
   .tile:hover .t-name{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
 }
 .tile:focus-visible{outline:1px solid var(--engrave);outline-offset:8px}
 .tap-mist{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:3000;pointer-events:none;mix-blend-mode:screen}   /* the scene (2999) shows through the reveal, the mist (3000) is laid over it with screen */
 .tap-scene{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2999;pointer-events:none}
-@media (prefers-reduced-motion:reduce){ .t-bottle{transition:none} }
+@media (prefers-reduced-motion:reduce){ .t-b{transition:none} }
 
 /* phone: Omeya Dew alone, then pairs; the section grows and scrolls; the board keeps its band at the top */
 @media (max-aspect-ratio:1/1){

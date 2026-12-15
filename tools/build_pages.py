@@ -16,7 +16,7 @@ import re
 import html
 import json
 
-GV = "38"   # cache tag for the grid files (assets/grid.js and grid.css) only
+GV = "39"   # cache tag for the grid files (assets/grid.js and grid.css) only
 V = "29"   # cache tag for every file in assets/; bump it whenever one of them changes
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
@@ -104,8 +104,9 @@ def grid(p, tag, page=False):
     # engraving, and each bottle is its own see-through cut-out (img/collection-bottle-SLUG.webp) floating in front of the board,
     # so the page decides the arrangement and size (a row on laptops, Omeya Dew alone then pairs on phones).
     by = {s["slug"]: s for s in scent_list()}
-    li = "".join(f'<li><a class="tile" href="{p}scents/{k}/"><img class="t-bottle" src="{p}img/collection-bottle-{k}.webp?v={GV}" '
+    li = "".join(f'<li><a class="tile" href="{p}scents/{k}/"><span class="t-b"><img class="t-bottle" src="{p}img/collection-bottle-{k}.webp?v={GV}" '
                  f'alt="{esc(by[k]["name"])}" width="{BOTTLE_W}" height="{BOTTLE_H}" decoding="async">'
+                 f'<img class="t-cap" src="{p}img/collection-cap.webp?v={GV}" alt="" aria-hidden="true" width="320" height="414" decoding="async"></span>'
                  f'<span class="t-name">{esc(by[k]["name"])}</span></a></li>' for k in WALL_ORDER)
     return (f'<section class="grid-sec wall{" page" if page else ""}" id="collection" aria-labelledby="gridH">'
             f'<{tag} class="g-h" id="gridH">The Collection</{tag}><ul class="g-row">{li}</ul></section>')

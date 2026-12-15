@@ -48,9 +48,9 @@
   /* ---- numbers that belong to the pictures (change them only with the pictures) ---- */
   var ROOT=(window.ENZ&&ENZ.ROOT)||"", VQ=(document.currentScript&&document.currentScript.src.split("?")[1])||"";
   var SPR={n:22, cols:6, rows:4};      // cap lift sheet: frames, columns, rows
-  var NOZ={x:0.5, y:0.06};   // (14 Dec) the spray starts at the top of the bottle in the wall picture                   // the pump's spray hole as a share of the bottle picture (from the left, from the top)
+  var NOZ={x:0.497, y:0.085};   // (14 Dec) the spray starts at the top of the bottle in the wall picture                   // the pump's spray hole as a share of the bottle picture (from the left, from the top)
   var MC={cols:10, per:50, cw:427, ch:240, ax:213.5, ay:110, f0:24, f1:118};   // mist sheets: cell, where the nozzle sits in a cell, frames used
-  var T={lift:520, mist:300, total:1800};         // ms: cap lift length, mist starts, whole tap
+  var T={lift:620, mist:430, total:1900};         // ms: cap lift length, mist starts, whole tap
   var MK={cols:15, cw:214, ch:240, n:75};          // reveal mask sheet (sheet-k8-m.webp): columns, cell, frames
   /* The first-screen scene of each scent page. This mirrors BL in assets/scenes.js (layers, headW/head, zoom, zoomW, headGap, midX, keepR, fgd)
      and the name's width and height (WORDS), because the reveal frames the picture the same way the page does. Change them together.
@@ -110,7 +110,8 @@
   var busy=false, cur=null;
   function clean(){
     if(cur){ if(cur.raf) cancelAnimationFrame(cur.raf);
-      ["cv","sc","lift"].forEach(function(k){ if(cur[k]&&cur[k].parentNode) cur[k].parentNode.removeChild(cur[k]); });
+      ["cv","sc"].forEach(function(k){ if(cur[k]&&cur[k].parentNode) cur[k].parentNode.removeChild(cur[k]); });
+      if(cur.lift) cur.lift.style.transform="";
       }
     cur=null; busy=false;
   }
@@ -127,13 +128,9 @@
     var vw=innerWidth, vh=innerHeight;
     var br=bottle.getBoundingClientRect();
     var nx=br.left+NOZ.x*br.width, ny=br.top+NOZ.y*br.height;       // nozzle on screen (px)
-    // cap lift: a layer the same size and spot as the bottle but taller, so the cap can rise out of the tile
-    var lift=null, useLift=false;   // (14 Dec) the wall picture has no separate cap yet
-    if(useLift){
-      lift=document.createElement("span"); lift.className="t-lift"; lift.setAttribute("aria-hidden","true");
-      lift.style.transform=getComputedStyle(bottle).transform;     // same hover offset as the bottle
-      pic.appendChild(lift); setFrame(lift,0); bottle.style.visibility="hidden";
-    }
+    // (15 Dec, TJ) the cap is its own layer sitting on the bottle (span.t-cap, a 22 frame sheet rendered from the same camera):
+    // it lifts off before the spray, which then comes from the pump under it
+    var lift=a.querySelector(".t-cap"); if(lift) lift.style.transform="";
     // the scene canvas (the scent's picture, shown through the reveal) and the mist canvas (screen blended) on top of it
     var slug=slugOf(a), pre=scenePre(slug), d=pre?SC[slug]:null;
     var dp=Math.min(window.devicePixelRatio||1,1.5);
@@ -155,7 +152,7 @@
       if(cur!==st) return;
       var now=performance.now(); if(!st.t0) st.t0=now;
       var t=now-st.t0;
-      if(lift){ var u=rng(t,0,T.lift); u=u<0?0:u>1?1:u; setFrame(lift,Math.round(u*(SPR.n-1))); }
+      if(lift){ var u=rng(t,0,T.lift); u=u<0?0:u>1?1:u; lift.style.transform="translateY("+(-115*ease(u)).toFixed(2)+"%)"; }   // the real cap lifts straight up off the neck
       if(!plate && picReady()) plate=framePicture(d,pre,vw,vh,dp);
       var S=s0*Math.pow(s1/s0,(1-Math.pow(1-Math.min(1,rng(t,T.mist,1300)),2)));   // size of the clip frame, growing from the nozzle
       drawScene(t,S); drawMist(t,S);
