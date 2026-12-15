@@ -480,30 +480,17 @@ body:not([data-page=home]) #hero{display:none}
 /* (12 Dec 2026) Home: the big ENZIWA logo is right there, so the bar shows only the menu */
 body[data-page=home] #topbar .tb-logo{visibility:hidden}
 
-/* (13 Dec 2026) Scent pages: no wheel, no pop-up. The pop-up's glass, band, notes and bottle sit in a section below the scene (#notes). */
-html.flow,html.flow body{overflow-x:clip;overflow-y:auto;height:auto;overscroll-behavior:auto}
-body[data-page=scent] #pill,body[data-page=scent] #seal,body[data-page=scent] .tchev,body[data-page=scent] #popShade{display:none!important}
-#notes{position:relative;z-index:2;height:100vh;height:100dvh;overflow:hidden;background:transparent}   /* exactly one screen: the page ends with the panel at rest */
-#notes #veil .pin{overscroll-behavior:auto}
-/* (15 Dec, TJ) the scene stays pinned for the whole page; the glass panel rides up over it with the scroll, and the page ends there. Full height even when a phone hides its address bar */
-html.flow #stage{position:fixed;top:0;left:0;z-index:0;height:100vh;height:100lvh}
-html.flow #track{height:100vh;height:100lvh;scroll-snap-align:start}
-/* the scroll settles where the panel rests under the scent name, and back at the top */
-html.flow{scroll-snap-type:y proximity}
-html.flow #notes{scroll-snap-align:start}
-#notes #veil{position:absolute}
-#notes #bloom,#notes #btop{position:absolute;left:0;top:0;width:100%;height:100vh;height:100lvh}
-#notes #noteRow{position:absolute}
-#more{position:absolute;left:50%;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 100lvh - 100svh);transform:translateX(-50%);z-index:8;display:flex;flex-direction:column;align-items:center;gap:8px;
-  border:0;background:none;padding:10px 18px;cursor:pointer;color:var(--cream);font:400 10px var(--label);letter-spacing:.34em;text-indent:.34em;text-transform:uppercase;
-  text-shadow:0 1px 4px rgba(0,0,0,.5);transition:opacity .3s;-webkit-tap-highlight-color:transparent}
-#more svg{display:block;width:22px;height:9px;overflow:visible;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45));animation:moreB 2s ease-in-out infinite}
-html.lite #more{color:var(--alt);text-shadow:none} html.lite #more svg{filter:none}
-#more:hover,#more:focus-visible{color:var(--flame)}
-@keyframes moreB{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
-@media (prefers-reduced-motion:reduce){ #more svg{animation:none} }
-/* (13 Dec, TJ) below the scene the bar stays see-through: cream, with a soft shadow so it reads on any picture */
-html.nbar body #topbar{color:#F2EACF;transition:color .25s,opacity .25s}
-html.nbar body #topbar .tb-word{text-shadow:0 1px 3px rgba(0,0,0,.55)}
-html.nbar body #topbar .tb-logo i,html.nbar body #topbar .tb-burger i{filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
-
+/* (15 Dec 2026, TJ) Scent pages: no wheel and no scroll. The Explore button opens the pop-up; the call to action lies on top of everything
+   at all times, in the strip under the pop-up, and never moves. */
+body[data-page=scent] #pill,body[data-page=scent] #seal{display:none!important}
+#sbar{position:fixed;left:0;right:0;bottom:max(22px,env(safe-area-inset-bottom));z-index:38;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
+#explore,#scentCta{pointer-events:auto;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-width:232px;height:44px;padding:0 26px;cursor:pointer;
+  font:500 12px/1 var(--label);letter-spacing:.22em;text-indent:.22em;text-transform:uppercase;text-decoration:none;white-space:nowrap;border:1px solid var(--bloom,var(--cream));border-radius:0;
+  transition:background .2s,color .2s,border-color .2s,opacity .25s,visibility .25s;-webkit-tap-highlight-color:transparent}
+#explore{color:var(--pop,var(--blue));background:rgba(255,250,238,.74);-webkit-backdrop-filter:blur(12px) saturate(1.08);backdrop-filter:blur(12px) saturate(1.08)}
+#explore:hover{background:rgba(255,250,238,.94)}
+#scentCta{color:var(--cream);background:var(--pop,var(--blue))}
+#scentCta:hover{background:var(--hi,var(--flame));border-color:var(--hi,var(--flame))}
+#explore:focus-visible,#scentCta:focus-visible{outline:2px solid var(--cream);outline-offset:3px}
+html.popgoal #explore{opacity:0;visibility:hidden;pointer-events:none}
+@media (max-width:700px){ #explore,#scentCta{height:42px;font-size:11.5px} #sbar{gap:10px} }
