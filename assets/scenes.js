@@ -864,11 +864,14 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closePop()
 var INFLOW=PAGE==="scent", notesEl=null, nspace=null, FLOW_LINKS=[["omeya-dew","Omeya Dew"],["oud-panga","Oud Panga"],["sabo-silk","Sabo Silk"],["velvet-zawadi","Velvet Zawadi"],["tamu-orchard","Tamu Orchard"],["ruby-oba","Ruby Oba"],["timbila-truffle-royale","Timbila Truffle Royale"]];
 function flowRect(){
   var mob=mq.matches, m=mob?12:Math.max(16,W*0.02), n=Math.max(9,TILES.length), top=mob?60:128, h;
+  /* (15 Dec, TJ) the panel comes to rest where the pop-up always sat: its top just under the big scent name on the pinned scene,
+     the same gap the pop-up used. The notes section starts one screen down, so at that scroll the panel is exactly there. */
+  var ps=PS[START_J]; if(ps){ var wd=wordOf(START_J); top=nameY(sceneY0(ps),ps.h,ps)+nameW(ps)*(wd.l1||wd.h)/wd.w+(mob?10:16)+layerOff(ps,sceneU(START_J,cur),DEPTH.word)[1]; }
   if(mob){
     veil.style.width=(W-2*m)+"px";   // measured at its real width, even before the first frame sets it
     var pd=$("pDesc"), vb=veil.getBoundingClientRect(), db=pd.getBoundingClientRect();
     h=Math.max(58+n*100+24, db.height?(db.bottom-vb.top)+340:0);   // phones: each note gets a row of its own down the page, and the bottle stands under the words
-  } else h=Math.round(Math.min(Math.max(H*0.78,560),780));
+  } else h=Math.round(Math.max(420,Math.min(780,H-top-24)));   // the whole panel in view while it rests under the name
   return {x:m,y:top,w:W-2*m,h:h};
 }
 function layoutNotes(){

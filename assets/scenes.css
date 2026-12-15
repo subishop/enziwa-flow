@@ -486,7 +486,10 @@ body[data-page=scent] #pill,body[data-page=scent] #seal,body[data-page=scent] .t
 #notes{position:relative;z-index:2;display:flex;flex-direction:column;overflow:hidden;background:transparent}
 /* (15 Dec, TJ) the scene stays pinned for the whole page; the glass panel rides up over it with the scroll, then on up and out */
 html.flow #stage{position:fixed;top:0;left:0;z-index:0}
-html.flow #track{height:100vh;height:100svh}
+html.flow #track{height:100vh;height:100svh;scroll-snap-align:start}
+/* the scroll settles where the panel rests under the scent name, and back at the top */
+html.flow{scroll-snap-type:y proximity}
+html.flow #notes{scroll-snap-align:start}
 #notes .nspace{flex:none;height:900px}
 #notes #veil{position:absolute}
 #notes #bloom,#notes #btop{position:absolute;inset:0;width:100%;height:100%}
