@@ -483,30 +483,18 @@ body[data-page=home] #topbar .tb-logo{visibility:hidden}
 /* (13 Dec 2026) Scent pages: no wheel, no pop-up. The pop-up's glass, band, notes and bottle sit in a section below the scene (#notes). */
 html.flow,html.flow body{overflow-x:clip;overflow-y:auto;height:auto;overscroll-behavior:auto}
 body[data-page=scent] #pill,body[data-page=scent] #seal,body[data-page=scent] .tchev,body[data-page=scent] #popShade{display:none!important}
-#notes{position:relative;z-index:2;display:flex;flex-direction:column;overflow:hidden;background:transparent}
-/* (15 Dec, TJ) the scene stays pinned for the whole page; the glass panel rides up over it with the scroll, then on up and out */
-html.flow #stage{position:fixed;top:0;left:0;z-index:0}
-html.flow #track{height:100vh;height:100svh;scroll-snap-align:start}
+#notes{position:relative;z-index:2;height:100vh;height:100dvh;overflow:hidden;background:transparent}   /* exactly one screen: the page ends with the panel at rest */
+#notes #veil .pin{overscroll-behavior:auto}
+/* (15 Dec, TJ) the scene stays pinned for the whole page; the glass panel rides up over it with the scroll, and the page ends there. Full height even when a phone hides its address bar */
+html.flow #stage{position:fixed;top:0;left:0;z-index:0;height:100vh;height:100lvh}
+html.flow #track{height:100vh;height:100lvh;scroll-snap-align:start}
 /* the scroll settles where the panel rests under the scent name, and back at the top */
 html.flow{scroll-snap-type:y proximity}
 html.flow #notes{scroll-snap-align:start}
-#notes .nspace{flex:none;height:900px}
 #notes #veil{position:absolute}
-#notes #bloom,#notes #btop{position:absolute;inset:0;width:100%;height:100%}
+#notes #bloom,#notes #btop{position:absolute;left:0;top:0;width:100%;height:100vh;height:100lvh}
 #notes #noteRow{position:absolute}
-#notes .order{background:var(--pop,var(--blue));border-color:var(--pop,var(--blue))}
-#notes .order:hover{background:var(--hi,var(--flame));border-color:var(--hi,var(--flame))}
-.nfoot{position:relative;z-index:2;flex:none;display:flex;flex-direction:column;align-items:center;gap:22px;padding:30px 20px calc(48px + env(safe-area-inset-bottom));
-  background:var(--veil,rgba(255,248,232,.46));-webkit-backdrop-filter:blur(16px) saturate(1.08);backdrop-filter:blur(16px) saturate(1.08)}
-.nfoot .order{margin-top:0}
-.nlinks{display:flex;justify-content:space-between;gap:24px;width:min(760px,100%)}
-.nlinks a{display:flex;flex-direction:column;gap:5px;text-decoration:none;color:var(--pop,var(--blue));font-family:var(--label)}
-.nlinks .nnext{text-align:right;align-items:flex-end}
-.nlinks span{font:400 10px var(--label);letter-spacing:.28em;text-transform:uppercase;opacity:.8}
-.nlinks b{font:400 17px var(--label);letter-spacing:.04em}
-.nlinks a:hover b,.nlinks a:focus-visible b{color:var(--hi,var(--flame))}
-.nlinks a:focus-visible{outline:1px solid currentColor;outline-offset:5px}
-#more{position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;display:flex;flex-direction:column;align-items:center;gap:8px;
+#more{position:absolute;left:50%;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 100lvh - 100svh);transform:translateX(-50%);z-index:8;display:flex;flex-direction:column;align-items:center;gap:8px;
   border:0;background:none;padding:10px 18px;cursor:pointer;color:var(--cream);font:400 10px var(--label);letter-spacing:.34em;text-indent:.34em;text-transform:uppercase;
   text-shadow:0 1px 4px rgba(0,0,0,.5);transition:opacity .3s;-webkit-tap-highlight-color:transparent}
 #more svg{display:block;width:22px;height:9px;overflow:visible;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45));animation:moreB 2s ease-in-out infinite}
@@ -518,4 +506,4 @@ html.lite #more{color:var(--alt);text-shadow:none} html.lite #more svg{filter:no
 html.nbar body #topbar{color:#F2EACF;transition:color .25s,opacity .25s}
 html.nbar body #topbar .tb-word{text-shadow:0 1px 3px rgba(0,0,0,.55)}
 html.nbar body #topbar .tb-logo i,html.nbar body #topbar .tb-burger i{filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
-@media (max-width:700px){ .nfoot{padding-top:24px} .nlinks b{font-size:15px} #notes .nspace{height:1100px} }
+

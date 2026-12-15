@@ -298,7 +298,7 @@ function size(){
   L={s:s, x:W/2-SQ.cx*s, y:base-SQ.base*s, lift:0};
   fitBottle();
   BL.forEach(function(b,j){buildScene(j)});
-  key=""; placeTag(); if(INFLOW) layoutNotes();
+  key=""; placeTag();
 }
 
 // placeholder scenes: rich gradient, soft glow behind the bottle, the two grey silhouettes
@@ -553,7 +553,6 @@ function placeSeal(i,p,show){
   seal.style.opacity=a.toFixed(3); seal.style.pointerEvents=a>0.5?"auto":"none"; seal.classList.toggle("on",a>0.5);
 }
 function popRect(){   // nearly full width, from just under the big blend name down to above the strip kept for the menu
-  if(INFLOW) return flowRect();
   var mob=mq.matches, j=pop.i>=0?pop.i:shown, ps=PS[j], top=H*0.2;
   var dy=0;
   if(ps){ var wd=wordOf(j); top=nameY(sceneY0(ps),ps.h,ps)+nameW(ps)*(wd.l1||wd.h)/wd.w+(mob?10:16);   // a name on several lines: the pop-up starts under its first line
@@ -719,7 +718,7 @@ function ln(n,x1,y1,x2,y2,w){ var e=$("ln"+n); e.setAttribute("x1",x1.toFixed(2)
 function drawBloom(t){
   pop.drawn=t+"|"+W+"|"+H;
   var on=t>0.0005; bloom.style.display=on?"block":"none"; veil.style.display=(on||INFLOW)?"block":"none"; shade.style.display=(pop.goal&&!INFLOW)?"block":"none";
-  if(INFLOW&&on){ var Rq=popRect(); pop.s0={x:Rq.x+Rq.w/2,y:Rq.y+Rq.h*0.5,k:2.2}; layoutNotes(); }
+  if(INFLOW&&on){ var Rq=popRect(); pop.s0={x:Rq.x+Rq.w/2,y:Rq.y+Rq.h*0.5,k:2.2}; }
   if(!on||!pop.s0) return;
   var R=popRect(), s0=pop.s0, k1=Math.max(150,Math.min(260,R.w*0.3))/(2*BHALF), sw;
   var a=ease(rng(t,0,0.42)), b=ease(rng(t,0.32,0.75)), c=ease(rng(t,0.6,0.95)), v=ease(rng(t,0.86,1));   // glass last, after the notes have grown
@@ -861,56 +860,35 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closePop()
 /* (13 Dec 2026) Scent pages: the pop-up is no longer a pop-up. Its glass frame, patterned band, notes and bottle sit in a section
    below the scene (#notes) that you scroll down to. The same drawing code runs, with the section's own box standing in for the
    pop-up's rectangle, and it plays (plants grow, lines draw, glass fills in) each time the section scrolls into view. */
-var INFLOW=PAGE==="scent", notesEl=null, nspace=null, FLOW_LINKS=[["omeya-dew","Omeya Dew"],["oud-panga","Oud Panga"],["sabo-silk","Sabo Silk"],["velvet-zawadi","Velvet Zawadi"],["tamu-orchard","Tamu Orchard"],["ruby-oba","Ruby Oba"],["timbila-truffle-royale","Timbila Truffle Royale"]];
-function flowRect(){
-  var mob=mq.matches, m=mob?12:Math.max(16,W*0.02), n=Math.max(9,TILES.length), top=mob?60:128, h;
-  /* (15 Dec, TJ) the panel comes to rest where the pop-up always sat: its top just under the big scent name on the pinned scene,
-     the same gap the pop-up used. The notes section starts one screen down, so at that scroll the panel is exactly there. */
-  var ps=PS[START_J]; if(ps){ var wd=wordOf(START_J); top=nameY(sceneY0(ps),ps.h,ps)+nameW(ps)*(wd.l1||wd.h)/wd.w+(mob?10:16)+layerOff(ps,sceneU(START_J,cur),DEPTH.word)[1]; }
-  if(mob){
-    veil.style.width=(W-2*m)+"px";   // measured at its real width, even before the first frame sets it
-    var pd=$("pDesc"), vb=veil.getBoundingClientRect(), db=pd.getBoundingClientRect();
-    h=Math.max(58+n*100+24, db.height?(db.bottom-vb.top)+340:0);   // phones: each note gets a row of its own down the page, and the bottle stands under the words
-  } else h=Math.round(Math.max(420,Math.min(780,H-top-24)));   // the whole panel in view while it rests under the name
-  return {x:m,y:top,w:W-2*m,h:h};
-}
-function layoutNotes(){
-  if(!notesEl) return; var R=flowRect(), hh=Math.round(R.y+R.h+28);
-  if(nspace.style.height!==hh+"px") nspace.style.height=hh+"px";
-}
+var INFLOW=PAGE==="scent", notesEl=null;
 function drawBottleFlow(t){
-  var on=t>0.0005, SH=notesEl?notesEl.offsetHeight:H, k2=on?[t.toFixed(4),W,SH,preFor(START_J)].join("|"):"off";
+  var on=t>0.0005, SH=H, Rk=popRect(), k2=on?[t.toFixed(4),W,SH,Rk.y.toFixed(1),Rk.h.toFixed(1),$("pDesc").offsetHeight].join("|"):"off";   // follows the glass, which follows the name
   if(k2===bDrawn) return; bDrawn=k2;
   btop.style.display=on?"block":"none"; if(!on) return;
   if(btop.width!==Math.round(W*dpr)||btop.height!==Math.round(SH*dpr)){ btop.width=Math.round(W*dpr); btop.height=Math.round(SH*dpr); }
   bctx.setTransform(dpr,0,0,dpr,0,0); bctx.clearRect(0,0,W,SH);
   var m=ease(rng(t,0,0.55)), cap=ease(rng(t,0,0.42)), B=bottleTarget(), BS=bset(preFor(START_J)), D=SQ.down-1;
   bctx.imageSmoothingEnabled=true; bctx.imageSmoothingQuality="high"; bctx.globalAlpha=ease(rng(t,0,0.3));
+  if(B[2]<SQ.w*0.12){ bctx.globalAlpha=1; return; }   // a very small phone: the words leave no room for the bottle, so it is left out
   if(!drawRealBottle(bctx,B[0],B[1]+(1-m)*36,B[2],B[3],1-cap)){ var im=pick(BS.d,Math.round(D*cap)); if(im) drawF(bctx,im,B[0],B[1]+(1-m)*36,B[2],B[3]); }   // fades in and settles, the cap coming down onto it
   bctx.globalAlpha=1;
 }
 if(INFLOW){ (function(){
   var de=document.documentElement; de.classList.add("flow");
-  var me=START_J>=0?SLUGS[START_J]:"", mi=0; FLOW_LINKS.forEach(function(l,k){ if(l[0]===me) mi=k; });
-  var pv=FLOW_LINKS[(mi+FLOW_LINKS.length-1)%FLOW_LINKS.length], nx=FLOW_LINKS[(mi+1)%FLOW_LINKS.length], b0=BL[START_J];
+  var b0=BL[START_J];
   // the pop-up's own chevrons, close button and Order button are not wanted in the page flow
   ["popX","pPrev","pNext"].forEach(function(id){ var e=$(id); if(e&&e.parentNode) e.parentNode.removeChild(e); });
   var od=veil.querySelector(".order"); if(od&&od.parentNode) od.parentNode.removeChild(od);
   veil.setAttribute("role","group");
   notesEl=document.createElement("section"); notesEl.id="notes"; notesEl.setAttribute("aria-label","Scent notes");
-  nspace=document.createElement("div"); nspace.className="nspace"; notesEl.appendChild(nspace);
-  var lab=CTA.mode==="order"?"Order":CTA.label;
-  var ft=document.createElement("div"); ft.className="nfoot";
-  ft.innerHTML='<a class="order" data-cta href="'+CTA.url+'"'+(CTA.mode==="order"?' data-wa="'+b0.n+" "+b0.name+'"':"")+'>'+lab+'</a>'+
-    '<nav class="nlinks" aria-label="Other scents"><a class="nprev" href="../'+pv[0]+'/"><span>Previous scent</span><b>'+pv[1]+'</b></a><a class="nnext" href="../'+nx[0]+'/"><span>Next scent</span><b>'+nx[1]+'</b></a></nav>';
-  notesEl.appendChild(ft);
   track.insertAdjacentElement("afterend",notesEl);
   [bloom,veil,btop,noteRow].forEach(function(e){ notesEl.appendChild(e); });
   veil.style.pointerEvents="none";
   $("pNum").textContent="No. "+b0.n; $("pName").textContent=b0.name; $("pDesc").textContent=b0.desc;
   pop.i=START_J;
-  /* (15 Dec, TJ) no second picture: the scene stays pinned behind and the glass panel rides up over it with the scroll, then on up
-     and out. It arrives already built; nothing builds around it after it lands. */
+  /* (15 Dec, TJ) no second picture and nothing after the panel: the scene stays pinned, the glass panel rides up over it with the
+     scroll, already built, and the page ends with it at rest exactly where the pop-up sat (popRect): its top under the big scent
+     name, its patterned bottom edge clear of the foot of the screen. It can go no higher. */
   // a quiet cue on the first screen that there is more below
   var more=document.createElement("button"); more.type="button"; more.id="more"; more.setAttribute("aria-label","Scroll down to the notes");
   more.innerHTML='<span>Notes</span><svg viewBox="0 0 24 10" aria-hidden="true"><path d="M1 1 L12 9 L23 1" fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>';
@@ -920,12 +898,10 @@ if(INFLOW){ (function(){
   window.addEventListener("scroll",onS,{passive:true}); onS();
   // the notes are fetched a little before the section arrives, and it plays when it is in view
   var filled=false;
-  function ready(){ if(!filled){ filled=true; fillPop(START_J); layoutNotes(); pop.i=START_J; pop.goal=1; pop.t=1; } }
+  function ready(){ if(!filled){ filled=true; fillPop(START_J); pop.i=START_J; pop.goal=1; pop.t=1; } }
   if("IntersectionObserver" in window){
     new IntersectionObserver(function(es){ if(es[0].isIntersecting) ready(); },{rootMargin:"0px 0px 120% 0px"}).observe(notesEl);
   } else ready();
-  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(layoutNotes);
-  layoutNotes();
 })(); }
 
 // helpers
