@@ -48,7 +48,7 @@
   /* ---- numbers that belong to the pictures (change them only with the pictures) ---- */
   var ROOT=(window.ENZ&&ENZ.ROOT)||"", VQ=(document.currentScript&&document.currentScript.src.split("?")[1])||"";
   var SPR={n:22, cols:6, rows:4};      // cap lift sheet: frames, columns, rows
-  var NOZ={x:0.497, y:0.085};   // (14 Dec) the spray starts at the top of the bottle in the wall picture                   // the pump's spray hole as a share of the bottle picture (from the left, from the top)
+  var NOZ={x:0.497, y:0.12};   // (15 Dec) the spray hole, now facing the viewer, in the bottle picture   // (14 Dec) the spray starts at the top of the bottle in the wall picture                   // the pump's spray hole as a share of the bottle picture (from the left, from the top)
   var MC={cols:10, per:50, cw:427, ch:240, ax:213.5, ay:110, f0:24, f1:118};   // mist sheets: cell, where the nozzle sits in a cell, frames used
   var T={lift:620, mist:430, total:1900};         // ms: cap lift length, mist starts, whole tap
   var MK={cols:15, cw:214, ch:240, n:75};          // reveal mask sheet (sheet-k8-m.webp): columns, cell, frames
