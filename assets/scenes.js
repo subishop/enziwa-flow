@@ -572,7 +572,7 @@ function noteAsset(nm,wide){        // wide: the lying-down version made for the
   qload(n.img,"img/"+k+".webp?v=2",6); qload(n.dep,"img/"+k+"-depth.webp?v=2",6); return n;   // notes come last unless the pop-up is opened
 }
 function fillPop(j){
-  readMore(0); var b=BL[j]; $("pNum").textContent="No. "+b.n; $("pName").textContent=b.name; $("pDesc").textContent=b.desc; voSet(j);
+  readMore(0); var b=BL[j]; $("pNum").textContent="No. "+b.n; $("pName").textContent=b.name; $("pDesc").textContent=b.desc; pTx.textContent=(TEASE[slug(b.name)]||b.name)+"..."; voSet(j);
   noteRow.innerHTML=""; TILES=[];
   TIERS.forEach(function(t,ti){            // nine slots in order: top notes left, heart middle, base right
     ((b.row&&b.row[t])||b[t]).forEach(function(nm){
@@ -592,7 +592,12 @@ function fillPop(j){
 // bottom on the row's baseline, with its name under it, centred and free to wrap inside the cell. No leader lines. The rows share the
 // height between the text and the bottom border, so no name or picture can meet another.
 var pMore=document.createElement("button"); pMore.type="button"; pMore.id="pMore"; pMore.textContent="Read more";
-var pAct=document.createElement("div"); pAct.className="pact"; $("pDesc").parentNode.insertBefore(pAct,$("pDesc").nextSibling); pAct.appendChild(pMore);
+var pAct=document.createElement("div"); pAct.className="pact"; $("pDesc").parentNode.insertBefore(pAct,$("pDesc"));
+// (16 Dec 2026, TJ) the pop-up's words: under the name one line (Unisex, 50 ml, 100K Ush); beside it Listen, then the first line cut off just before
+// the name's meaning, with "Read more". Read more clears the notes away and the whole description takes their place, on phones and computers.
+var pMeta=document.createElement("p"); pMeta.className="pmeta"; pMeta.innerHTML="<span>Unisex</span><span>50 ml</span><span>100K Ush</span>"; $("pDesc").parentNode.insertBefore(pMeta,pAct);
+var TEASE={"tamu-orchard":"Tamu means","velvet-zawadi":"Zawadi is Swahili for","ruby-oba":"Oba means","oud-panga":"Panga is the word for","omeya-dew":"Omeya means","timbila-truffle-royale":"Timbila is","sabo-silk":"Sabo means"};
+var pTease=document.createElement("p"), pTx=document.createElement("span"); pTease.className="tease"; pTx.className="ttx"; pTease.appendChild(pTx); pTease.appendChild(pMore); pAct.appendChild(pTease);
 var readOpen=0;
 function readMore(on){ readOpen=on?1:0; veil.classList.toggle("rd",!!readOpen); pMore.textContent=readOpen?"Show notes":"Read more"; if(!readOpen) veil.querySelector(".pin").scrollTop=0; }
 pMore.onclick=function(e){ e.stopPropagation(); readMore(!readOpen); };
@@ -601,7 +606,7 @@ pMore.onclick=function(e){ e.stopPropagation(); readMore(!readOpen); };
 var VLEN={"tamu-orchard":31,"velvet-zawadi":29,"ruby-oba":29,"oud-panga":29,"omeya-dew":37,"timbila-truffle-royale":31,"sabo-silk":27};
 var lsn=document.createElement("button"), VO=null, voK=""; lsn.type="button"; lsn.className="lsn";
 lsn.innerHTML='<span class="l-fill" aria-hidden="true"></span><svg class="l-ic" viewBox="0 0 16 16" aria-hidden="true"><path class="l-play" d="M3 1.5 14 8 3 14.5Z"/><path class="l-pause" d="M3 2h3.6v12H3ZM9.4 2H13v12H9.4Z"/></svg><span class="l-tx"></span><span class="l-t"></span>';
-pAct.appendChild(lsn);
+pAct.insertBefore(lsn,pTease);
 function voSay(w){ lsn.querySelector(".l-tx").textContent=w; lsn.setAttribute("aria-label",w==="Listen"?"Listen to the description":w); }
 function voDraw(){ var d=VO&&isFinite(VO.duration)&&VO.duration?VO.duration:(VLEN[voK]||30), c=VO?VO.currentTime:0, s=Math.max(0,Math.round(d-c));
   lsn.querySelector(".l-t").textContent=Math.floor(s/60)+":"+("0"+s%60).slice(-2); lsn.querySelector(".l-fill").style.transform="scaleX("+(c/d).toFixed(4)+")"; if(VO&&!VO.paused) requestAnimationFrame(voDraw); }
@@ -714,6 +719,7 @@ function drawTiles(t,time){
   var d=Math.min(dpr,2);
   if(mob){ drawTilesPhone(t,time,R,line,d); return; }
   grpEls();
+  if(readOpen){ TILES.forEach(function(tl){ tl.el.style.display="none"; tl.tg.style.visibility="hidden"; }); GRPL.forEach(function(g){ g.style.opacity=0; }); return; }
   var shown=[], nh=0;
   TILES.forEach(function(tl){
     var has=tl.n.ok===3 && NG; tl.el.style.display=has?"block":"none"; tl.tg.style.visibility=has?"":"hidden";   // notes without a picture are left out
@@ -724,7 +730,7 @@ function drawTiles(t,time){
   shown.forEach(function(tl){ tl.tg.style.width=Math.floor(cw-10)+"px"; tl.tg.style.transform="none"; nh=Math.max(nh,tl.tg.offsetHeight||14); });
   var gTop=line-DESK_MOT-DESK_GL, base=gTop-DESK_GG-nh-DESK_GAP;       // the group lines share one level; the pictures' feet stand above the names
   var pl=document.querySelector("#veil .pleft"), tb=pl?pl.getBoundingClientRect().bottom:R.y+160;   // the plants never reach up into the text
-  var ph0=Math.max(90,Math.min(R.h*0.5,400,base-tb-10));
+  var ph0=Math.max(90,Math.min(R.h*0.5,400,R.w/M*1.68,base-tb-10));
   shown.forEach(function(tl,i){
     var k=tl.k, kind=NOTE_KIND[slug(tl.nm)]||{}, asp=tl.n.img.naturalWidth/tl.n.img.naturalHeight, h=Math.round(ph0*(kind.size||1)), w=Math.round(h*asp);
     var cx=R.x+cw*(i+0.5);

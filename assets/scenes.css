@@ -48,7 +48,7 @@ html,body{overflow:hidden;height:100%;overscroll-behavior:none}
 #hero .hmist{display:none}
 #hero .hcouple svg{display:block;width:100%;height:100%}
 #hero .hcouple video{display:block;height:100%;width:auto;margin:0 auto}
-#hero .hbottle{position:absolute;z-index:4;background:url(../img/hero-bottle.webp?v=26) no-repeat;background-size:813.3% auto;background-position:50% 82%}
+#hero .hbottle{position:absolute;z-index:4;background:url(../img/hero-bottle.webp?v=27) no-repeat;background-size:813.3% auto;background-position:50% 82%}
 #hero .hmist{position:absolute;inset:0;z-index:0;overflow:hidden}
 #hero .hmist i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(242,234,207,.24),rgba(242,234,207,0))}
 #hero .htext{position:absolute;z-index:4;color:var(--cream);pointer-events:auto}
@@ -295,7 +295,7 @@ html.cta-order .tnav.q,html.cta-order #shop .rel{display:none}
 .tnav:hover,.tnav.active{opacity:1}
 .tnav.active{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
 /* the flying price bottle: carries the hero bottle to the centre and back, so it turns into the blend bottle */
-#flyB{position:fixed;left:0;top:0;z-index:7;pointer-events:none;display:none;background:url(../img/hero-bottle.webp?v=26) no-repeat;background-size:100% 100%}
+#flyB{position:fixed;left:0;top:0;z-index:7;pointer-events:none;display:none;background:url(../img/hero-bottle.webp?v=27) no-repeat;background-size:100% 100%}
 
 /* mobile */
 @media (max-width:700px){
@@ -356,13 +356,19 @@ html.cta-order .tnav.q,html.cta-order #shop .rel{display:none}
 .tchev svg path{stroke-width:2px}
 .tchev:hover,.tchev:focus-visible{opacity:1;color:var(--hi,var(--flame))}
 html.lite .tchev{filter:none}
-#veil .desc{font-size:15px;max-width:44ch}
+#veil .desc{display:none}
+#veil.rd .desc{display:block;animation:descIn .45s ease both}
+@keyframes descIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#veil .pmeta{display:flex;align-items:center;margin:0;font:400 15px/1.2 var(--label);letter-spacing:.06em;color:var(--pop,var(--blue));white-space:nowrap}
+#veil .pmeta span+span{margin-left:.8em;padding-left:.8em;border-left:1px solid currentColor}
+#veil .tease{margin:0;color:var(--pop,var(--blue));font:300 clamp(21px,1.6vw,29px)/1.25 var(--label)}
+#veil.rd .ttx{display:none}
 /* (TJ, 7 Dec) computers: the wide middle of the pop-up was empty. Number, name and Order stay on the left; the description fills the
    space beside them, up to the bottle, in a larger size, so the words carry the page */
 @media (min-width:701px){
   #veil .pleft{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(36px,4.5vw,96px);align-items:start;max-width:calc(100% - clamp(220px,17vw,330px))}
   #veil .pleft .num{grid-column:1;grid-row:1} #veil .pleft .ptitle{grid-column:1;grid-row:2} #veil .pleft .order{grid-column:1;grid-row:3;justify-self:start}
-  #veil .pleft .desc{grid-column:2;grid-row:1 / span 3;max-width:68ch;margin:0;font-size:clamp(15px,1.1vw,19px);line-height:1.65} }
+  #veil .pleft .desc{grid-column:1 / -1;grid-row:4;max-width:78ch;margin:clamp(12px,3.6vh,44px) 0 0;font-size:clamp(15px,min(1.35vw,2.5vh),25px);line-height:1.6} }
 /* note pictures: they grow up from the bottom line before the glass appears. Top notes left, heart middle, base right */
 /* cut-out plants stand on the bottom line; the line is a hard edge (the row ends exactly there), petals may reach past the sides */
 #noteRow{position:fixed;left:0;top:0;width:100%;z-index:34;display:none;overflow:hidden;pointer-events:none}
@@ -381,8 +387,10 @@ html.lite .tchev{filter:none}
 #noteRow .grp s:first-child::before{left:0} #noteRow .grp s:last-child::before{right:0}
 #noteRow .grp b{flex:none;font:700 10.5px/12px var(--label);letter-spacing:.28em;text-indent:.28em;text-transform:uppercase;color:var(--pop,var(--blue))}
 @media (max-width:700px){ #noteRow .grp{display:none} }
-#pMore{display:none}
-/* (16 Dec 2026, TJ) Listen: under the name on computers, beside "Read more" on phones */
+#pMore{padding:8px 0;margin-left:14px;border:0;background:none;cursor:pointer;color:var(--pop,var(--blue));font:600 12px/1 var(--label);letter-spacing:.2em;text-transform:uppercase;white-space:nowrap;vertical-align:middle;-webkit-tap-highlight-color:transparent;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
+#pMore:focus-visible{outline:2px solid var(--pop,var(--blue));outline-offset:3px}
+#veil.rd #pMore{margin-left:0}
+/* (16 Dec 2026, TJ) Listen: on top, the cut-off first line and "Read more" under it */
 .lsn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:11px;height:44px;width:212px;padding:0 16px;box-sizing:border-box;border:1px solid var(--pop,var(--blue));background:none;cursor:pointer;
   color:var(--pop,var(--blue));font:500 11.5px/1 var(--label);letter-spacing:.2em;text-transform:uppercase;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .lsn:focus-visible{outline:2px solid var(--pop,var(--blue));outline-offset:3px}
@@ -391,7 +399,9 @@ html.lite .tchev{filter:none}
 .lsn .l-ic{flex:none;width:13px;height:13px;fill:currentColor} .lsn .l-pause{display:none}
 .lsn.on .l-play{display:none} .lsn.on .l-pause{display:block}
 .lsn .l-tx{flex:1;text-align:left} .lsn .l-t{letter-spacing:.06em;font-variant-numeric:tabular-nums}
-@media (min-width:701px){ #veil .pleft .pact{grid-column:1;grid-row:3;justify-self:start;margin-top:22px} #veil .pleft .desc{grid-row:1 / span 4} #veil .pleft .order{grid-row:4} }
+@media (min-width:701px){ #veil .pleft .pmeta{grid-column:1;grid-row:3;margin-top:18px} #veil .pleft .pact{grid-column:2;grid-row:1 / span 3} #veil .pleft .tease{margin-top:20px} #veil .pleft .order{grid-row:5} }
+/* upright tablets: the bottle stands too close for two columns, so Listen goes under the name */
+@media (min-width:701px) and (max-width:1100px){ #veil .pleft{grid-template-columns:minmax(0,1fr);max-width:calc(100% - 285px)} #veil .pleft .pact{grid-column:1;grid-row:4;margin-top:20px} #veil .pleft .tease{margin-top:12px} #veil .pleft .desc{grid-row:5} #veil .pleft .order{grid-row:6} }
 #noteRow .hl,#noteRow .hd{display:none}
 #card{z-index:45}
 /* the bottle, lifted out of the scene and set in the pop-up in front of the glass */
@@ -402,12 +412,11 @@ html.lite .tchev{filter:none}
   /* (16 Dec 2026, TJ) phones: text across the full width on top (description cut to three lines, "Read more" opens it in place of the notes),
      the notes in three full-width rows under it, names under the pictures with no box (drawTilesPhone in scenes.js) */
   #veil .pin{padding:30px 18px 20px}
-  #veil .name{font-size:30px} #veil .desc{font-size:13.5px;max-width:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;margin-top:6px}
-  #veil.rd .desc{display:block;overflow:visible}
+  #veil .name{font-size:30px} #veil .desc{font-size:clamp(13px,2.05svh,17px);line-height:1.55;max-width:none;margin:clamp(0px,1.2svh,10px) 0 0} #veil.rd .pin{padding-bottom:34px}
   #veil .pleft{max-width:none}
-  #veil .pact{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
-  .lsn{height:32px;width:172px;padding:0 11px;gap:8px;font-size:10px;letter-spacing:.14em} .lsn .l-ic{width:11px;height:11px}
-  #pMore{display:block;margin:0;padding:10px 0;border:0;background:none;cursor:pointer;color:var(--pop,var(--blue));font:500 10px/1 var(--label);letter-spacing:.2em;text-transform:uppercase;-webkit-tap-highlight-color:transparent}
+  #veil .pmeta{font-size:13px;margin-top:6px} #veil .pact{margin-top:10px}
+  .lsn{height:36px;width:100%;padding:0 13px;gap:9px;font-size:10.5px;letter-spacing:.16em} .lsn .l-ic{width:11px;height:11px}
+  #veil .tease{display:flex;align-items:center;justify-content:space-between;font-size:18px;margin-top:4px} #pMore{font-size:10.5px;letter-spacing:.16em;margin-left:10px;padding:10px 0}
   #noteRow .tag{background:none;border:0;box-shadow:none;padding:0;white-space:normal;text-align:center;box-sizing:border-box}
   #noteRow .tag b{font:500 9.3px/1.25 var(--label);letter-spacing:.1em;color:var(--pop,var(--blue))} #noteRow .tag i{display:none}
   #noteRow .tier{display:block;position:absolute;font:500 9px/10px var(--label);letter-spacing:.26em;text-transform:uppercase;color:var(--pop,#8a7a55);pointer-events:none;white-space:nowrap}
