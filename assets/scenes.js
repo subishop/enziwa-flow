@@ -837,7 +837,7 @@ function drawBottleTop(t){
   btop.style.display=on?"block":"none"; if(!on) return;
   if(btop.width!==Math.round(W*dpr)){ btop.width=Math.round(W*dpr); btop.height=Math.round(H*dpr); }
   bctx.setTransform(dpr,0,0,dpr,0,0); bctx.clearRect(0,0,W,H);
-  var m=ease(rng(t,0,0.55)), cap=ease(rng(t,0,0.42)), A=frameRect(1), B=bottleTarget();
+  var m=ease(rng(t,0,0.55)), cap=ease(rng(t,0,0.42)), A=phoneSpot(pop.i)||frameRect(1), B=bottleTarget();
   var r=A.map(function(v,n){return v+(B[n]-v)*m}), BS=bset(bNow.pre), D=SQ.down-1, d0;
   if(bNow.set==="l") d0=(1-bNow.j/(SQ.lift-1))*D; else if(bNow.set==="d") d0=bNow.j; else d0=D;   // cap position when it left the scene
   bctx.imageSmoothingEnabled=true; bctx.imageSmoothingQuality="high";
@@ -1356,6 +1356,7 @@ var LG=(function(){
      how soft that view is, how strongly the juice colours it, how deep the glow colour is, and
      (when the picture is very dark) how much of the glow is kept in front of the pop-up, which is far lighter;
      last, how soft the view through the clear glass is, for a dark shape close by that would bend into a hard block */
+  var PGLOW={"ruby-oba":2.3,"oud-panga":1.9,"tamu-orchard":1.25};   // phones: a darker part of the picture stands behind these, so the juice glows more
   var TUNE={"ruby-oba":[.56,1,.9,9,1,2.2],"sabo-silk":[.10,0,.35,20,1,2.2],"oud-panga":[.5,0,.8,12,.62,1.15],"timbila-truffle-royale":[1.5,.45,1.6,12,.62,1.2,.42],"omeya-dew":[.42,.55,.5,14,.72,1.35],"velvet-zawadi":[.58,.7,.5,34,1,1.4,.75,16],"tamu-orchard":[.95,1.15,.55,18,.8,1.3,.6]}, TUNE0=[.5,1,.6,12,1,2.2];
   var VS="#version 300 es\nin vec2 p;out vec2 q;void main(){q=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
   var FS=["#version 300 es","precision highp float;in vec2 q;out vec4 o;",
@@ -1426,7 +1427,7 @@ var LG=(function(){
       ["bend","lay"].forEach(function(n,q){ gl.activeTexture(gl.TEXTURE0+q); gl.bindTexture(gl.TEXTURE_2D,tex[n]); });
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,lb); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D,tex.scn); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D,tex.blr); gl.activeTexture(gl.TEXTURE5);
       gl.uniform4f(U.pic,px,py,pw,ph); gl.uniform2f(U.scr,W,H); gl.uniform3fv(U.juice,JUICE[i].map(function(c){return Math.max(.0008,c)})); gl.uniform3fv(U.amL,wL); gl.uniform3fv(U.amR,wR);
-      gl.uniform3fv(U.body,rgbOf(BODY[i]).map(function(c){return c/255})); gl.uniform1f(U.v,v); gl.uniform1f(U.shine,TN.shine||1); var tu=TUNE[SLUGS[i]]||TUNE0; gl.uniform1f(U.glow,tu[0]*(1-v+v*(tu[6]||1))); gl.uniform1f(U.warm,tu[1]); gl.uniform1f(U.lift,tu[2]); gl.uniform1f(U.soft,tu[3]); gl.uniform1f(U.deep,tu[5]); gl.uniform1f(U.clr,tu[7]||.6); gl.uniform3fv(U.juice,JUICE[i].map(function(c){return Math.pow(Math.max(.0008,c),tu[4])}));
+      gl.uniform3fv(U.body,rgbOf(BODY[i]).map(function(c){return c/255})); gl.uniform1f(U.v,v); gl.uniform1f(U.shine,TN.shine||1); var tu=TUNE[SLUGS[i]]||TUNE0; gl.uniform1f(U.glow,tu[0]*((1-v)*(W/H<0.9&&PGLOW[SLUGS[i]]||1)+v*(tu[6]||1))); gl.uniform1f(U.warm,tu[1]); gl.uniform1f(U.lift,tu[2]); gl.uniform1f(U.soft,tu[3]); gl.uniform1f(U.deep,tu[5]); gl.uniform1f(U.clr,tu[7]||.6); gl.uniform3fv(U.juice,JUICE[i].map(function(c){return Math.pow(Math.max(.0008,c),tu[4])}));
       gl.drawArrays(gl.TRIANGLES,0,3);
       // the cap takes on the scene's light: a little of its colour overall, and each side from what stands beside it
       var kk=[wL,wR].map(function(c){return c.map(function(q){return Math.round(q*40)}).join()}).join("|");
@@ -1448,11 +1449,22 @@ function drawRealBottle(ctx,x,y,w,h,lift,i){   // lift: 0 the cap sits on the bo
   ctx.drawImage(live?LG.cap:SCAP,bx+377*k*0.344,by+633*k*0.035-(lift||0)*ch*1.15,cw,ch);
   return true;
 }
+/* (16 Dec 2026, TJ) Phones: the bottle is the product, so it stands in the middle under the scent's name and fills the space down to
+   the people's heads, as large as that space allows. Sabo Silk's silk and raised arm fill the middle, so there it stays on the right.
+   drop: how much lower it can stand where the heads sit lower, a share of the screen height. */
+var PSPOT={"sabo-silk":{right:14}, "omeya-dew":{drop:.028}, "timbila-truffle-royale":{drop:.065}};
+function phoneSpot(i){
+  if(!SCENT || W/H>=0.9 || i<0) return null;
+  var ps=PS[i], o=PSPOT[SLUGS[i]]||{}, wd=wordOf(i), nb=ps?nameY(sceneY0(ps),ps.h,ps)+nameW(ps)*wd.h/wd.w:H*0.13;
+  var foot=L.y+SQ.base*L.s+2+(o.drop||0)*H, h=Math.max(120,Math.min(foot-nb-13,W*0.9)), s=h/239, x=o.right?W-o.right-h*0.2:W/2;
+  return [x-427*s, foot-SQ.base*s, SQ.w*s, SQ.h*s];
+}
 function drawBottle(kind,j,alpha,under,mixTo,mix){ // soft contact shadow, then the see-through bottle frame drawn normally
   // under: the blend whose scene is behind the bottle (-1 is cream); mixTo/mix crossfade to another blend's lit frames during a reveal
-  var b=pick(bset(preFor(under))[kind],j), r=frameRect(1);
+  var b=pick(bset(preFor(under))[kind],j), sp2=phoneSpot(under), r=sp2||frameRect(1);
   if((!b&&!SCENT)||alpha<=0.001) return;
   fc.globalAlpha=alpha;
+  if(sp2){ fc.imageSmoothingEnabled=true; fc.imageSmoothingQuality="high"; drawRealBottle(fc,r[0],r[1],r[2],r[3],0,under); fc.globalAlpha=1; return; }
   var hv=BL[shown]&&BL[shown].hover, cx=L.x+SQ.cx*L.s, cy=L.y+L.lift+(SQ.base-2)*L.s+(hv?H*0.12:0), rw=(hv?150:110)*L.s;
   fc.save(); fc.translate(cx,cy); fc.scale(1,0.16);
   var g=fc.createRadialGradient(0,0,0,0,0,rw); g.addColorStop(0,hv?"rgba(40,30,10,.22)":"rgba(0,0,0,.30)"); g.addColorStop(1,"rgba(0,0,0,0)");
