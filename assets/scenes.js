@@ -569,7 +569,7 @@ function noteAsset(nm,wide){        // wide: the lying-down version made for the
   var k=slug(nm)+(wide?"-wide":""); if(NOTES[k]) return NOTES[k];
   var n=NOTES[k]={img:new Image(), dep:new Image(), ok:0, tex:null};
   n.img.onload=function(){n.ok|=1}; n.dep.onload=function(){n.ok|=2}; n.img.onerror=n.dep.onerror=function(){n.ok=-1};
-  qload(n.img,"img/"+k+".webp",6); qload(n.dep,"img/"+k+"-depth.webp",6); return n;   // notes come last unless the pop-up is opened
+  qload(n.img,"img/"+k+".webp?v=2",6); qload(n.dep,"img/"+k+"-depth.webp?v=2",6); return n;   // notes come last unless the pop-up is opened
 }
 function fillPop(j){
   readMore(0); var b=BL[j]; $("pNum").textContent="No. "+b.n; $("pName").textContent=b.name; $("pDesc").textContent=b.desc;
