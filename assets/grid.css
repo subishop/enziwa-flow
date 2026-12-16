@@ -56,7 +56,15 @@ body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
 
 /* (13 Dec, TJ) the frame dive on Home, see grid.js frame(): the hero stays pinned for the dive length, while the panel rises in from the
    bottom edge and grows to full width. Rounded top corners while it is a frame, easing to square as it fills the screen. */
-html.frame-on{--hpeek:0px}
+html.frame-on{--hpeek:clamp(44px,6.6svh,66px)}   /* (16 Dec, TJ) how much of the panel shows at the foot of the first screen */
+@media (max-aspect-ratio:1/1){ html.frame-on{--hpeek:28px} }   /* phones: it stops just under the price bottle and the button */
+/* the small arrow on the peeking edge, at the right: it fades as the panel rises (grid.js) */
+.peek-v{position:absolute;right:5.5%;top:0;z-index:2;width:56px;height:var(--hpeek);padding:0;border:0;background:none;color:var(--engrave);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+.peek-v svg{display:block;width:26px;height:12px;overflow:visible;animation:peekV 2s ease-in-out infinite}
+.peek-v:focus-visible{outline:2px solid var(--engrave);outline-offset:-4px}
+@keyframes peekV{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}
+html.peeking .grid-sec{cursor:pointer;box-shadow:0 -10px 34px rgba(4,20,32,.28)}
 html.frame-on #track{height:calc(200svh - var(--hpeek))!important}   /* !important: scenes.js sets the track's height inline */
 html.frame-on,html.frame-on body{background:var(--blue)}
 html.frame-on .grid-sec{margin-top:-100vh;margin-top:-100svh;z-index:3;transform-origin:50% 0}

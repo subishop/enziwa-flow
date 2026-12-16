@@ -26,6 +26,11 @@
     de.classList.add("frame-on");
     var dim=document.createElement("div"); dim.id="frameDim"; dim.setAttribute("aria-hidden","true"); document.body.appendChild(dim);
     var D=1, last=-1, queued=false, S0=0.86;
+    /* (16 Dec, TJ) the arrow on the peeking edge; a tap on it, or anywhere on the edge, brings the panel up */
+    var pv=document.createElement("button"); pv.type="button"; pv.className="peek-v"; pv.setAttribute("aria-label","See the collection");
+    pv.innerHTML='<svg viewBox="0 0 26 12" aria-hidden="true"><path d="M1 1 L13 11 L25 1" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+    gs.appendChild(pv);
+    gs.addEventListener("click",function(e){ if((window.scrollY||0)<D*0.25){ e.preventDefault(); e.stopPropagation(); window.scrollTo({top:D,behavior:"smooth"}); } },true);
     function measure(){ D=Math.max(1,track.offsetHeight-stage.offsetHeight); if(window.ENZ) ENZ.frameD=D; }
     function upd(){ queued=false;
       var p=Math.min(1,Math.max(0,(window.scrollY||0)/D)); if(p===last) return; last=p;
@@ -35,6 +40,7 @@
       gs.style.borderRadius=live?(28*(1-p)).toFixed(1)+"px "+(28*(1-p)).toFixed(1)+"px 0 0":"";   /* rounded top corners while it is a frame (TJ) */
       dim.style.opacity=(0.55*p).toFixed(3);
       stage.style.scale=""; if(window.ENZ) ENZ.frameScale=1;   /* (13 Dec, TJ) the hero no longer shrinks: that showed a border round it; it only darkens */   /* the stage (not the hero) shrinks, so the blue page behind shows at its edges, not the scene canvas' cream */
+      pv.style.opacity=Math.max(0,1-p*6).toFixed(2); pv.style.visibility=p>0.17?"hidden":""; de.classList.toggle("peeking",p<0.25);
       de.classList.toggle("frame-done",!live); }
     function q(){ if(!queued){ queued=true; requestAnimationFrame(upd); } }
     function re(){ measure(); last=-1; q(); }
