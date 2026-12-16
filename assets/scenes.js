@@ -712,6 +712,17 @@ var NOTE_KIND={"blackcurrant":{rest:1, size:0.42}, "musk":{rest:1, size:0.42}, "
 // Only the notes that are shown share the width, evenly, so a note without a picture leaves no hole.
 var DESK_MOT=39, DESK_GAP=8, DESK_GL=12, DESK_GG=8, GRPL=[];   // px: motif clearance, foot to name, group line height, name block to group line
 function grpEls(){ if(!GRPL.length||GRPL[0].parentNode!==noteRow){ GRPL=TIERS.map(function(tr){ var g=document.createElement("div"); g.className="grp"; g.innerHTML="<s></s><b></b><s></s>"; g.children[1].textContent=TL[tr]; noteRow.appendChild(g); return g; }); } }
+// Hand-placed groups (desktop). Only a group of three low "rest" notes is listed; a group with a plant, or any tier not listed, stands in the flat row.
+// Per note, in row order: x = centre offset from the group's centre as a share of the group width, y = foot raised above the baseline as a share of the
+// flat picture height (ph0), s = size multiplier on the flat size, z = stacking order (higher is in front).
+var NOTE_PLACE={
+  "timbila-truffle-royale":{top:[{x:-0.28,y:0,s:1.2,z:2}, {x:0,y:0.5,s:1.35,z:1}, {x:0.25,y:0,s:1.5,z:2}], heart:[{x:-0.25,y:0,s:1.3,z:2}, {x:0,y:0.42,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.33,y:0,s:1.05,z:2}, {x:-0.07,y:0.05,s:1.1,z:1}, {x:0.22,y:0,s:1.05,z:2}]},
+  "velvet-zawadi":{top:[{x:-0.25,y:0,s:1.35,z:2}, {x:0,y:0.38,s:1.2,z:1}, {x:0.25,y:0,s:1.35,z:2}], heart:[{x:-0.25,y:0,s:1.35,z:2}, {x:0,y:0.42,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.3,y:0,s:1.2,z:2}, {x:-0.05,y:0.2,s:1,z:1}, {x:0.26,y:0,s:1.1,z:2}]},
+  "ruby-oba":{top:[{x:-0.25,y:0,s:1.3,z:2}, {x:0,y:0.4,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.3,y:0,s:1.2,z:2}, {x:-0.05,y:0.15,s:1,z:1}, {x:0.28,y:0,s:1.1,z:2}]},
+  "oud-panga":{top:[{x:-0.25,y:0,s:1.3,z:2}, {x:-0.02,y:0.4,s:1.35,z:1}, {x:0.25,y:0,s:1.3,z:2}], base:[{x:-0.3,y:0,s:1.3,z:2}, {x:-0.1,y:0.1,s:1.1,z:1}, {x:0.28,y:0,s:1.25,z:2}]},
+  "tamu-orchard":{heart:[{x:-0.25,y:0,s:1.4,z:2}, {x:0,y:0.45,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.3,y:0,s:1.3,z:2}, {x:-0.03,y:0.15,s:1,z:1}, {x:0.28,y:0,s:0.95,z:2}]},
+  "sabo-silk":{top:[{x:-0.2,y:0,s:1.15,z:2}, {x:0,y:0.42,s:1.3,z:1}, {x:0.25,y:0,s:1.25,z:2}], base:[{x:-0.34,y:0,s:1.15,z:2}, {x:-0.02,y:0.06,s:1,z:1}, {x:0.3,y:0,s:0.9,z:2}]}
+};
 function drawTiles(t,time){
   var R=popRect(), mob=mq.matches, line=R.y+R.h;
   noteRow.style.display=t>0.0005?"block":"none"; if(t<=0.0005) return;
@@ -731,14 +742,19 @@ function drawTiles(t,time){
   var gTop=line-DESK_MOT-DESK_GL, base=gTop-DESK_GG-nh-DESK_GAP;       // the group lines share one level; the pictures' feet stand above the names
   var pl=document.querySelector("#veil .pleft"), tb=pl?pl.getBoundingClientRect().bottom:R.y+160;   // the plants never reach up into the text
   var ph0=Math.max(90,Math.min(R.h*0.5,400,R.w/M*1.68,base-tb-10));
+  var SC=pop.i>=0&&BL[pop.i]?slug(BL[pop.i].name):"", tcount={}, tseen={};
+  shown.forEach(function(tl){ tcount[tl.tier]=(tcount[tl.tier]||0)+1; });
   shown.forEach(function(tl,i){
     var k=tl.k, kind=NOTE_KIND[slug(tl.nm)]||{}, asp=tl.n.img.naturalWidth/tl.n.img.naturalHeight, h=Math.round(ph0*(kind.size||1)), w=Math.round(h*asp);
-    var cx=R.x+cw*(i+0.5);
+    var cx=R.x+cw*(i+0.5), cxName=cx, zi=10-Math.abs(i-4), raise=0;
+    var ti=tseen[tl.tier]=(tseen[tl.tier]||0)+1, pl3=NOTE_PLACE[SC]&&NOTE_PLACE[SC][tl.tier], pp=pl3&&tcount[tl.tier]===3&&pl3[ti-1];
+    if(pp){   // a hand-placed group of three low notes (NOTE_PLACE): x from the group's centre, y raised off the baseline, s size, z stacking
+      h=Math.round(ph0*(kind.size||1)*pp.s); w=Math.round(h*asp); cx=R.x+cw*(i-ti+1+1.5)+pp.x*3*cw; raise=pp.y*ph0; zi=pp.z; }
     if(tl.w!==w+"x"+h){ tl.w=w+"x"+h; tl.cv.style.width=w+"px"; tl.cv.style.height=h+"px"; tl.cv.width=Math.round(w*d); tl.cv.height=Math.round(h*d); }
-    tl.el.style.left=(cx-w/2)+"px"; tl.el.style.bottom=(line-base)+"px"; tl.el.style.zIndex=10-Math.abs(i-4);
+    tl.el.style.left=(cx-w/2)+"px"; tl.el.style.bottom=(line-base+Math.round(raise))+"px"; tl.el.style.zIndex=zi;
     var r=ease(rng(t,0.50+k*0.025,0.74+k*0.025));   // each plant grows up out of its baseline in turn
     tl.el.style.clipPath="inset("+((1-r)*160-60).toFixed(1)+"% -80% 0 -80%)"; tl.el.style.transform="translateY("+((1-r)*24).toFixed(1)+"px)";
-    tl.tg.style.left=(cx-cw/2+5)+"px"; tl.tg.style.top=(base+DESK_GAP)+"px"; tl.tg.style.zIndex=100;
+    tl.tg.style.left=(cxName-cw/2+5)+"px"; tl.tg.style.top=(base+DESK_GAP)+"px"; tl.tg.style.zIndex=100;
     tl.tg.style.opacity=ease(rng(t,0.80+k*0.01,0.95+k*0.01)).toFixed(3);   // names arrive once the plants have grown
     tl.hl.style.opacity=0; tl.hd.style.opacity=0;
     tl.el.style.pointerEvents=t>0.9?"auto":"none";

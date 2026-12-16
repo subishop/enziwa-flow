@@ -518,3 +518,4 @@ body[data-page=scent] #pill,body[data-page=scent] #seal{display:none!important}
 #explore:focus-visible,#scentCta:focus-visible{outline:2px solid var(--cream);outline-offset:3px}
 html.popgoal #explore{opacity:0;visibility:hidden;pointer-events:none}
 @media (max-width:700px){ #explore,#scentCta{height:42px;font-size:11.5px;padding:0 10px;min-width:min(212px,calc(100vw - 144px))} #sbar{gap:10px} }
+@media (min-width:701px){ #veil .tease{font-size:clamp(30px,2.6vw,46px)} }
