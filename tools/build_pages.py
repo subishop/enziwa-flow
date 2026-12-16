@@ -16,8 +16,8 @@ import re
 import html
 import json
 
-GV = "41"   # cache tag for the grid files (assets/grid.js and grid.css) only
-V = "38"   # cache tag for every file in assets/; bump it whenever one of them changes
+GV = "42"   # cache tag for the grid files (assets/grid.js and grid.css) only
+V = "39"   # cache tag for every file in assets/; bump it whenever one of them changes
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
 

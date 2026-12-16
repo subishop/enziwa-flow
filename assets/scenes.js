@@ -932,7 +932,7 @@ function layoutHero(top,lh,lx,lw){
   } else {                                       // phone: stacked
     var zone=Math.max(200,H*0.3); ch=Math.max(160,H-zone-70-cTop+H*0.06); cw=Math.min(W-24,ch*0.8); ch=cw*1.25;
     put(cp,W/2-cw/2,cTop,cw,ch);
-    bh=Math.min(H*0.3,zone+20); bw=bh/BA; var bl=W*0.065, bTop=H-30-bh; put(bt,bl,bTop,bw,bh);
+    bh=Math.min(H*0.3,zone+20); bw=bh/BA; var bl=W*0.065, UP=22, bTop=H-30-UP-bh; put(bt,bl,bTop,bw,bh);   // UP (16 Dec, TJ): air between the bottle, the words and the collection panel peeking below them
     /* phone: the price bottle grows from its base until the top of the cap reaches the man's wrist, 54 percent down the
        couple video (the couple box is scaled 1.53 from its foot and dropped 29.5 percent of the screen) (TJ, 18 Nov) */
     var pspan=function(h){ var s=8.133*(h/BA)/1708, off=(h-960*s)*0.82; return [off+358*s, off+873*s]; };
@@ -945,7 +945,7 @@ function layoutHero(top,lh,lx,lw){
        (the bottle's picture is 0.89 of its box wide, centred) and 16px from the right edge; if it will not fit, the type gets a little smaller */
     var bR=bl+bw*0.945, room=W-16-(bR+14); tx.style.width="auto"; tx.style.maxWidth=room+"px"; tx.style.left="0px"; var tw=tx.offsetWidth;
     for(var fq=0;fq<12&&tw>room&&parseFloat(tx.style.fontSize)>16;fq++){ tx.style.fontSize=(parseFloat(tx.style.fontSize)-1)+"px"; tw=tx.offsetWidth; }
-    tx.style.left=(bR+14+Math.max(0,(room-tw)/2)).toFixed(1)+"px"; tx.style.top=(H-40-tx.offsetHeight).toFixed(1)+"px";
+    tx.style.left=(bR+14+Math.max(0,(room-tw)/2)).toFixed(1)+"px"; tx.style.top=(H-40-UP-tx.offsetHeight).toFixed(1)+"px";
     var fy=cTop+ch*0.36, ttop=parseFloat(tx.style.top), sh=Math.max(120,(ttop-14-fy)/(1-HS.HY)); sh=Math.min(sh*1.25,H*0.6); HFY=fy;
     sh*=0.72; HS.set(W-0.5*sh*HS.AR, fy, sh, W*0.42, fy+ch*0.02);   // (TJ, 29 Nov) phone: a smaller sprayer, nozzle at the same height, half of it off the right edge
     put(mi[0],-W*0.15,cTop,W*1.3,ch*1.1); put(mi[1],-W*0.2,H*0.6,W*0.8,H*0.35); put(mi[2],W*0.5,H*0.08,W*0.6,H*0.3);
