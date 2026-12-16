@@ -382,6 +382,16 @@ html.lite .tchev{filter:none}
 #noteRow .grp b{flex:none;font:700 10.5px/12px var(--label);letter-spacing:.28em;text-indent:.28em;text-transform:uppercase;color:var(--pop,var(--blue))}
 @media (max-width:700px){ #noteRow .grp{display:none} }
 #pMore{display:none}
+/* (16 Dec 2026, TJ) Listen: under the name on computers, beside "Read more" on phones */
+.lsn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:11px;height:44px;width:212px;padding:0 16px;box-sizing:border-box;border:1px solid var(--pop,var(--blue));background:none;cursor:pointer;
+  color:var(--pop,var(--blue));font:500 11.5px/1 var(--label);letter-spacing:.2em;text-transform:uppercase;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.lsn:focus-visible{outline:2px solid var(--pop,var(--blue));outline-offset:3px}
+.lsn>*{position:relative}
+.lsn .l-fill{position:absolute;inset:0;background:currentColor;opacity:.16;transform:scaleX(0);transform-origin:0 50%}
+.lsn .l-ic{flex:none;width:13px;height:13px;fill:currentColor} .lsn .l-pause{display:none}
+.lsn.on .l-play{display:none} .lsn.on .l-pause{display:block}
+.lsn .l-tx{flex:1;text-align:left} .lsn .l-t{letter-spacing:.06em;font-variant-numeric:tabular-nums}
+@media (min-width:701px){ #veil .pleft .pact{grid-column:1;grid-row:3;justify-self:start;margin-top:22px} #veil .pleft .desc{grid-row:1 / span 4} #veil .pleft .order{grid-row:4} }
 #noteRow .hl,#noteRow .hd{display:none}
 #card{z-index:45}
 /* the bottle, lifted out of the scene and set in the pop-up in front of the glass */
@@ -395,7 +405,9 @@ html.lite .tchev{filter:none}
   #veil .name{font-size:30px} #veil .desc{font-size:13.5px;max-width:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;margin-top:6px}
   #veil.rd .desc{display:block;overflow:visible}
   #veil .pleft{max-width:none}
-  #pMore{display:block;margin:5px 0 0;padding:3px 0;border:0;background:none;cursor:pointer;color:var(--pop,var(--blue));font:500 10px/1 var(--label);letter-spacing:.2em;text-transform:uppercase;-webkit-tap-highlight-color:transparent}
+  #veil .pact{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+  .lsn{height:32px;width:172px;padding:0 11px;gap:8px;font-size:10px;letter-spacing:.14em} .lsn .l-ic{width:11px;height:11px}
+  #pMore{display:block;margin:0;padding:10px 0;border:0;background:none;cursor:pointer;color:var(--pop,var(--blue));font:500 10px/1 var(--label);letter-spacing:.2em;text-transform:uppercase;-webkit-tap-highlight-color:transparent}
   #noteRow .tag{background:none;border:0;box-shadow:none;padding:0;white-space:normal;text-align:center;box-sizing:border-box}
   #noteRow .tag b{font:500 9.3px/1.25 var(--label);letter-spacing:.1em;color:var(--pop,var(--blue))} #noteRow .tag i{display:none}
   #noteRow .tier{display:block;position:absolute;font:500 9px/10px var(--label);letter-spacing:.26em;text-transform:uppercase;color:var(--pop,#8a7a55);pointer-events:none;white-space:nowrap}

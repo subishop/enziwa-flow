@@ -35,7 +35,7 @@ var CTA=ENZ.CTA;   /* (12 Dec) the one CTA setting now lives in assets/site.js *
 // sc: placeholder scene colours (top, bottom), picked from different parts of the colour wheel
 var BL = [
   {n:2,name:"Tamu Orchard",top:["Crisp apple","Coconut","Heliotrope"],heart:["Madagascar vanilla","Palo santo","Powdered vanilla"],base:["White musk","Tonka","Sandalwood"],
-   desc:"Every day is a sweet day, and you are the sweetest part of it. First, the bite of a crisp, juicy apple, fresh from a sunlit branch. A splash of creamy coconut. Vanilla melts over your skin, soft and powdery, like warm linen against your cheek. Smooth sandalwood and clean, gentle musk hold it close, a secret for whoever comes near. Someone takes your hand, leans in and breathes you in slowly. They smile. They will think of you all day.",
+   desc:"Tamu means sweet in Swahili. Wear it, and every room you walk into gets a little sweeter because of your presence. You are the one people are glad to see. The warm hello, the easy laugh, the hand they want to hold. Vanilla with a splash of creamy coconut melts over your skin, with a hint of crisp apple, fresh from a sunlit branch. It is why everyone you meet today takes a little of it with them, and remembers how sweet you were all day.",
    col:["#b9cf6a","#e8d7a8","#d9c7a0"], sc:["#ece4b4","#a9b86a","#4f6a32"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette (TJ, 3 Dec): cream words for Home, About and the chosen tag, apple red for the lit number, deep orchard green glass
    nav:{alt:"#F4E9C8", hi:"#D2423C", tag:"rgba(16,52,30,.92)", edge:"rgba(244,233,200,.85)", glass:"rgba(12,42,24,.42)",
@@ -52,7 +52,7 @@ var BL = [
    layers:{wide:{w:3840,h:2143,headW:0.329,keepR:0.875,sky:"img/tamu-orchard-sky.webp?v=orchard1",fg:"img/tamu-orchard-fg.webp?v=orchard1",fgd:0.15},
            tall:{w:1440,h:2560,head:0.400,sky:"img/tamu-orchard-sky-tall.webp?v=orchard1",fg:"img/empty-fg.webp"}}},
   {n:3,name:"Velvet Zawadi",top:["Strawberry","Whiskey","Cocoa"],heart:["Milk chocolate","Fresh cream","Caramel"],base:["Vanilla","Tonka","Musk"],
-   desc:"You deserve to be spoiled, today and every day. So here is your gift. A ripe, juicy strawberry, dipped in warm melted chocolate, sweet on your lips. A golden sip of whiskey glows through you, smooth and slow. Fresh cream pours over silky milk chocolate, and caramel runs like honey. Vanilla and soft musk wrap your skin like velvet, warm and close. You are the treat. Someone leans in, breathes you in, and asks for a little more.",
+   desc:"Zawadi is Swahili for gift, and this one is for you. You are the one who gets spoiled, and never has to ask. The best table. The slow evening. The look from across the room that says you are worth every bit of it. A ripe strawberry dipped in melted chocolate, caramel and honey. But what is all that sweetness without a daring sip of whiskey? You are the treat, and that is why somebody always wants a little more.",
    col:["#e0606e","#7a4a32","#b87a3a"], sc:["#e58a95","#8a3a3f","#3a1a17"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette (5 Dec): a pale cream velvet wall, so like Omeya Dew a light page: chocolate brown words, strawberry red lit number
    nav:{alt:"#5A3222", pop:"#5A3222", hi:"#C41E2A", light:true},
@@ -64,7 +64,7 @@ var BL = [
    layers:{wide:{w:3455,h:1846,headW:0.232,sky:"img/velvet-zawadi-sky.webp?v=velvet2",fg:"img/empty-fg.webp"},
            tall:{w:1880,h:3368,head:0.451,zoom:1.0,midX:0.53,sky:"img/velvet-zawadi-sky-tall.webp?v=velvet2",fg:"img/empty-fg.webp"}}},
   {n:13,name:"Ruby Oba",top:["Black cherry","Bitter almond","Strawberry"],heart:["Milk chocolate","Cherry liqueur","Rose"],base:["Vanilla","Tonka","Cinnamon"],
-   desc:"Every day is a red carpet day. You feel it the moment ripe black cherry meets your skin, juicy and glossy, with sweet almond and a kiss of strawberry. Breathe in, and there is more. Cherry liqueur poured slowly over melting milk chocolate, a red rose in full bloom, a golden pinch of warm cinnamon. Vanilla and creamy tonka wrap you like velvet. Doors open for you. Heads turn as you pass. And long after you have gone, they are still thinking about you.",
+   desc:"Oba means king in Yoruba, the one the whole room stands up for. Today, that is you. Every day is a red carpet day and doors are always opened for you. Everyone wants to know your name, and who you came with. Dark black cherry and cherry liqueur, poured slowly over chocolate, with a single red rose. It is why heads turn as you pass, and why they are still talking about you long after you have gone.",
    col:["#b0243c","#9a3050","#8a5a3a"], sc:["#c2425a","#7a1530","#2e0612"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette (TJ, 21 Nov): teal, the opposite of cherry red on the colour wheel, for Home, About and the chosen tag;
    // warm gold (coral beads, brass lamp) for the lit number; deep cherry glass behind the tag and buttons
@@ -78,7 +78,7 @@ var BL = [
    layers:{wide:{w:4140,h:2343,headW:0.36,sky:"img/ruby-oba-sky.webp?v=carpet3",fg:"img/ruby-oba-fg.webp?v=carpet3",fgd:0.15},
            tall:{w:1800,h:3400,head:0.412,sky:"img/ruby-oba-sky-tall.webp?v=carpet4",fg:"img/empty-fg.webp"}}},
   {n:31,name:"Oud Panga",top:["Strawberry","Candied pear","Marshmallow"],heart:["Caramel","Jasmine","Labdanum"],base:["Oud","Sandalwood","Vanilla"],
-   desc:"Some people enter a room. You arrive. Sweetness comes first, ripe strawberry and candied pear, soft as marshmallow on your tongue. Warm caramel melts over jasmine in full bloom. Then something deeper rises, rich golden oud, creamy sandalwood and soft vanilla, lush as a forest after warm rain. The room makes way for you. Conversations pause. Someone leans close and breathes you in, slowly. Tonight, you are the one they will not forget.",
+   desc:"Panga is the word for machete across East Africa. One clean swing, and the path is yours. You do not follow the road. You make your own, and people follow you. Some people enter a room. You arrive, calm and free, like someone with nothing to prove. Soft marshmallow and vanilla over golden oud, rich as a forest after rain. It is why the room makes way for you, and why you are the one they will not forget.",
    col:["#d98a7a","#c0745c","#8a5640"], sc:["#d9894a","#a8452a","#5c1f14"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette from the couple (TJ, 21 Nov): gold words, emerald tag with a gold edge, dark green glass buttons,
    // strawberry red (the opposite of green, and a strawberry note) while Explore this scent is open
@@ -92,7 +92,7 @@ var BL = [
    layers:{wide:{w:2048,h:1143,keepR:0.955,sky:"img/oud-panga-sky.webp?v=scarf3",fg:"img/empty-fg.webp"},
            tall:{w:1080,h:2160,head:0.44,sky:"img/oud-panga-sky-tall.webp?v=scarf3",fg:"img/empty-fg.webp"}}},   // head: the man's head top, 44 percent down
   {n:34,name:"Omeya Dew",top:["Blackcurrant","Neroli","African marigold"],heart:["Violet","Jasmine","Cyclamen"],base:["Vetiver","Cedar","Musk"],
-   desc:"Every morning is yours, bright and brand new. You breathe in and it tastes like juicy blackcurrants and sun kissed citrus, sparkling like dew on golden grass. Soft white petals and sweet violet open on your skin as the light grows warm. Under it all rests a calm, steady strength, smooth woods and clean, silky musk, as sure as a lion at ease. It all comes easy. You simply arrive, fresh and glowing, and someone leans in close and asks what you are wearing.",
+   desc:"Omeya means water in Oshiwambo, a language of Namibia. It is the comforting smell of a fresh morning, dew on the grass before the world wakes up. You know this smell. It is your grandmother's village, and the land your people have always called home. You walk it like a lion at ease, calm, free and in no hurry, with the whole day wide open. Juicy blackcurrant and neroli blossom, bright as first light, over clean cedar. No wonder you arrive fresh and glowing, and someone always has to ask what you are wearing.",
    col:["#e3b54a","#8fa35a","#5f6b45"], sc:["#f1d58a","#c9a14a","#6b5a2a"], hover:true,
    bot:"o",   // its own bottle frames, lit by this scene (img/ob*), shown while this scene is behind the bottle
    // pattern button, as a share of the scene image: wide, on the horizon above the lion's back; tall, on the grass between the tree and the lion
@@ -105,7 +105,7 @@ var BL = [
    layers:{wide:{w:2752,h:1536,sky:"img/omeya-dew-sky.webp",fg:"img/omeya-dew-fg.webp"},
            tall:{w:1536,h:2752,sky:"img/omeya-dew-sky-tall.webp",fg:"img/omeya-dew-fg-tall.webp"}}},
   {n:36,name:"Timbila Truffle Royale",top:["Rum","Bitter orange","Cardamom"],heart:["Dried fruits","White tobacco","Saffron"],base:["Tonka","Vanilla","Myrrh"],
-   desc:"Tonight, every room is yours. Golden rum warms the air around you, bright with sun kissed orange and a sweet pinch of cardamom. Every breath grows richer, sticky dried fruits, glowing saffron, smooth tobacco leaf as soft as silk. It melts into your skin, creamy vanilla, honeyed tonka, deep, warm resin. You feel it, that slow, easy glow of someone who has arrived. You don't say a word. Heads turn anyway, and someone leans in close, just to ask your name.",
+   desc:"Timbila is the wooden music of Mozambique, deep, rich and grand. And when you walk in, they play it for you. You are the special occasion. The best seat is already yours, your glass is never empty, and you never ask the price. Opulent, deep and spicy. Golden rum, saffron and cardamom over warm resin and smooth tobacco leaf. It is why you never need to raise your voice, and why someone crosses the whole room just to ask your name.",
    col:["#c88a3a","#a07a50","#6a4a2a"], sc:["#d9a35a","#8a5a28","#3a2410"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette (4 Dec): a near black carved room, so warm gold words and edges, ember orange for the lit number, near black brown glass
    nav:{alt:"#E6BE6A", cur:"#E6BE6A", hi:"#E8743A", tag:"rgba(26,16,6,.92)", edge:"rgba(230,190,106,.85)", glass:"rgba(20,12,4,.45)",
@@ -127,7 +127,7 @@ var BL = [
    // phone (4 Dec): the tall picture has plain darkness added above (450px) and a dark floor below (530px), so it is fitted by the
    // screen width; zoom 0.94 trims the spare edge so his shoe (0.009) and her fingertips (0.966) both stay on screen; midX centres that span
   {n:37,name:"Sabo Silk",top:["Blueberry","Grapefruit","Bergamot"],heart:["Magnolia","Jasmine","Ginger"],base:["Musk","Cedar","Amber"],
-   desc:"Tonight you are on top of the world, and the whole city is glowing just for you. Juicy blueberry and sparkling grapefruit burst bright and sweet, like the first sip of something golden. Creamy white flowers bloom around you, with a soft glow of ginger, warm as a hand on your back. Smooth cedar, clean musk and honeyed amber settle close, like silk on bare skin. Someone leans in, breathes you in, and forgets the view.",
+   desc:"Sabo means new in Hausa, and with you, every day feels brand new. You are on top of the world, and the whole city is yours. You are with the one everybody else was hoping for. Nothing is out of reach, and the best part of the day is still ahead. Fresh and fruity, with bright blueberry and a hint of spice. It is light enough to wear every day. That is why they look at you, and forget the view.",
    col:["#5a6ad0","#e0c0d0","#c0a888"], sc:["#a9b8e8","#5a6ab0","#1e2a5e"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette: warm dusk amber words (opposite the page's blue), deep navy glass, periwinkle for the lit number
    nav:{alt:"#F0B77A", hi:"#A9B4F5", tag:"rgba(14,20,52,.92)", edge:"rgba(240,183,122,.85)", glass:"rgba(12,18,48,.42)",
@@ -572,7 +572,7 @@ function noteAsset(nm,wide){        // wide: the lying-down version made for the
   qload(n.img,"img/"+k+".webp?v=2",6); qload(n.dep,"img/"+k+"-depth.webp?v=2",6); return n;   // notes come last unless the pop-up is opened
 }
 function fillPop(j){
-  readMore(0); var b=BL[j]; $("pNum").textContent="No. "+b.n; $("pName").textContent=b.name; $("pDesc").textContent=b.desc;
+  readMore(0); var b=BL[j]; $("pNum").textContent="No. "+b.n; $("pName").textContent=b.name; $("pDesc").textContent=b.desc; voSet(j);
   noteRow.innerHTML=""; TILES=[];
   TIERS.forEach(function(t,ti){            // nine slots in order: top notes left, heart middle, base right
     ((b.row&&b.row[t])||b[t]).forEach(function(nm){
@@ -592,16 +592,37 @@ function fillPop(j){
 // bottom on the row's baseline, with its name under it, centred and free to wrap inside the cell. No leader lines. The rows share the
 // height between the text and the bottom border, so no name or picture can meet another.
 var pMore=document.createElement("button"); pMore.type="button"; pMore.id="pMore"; pMore.textContent="Read more";
-$("pDesc").parentNode.insertBefore(pMore,$("pDesc").nextSibling);
+var pAct=document.createElement("div"); pAct.className="pact"; $("pDesc").parentNode.insertBefore(pAct,$("pDesc").nextSibling); pAct.appendChild(pMore);
 var readOpen=0;
 function readMore(on){ readOpen=on?1:0; veil.classList.toggle("rd",!!readOpen); pMore.textContent=readOpen?"Show notes":"Read more"; if(!readOpen) veil.querySelector(".pin").scrollTop=0; }
 pMore.onclick=function(e){ e.stopPropagation(); readMore(!readOpen); };
+// (16 Dec 2026, TJ) Listen: each scent's description read aloud (assets/voice-SLUG.mp3). Nothing downloads until it is pressed, it never starts by
+// itself, and it stops when the pop-up shuts, the scent changes or the page is left, so two voices never overlap.
+var VLEN={"tamu-orchard":31,"velvet-zawadi":29,"ruby-oba":29,"oud-panga":29,"omeya-dew":37,"timbila-truffle-royale":31,"sabo-silk":27};
+var lsn=document.createElement("button"), VO=null, voK=""; lsn.type="button"; lsn.className="lsn";
+lsn.innerHTML='<span class="l-fill" aria-hidden="true"></span><svg class="l-ic" viewBox="0 0 16 16" aria-hidden="true"><path class="l-play" d="M3 1.5 14 8 3 14.5Z"/><path class="l-pause" d="M3 2h3.6v12H3ZM9.4 2H13v12H9.4Z"/></svg><span class="l-tx"></span><span class="l-t"></span>';
+pAct.appendChild(lsn);
+function voSay(w){ lsn.querySelector(".l-tx").textContent=w; lsn.setAttribute("aria-label",w==="Listen"?"Listen to the description":w); }
+function voDraw(){ var d=VO&&isFinite(VO.duration)&&VO.duration?VO.duration:(VLEN[voK]||30), c=VO?VO.currentTime:0, s=Math.max(0,Math.round(d-c));
+  lsn.querySelector(".l-t").textContent=Math.floor(s/60)+":"+("0"+s%60).slice(-2); lsn.querySelector(".l-fill").style.transform="scaleX("+(c/d).toFixed(4)+")"; if(VO&&!VO.paused) requestAnimationFrame(voDraw); }
+function voStop(){ var a=VO; VO=null; if(a){ a.pause(); a.removeAttribute("src"); a.load(); } lsn.classList.remove("on"); }
+function voSet(j){ voStop(); voK=slug(BL[j].name); lsn.style.display=VLEN[voK]?"":"none"; voSay("Listen"); voDraw(); }
+lsn.onclick=function(e){ e.stopPropagation();
+  if(!VO){ var a=VO=new Audio(ROOT+"assets/voice-"+voK+".mp3?v=1"), mine=function(f){ return function(){ if(VO===a) f(); }; };
+    a.addEventListener("playing",mine(function(){ lsn.classList.add("on"); voSay("Pause"); voDraw(); }));
+    a.addEventListener("pause",mine(function(){ lsn.classList.remove("on"); if(!a.ended) voSay("Keep listening"); }));
+    a.addEventListener("ended",mine(function(){ a.currentTime=0; lsn.classList.remove("on"); voSay("Listen again"); voDraw(); }));
+    a.addEventListener("error",mine(function(){ VO=null; lsn.classList.remove("on"); voSay("Try again"); })); }
+  var v=VO; if(v.paused){ if(!v.currentTime) voSay("Loading"); var p=v.play(); if(p&&p.catch) p.catch(function(){ if(VO===v&&v.paused) voSay("Listen"); }); } else v.pause(); };
+lsn.onkeydown=function(e){ if(e.key===" "){ e.preventDefault(); e.stopPropagation(); if(!e.repeat) lsn.click(); } };   // the page blocks Space while the pop-up is open
+window.addEventListener("pagehide",function(){ if(VO) VO.pause(); });
+document.addEventListener("visibilitychange",function(){ if(document.hidden&&VO) VO.pause(); });
 var TIERL=[];
 function tierEls(){ if(!TIERL.length||TIERL[0].parentNode!==noteRow){ TIERL=TIERS.map(function(tr){ var s=document.createElement("span"); s.className="tier"; s.textContent=TL[tr]; noteRow.appendChild(s); return s; }); } }
 function drawTilesPhone(t,time,R,line,d){
   tierEls();
   if(readOpen){ TILES.forEach(function(tl){ tl.el.style.display="none"; tl.tg.style.visibility="hidden"; }); TIERL.forEach(function(s){ s.style.opacity=0; }); return; }
-  var pb=pMore.getBoundingClientRect().bottom, top=(pb>R.y?pb:R.y+150)+6, bot=line-28, padX=10, LAB=10, GAP=3, rows=[], hmax=0;
+  var pb=pAct.getBoundingClientRect().bottom, top=(pb>R.y?pb:R.y+150)+6, bot=line-28, padX=10, LAB=10, GAP=3, rows=[], hmax=0;
   TIERS.forEach(function(tr,ri){ rows[ri]=TILES.filter(function(tl){ return tl.tier===tr; }); });
   rows.forEach(function(row){
     var cw=(R.w-2*padX)/Math.max(1,row.length);
@@ -617,7 +638,7 @@ function drawTilesPhone(t,time,R,line,d){
     row.forEach(function(tl,ci){
       var k=tl.k, n=tl.n, has=n.ok===3&&NG; tl.el.style.display=has?"block":"none"; tl.tg.style.visibility=has?"":"hidden"; if(!has) return;
       var kind=NOTE_KIND[slug(tl.nm)]||{}, asp=n.img.naturalWidth/n.img.naturalHeight, cw=row.cw;
-      var w=Math.min(cw-6,ph*asp), h=w/asp; w=Math.round(w); h=Math.round(h);
+      var w=Math.min(cw-6,ph*asp)*(kind.ph||1), h=w/asp; w=Math.round(w); h=Math.round(h);
       var key2=w+"x"+h; if(tl.w!==key2){ tl.w=key2; tl.cv.style.width=w+"px"; tl.cv.style.height=h+"px"; tl.cv.width=Math.round(w*d); tl.cv.height=Math.round(h*d); }
       var cx=R.x+padX+cw*(ci+0.5);
       if(tl.tg.parentNode!==noteRow){ noteRow.appendChild(tl.tg); }
@@ -672,7 +693,7 @@ var NOTE_KIND={"blackcurrant":{rest:1, size:0.42}, "musk":{rest:1, size:0.42}, "
                "violet":{size:0.86}, "cyclamen":{size:0.86}, "african-marigold":{size:0.94},
                // (6 Dec) the notes of the other six blends: fruits, woods, resins, sweets and drinks lie on the line; rose, magnolia and heliotrope are plants
                "crisp-apple":{rest:1,size:0.42}, "coconut":{rest:1,size:0.42}, "madagascar-vanilla":{rest:1,size:0.42}, "vanilla":{rest:1,size:0.42},
-               "powdered-vanilla":{rest:1,size:0.42}, "palo-santo":{rest:1,size:0.42}, "white-musk":{rest:1,size:0.42}, "tonka":{rest:1,size:0.42},
+               "powdered-vanilla":{rest:1,size:0.42}, "palo-santo":{rest:1,size:0.42}, "white-musk":{rest:1,size:0.42}, "tonka":{rest:1,size:0.3,ph:0.8},
                "sandalwood":{rest:1,size:0.42}, "strawberry":{rest:1,size:0.42}, "whiskey":{rest:1,size:0.5}, "cocoa":{rest:1,size:0.42},
                "milk-chocolate":{rest:1,size:0.42}, "fresh-cream":{rest:1,size:0.46}, "caramel":{rest:1,size:0.42}, "black-cherry":{rest:1,size:0.46},
                "bitter-almond":{rest:1,size:0.42}, "cherry-liqueur":{rest:1,size:0.55}, "cinnamon":{rest:1,size:0.42}, "candied-pear":{rest:1,size:0.5},
@@ -757,7 +778,7 @@ function openPop(e){
   pop.i=sealJ; fillPop(sealJ); pop.goal=1; document.documentElement.classList.add("popgoal"); key="";
   if(SCENT) setTimeout(function(){ if(pop.goal===1) $("popX").focus({preventScroll:true}); },60);
 }
-function closePop(){ var was=pop.goal===1; readMore(0); pop.goal=0; document.documentElement.classList.remove("popgoal"); if(was&&SCENT) $("explore").focus({preventScroll:true}); }
+function closePop(){ var was=pop.goal===1; readMore(0); voStop(); pop.goal=0; document.documentElement.classList.remove("popgoal"); if(was&&SCENT) $("explore").focus({preventScroll:true}); }
 // (TJ, 6 Dec) every chevron, beside the big name or in the pop up, slides the whole page sideways onto the blend either side and
 // lands as it is now: pop up open stays open, shut stays shut. Nothing closes, sprays or reopens. A still of this page (scene,
 // glass, border, notes, bottle) slides out while the next page, already at rest, slides in beside it.
