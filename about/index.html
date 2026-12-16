@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <!--site:head-->
-<link rel="stylesheet" href="../assets/scenes.css?v=43">
-<link rel="stylesheet" href="../assets/site.css?v=43">
+<link rel="stylesheet" href="../assets/scenes.css?v=45">
+<link rel="stylesheet" href="../assets/site.css?v=45">
 <!--/site:head-->
 <style>
 /* About: one screen, no scrolling at any size. Heading on top, story centred in the middle, button at the bottom. */
@@ -20,19 +20,41 @@ html:has(body[data-page="about"]),body[data-page="about"]{overflow:hidden;height
 #shop .ain{position:static;transform:none!important;opacity:1;width:auto;max-width:none;margin:0 auto;box-sizing:border-box;height:100vh;height:100svh;display:flex;flex-direction:column;align-items:center;
   padding:calc(46px + clamp(14px,3.2svh,40px)) 24px max(24px,calc(24px + env(safe-area-inset-bottom)))}
 #shop h1{font:300 clamp(32px,min(3.8vw,6svh),52px)/1.05 var(--serif);margin:0;text-align:center;flex:none}
-/* Placeholder: the "Listen to our story" audio play button goes here later (between the heading and the story). Nothing is shown now. */
-#shop .storybox{flex:1 1 auto;min-height:0;width:100%;max-width:34em;display:flex;flex-direction:column;justify-content:center;text-align:center;
-  font-size:clamp(16px,min(5vw,3.1svh),22px)}
-#shop .story{font:300 1em/1.45 var(--label);max-width:none;margin:0 0 .75em;opacity:.95;text-wrap:balance}
-#shop .story:last-child{margin-bottom:0}
-#shop .story.wide{display:none}
-@media (min-width:900px) and (min-height:700px){ #shop .story.wide{display:block} }
+/* (16 Dec 2026, TJ) the story read aloud by a Ugandan voice (assets/our-own-story.mp3). It only ever starts on a tap, and only then is it
+   downloaded. The fill moves across the button as it plays; a tap pauses it, another carries on. */
+#listen,#read{position:relative;flex:none;overflow:hidden;display:inline-flex;align-items:center;gap:12px;height:46px;width:274px;margin:clamp(12px,2.6svh,28px) 0 0;padding:0 18px;box-sizing:border-box;border:1px solid rgba(242,234,207,.75);
+  border-radius:0;background:transparent;color:#F2EACF;cursor:pointer;font:500 12.5px/1 var(--label);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;-webkit-tap-highlight-color:transparent;transition:border-color .2s}
+#read{margin-top:10px;text-decoration:none}
+#listen:hover,#read:hover{border-color:#F2EACF} #listen:focus-visible,#read:focus-visible{outline:2px solid #F2EACF;outline-offset:3px}
+#listen>*{position:relative}
+#read .l-ic{width:14px;height:14px;fill:currentColor} #read .l-tx{flex:1;text-align:left}
+#listen .l-fill{position:absolute;inset:0;background:rgba(242,234,207,.2);transform:scaleX(0);transform-origin:0 50%}
+#listen .l-ic{width:14px;height:14px;fill:currentColor} #listen .l-pause{display:none}
+#listen.on .l-play{display:none} #listen.on .l-pause{display:block}
+#listen .l-tx{flex:1;text-align:left}
+#listen .l-t{font-weight:400;letter-spacing:.06em;opacity:.8;min-width:2.6em;text-align:right;font-variant-numeric:tabular-nums}
+/* the box and the bottle (a 3D picture of the real laser cut box); its edges fade into the page's blue */
+#shop .pic{flex:1 1 0;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+#shop .pic img{display:block;width:auto;height:auto;max-width:min(100%,980px);max-height:100%;object-fit:contain}
 #shop .go{flex:none;margin:0;font-size:12px;padding:15px 26px;white-space:nowrap;text-align:center;box-sizing:border-box}
 @media (max-width:700px){
   #shop .ain{padding-left:20px;padding-right:20px}
   #shop .go{padding:15px 18px;width:calc(100vw - 144px);max-width:216px}
 }
 @media (min-width:701px){ #shop .ain{padding-bottom:48px} }
+@media (max-height:600px){ #listen,#read{height:40px} #listen{margin-top:10px} #read{margin-top:8px} }
+@media (max-width:700px){ #shop .pic{width:100vw;margin:0 -20px} #shop .pic img{max-width:118vw;transform:translateX(3vw)} }
+#tale{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:62px 16px 24px;box-sizing:border-box}
+#tale[hidden]{display:none}
+#tale .t-dim{position:absolute;inset:0;background:rgba(6,30,46,.62)}
+#tale .t-box{position:relative;width:min(640px,100%);max-height:100%;display:flex;background:#F2EACF;color:#1d2a33;animation:taleIn .28s ease-out}
+#tale .t-in{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:clamp(26px,5vw,48px) clamp(22px,5vw,52px);outline:0}
+#tale h2{font:300 clamp(28px,4vw,40px)/1.1 "Jost",system-ui,sans-serif;margin:0 34px .6em 0;color:#116B9E}
+#tale p{font:400 clamp(17px,1.3vw,19px)/1.6 "Jost",system-ui,sans-serif;margin:0 0 1em} #tale p:last-child{margin-bottom:0}
+#tale .t-x{position:absolute;z-index:1;top:8px;right:8px;width:44px;height:44px;border:0;background:#F2EACF;color:#116B9E;font-size:20px;line-height:1;cursor:pointer}
+html.tale-open .wa-fab{opacity:0;visibility:hidden}
+#tale .t-x:focus-visible{outline:2px solid #116B9E;outline-offset:-4px}
+@keyframes taleIn{from{opacity:0;transform:translateY(16px)}} @media (prefers-reduced-motion:reduce){#tale .t-box{animation:none}}
 </style>
 </head>
 <body data-page="about">
@@ -60,19 +82,46 @@ html:has(body[data-page="about"]),body[data-page="about"]{overflow:hidden;height
 <!--/site:menu-->
 <section id="shop" class="on" aria-label="About ENZIWA"><div class="abox"><div class="ain">
   <h1>Our Own Story</h1>
-  <!-- PLACEHOLDER: the "Listen to our story" audio play button will be added here, between the heading and the story. Keep it out of sight until the audio exists. -->
-  <div class="storybox">
-    <p class="story">The story of perfume has always been told by others.</p>
-    <p class="story">They take what grows in African soil, make the perfume far away, and sell it back to us.</p>
-    <p class="story wide">It is the same story as our coffee, our cocoa and our gold.</p>
-    <p class="story">They even tell us when to wear it. Winter. Autumn. Spring. We have no winter.</p>
-    <p class="story">So we are telling our own story. Our names come from African languages.</p>
-    <p class="story">Every scent is mixed and bottled by hand in Kampala. Our caps and boxes are made here too. One day, every part will be grown and made in Africa.</p>
-  </div>
+  <button type="button" id="listen" aria-label="Listen to our story"><span class="l-fill" aria-hidden="true"></span><svg class="l-ic" viewBox="0 0 16 16" aria-hidden="true"><path class="l-play" d="M3 1.5 14 8 3 14.5Z"/><path class="l-pause" d="M3 2h3.6v12H3ZM9.4 2H13v12H9.4Z"/></svg><span class="l-tx">Listen to our story</span><span class="l-t">1:14</span></button>
+  <button type="button" id="read" class="ab" aria-haspopup="dialog" aria-controls="tale"><svg class="l-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h14v1.4H1ZM1 7.3h14v1.4H1ZM1 11.6h9V13H1Z"/></svg><span class="l-tx">Read our story</span></button>
+  <div class="pic"><img src="../img/about-box-bottle.webp?v=2" alt="The wooden ENZIWA box, engraved with Oud Panga and tied with a cream ribbon, with the bottle standing beside it" width="1657" height="717" decoding="async"></div>
   <a class="go" id="aboutCta" href="../find-your-scent/">Find your scent</a>
 </div></div></section>
+<!-- the whole story, in a pop-up that scrolls inside itself: the same words the recording reads -->
+<div id="tale" role="dialog" aria-modal="true" aria-labelledby="taleH" hidden><div class="t-dim"></div><div class="t-box"><button type="button" class="t-x" aria-label="Close">&#10005;</button><div class="t-in" tabindex="0">
+  <h2 id="taleH">Our Own Story</h2>
+  <p>For a long time, the story of perfume has been told by Europe, America and the Middle East.</p>
+  <p>Many of the best ingredients in their bottles grow in Africa. Vanilla. Jasmine. Myrrh. Cedar. They take what grows in our soil, make the perfume far away, and sell it back to us. It is the same story as our coffee, our cocoa and our gold.</p>
+  <p>They even tell us when to wear it. This one is for winter. This one is for autumn. This one is for spring. But we have no winter. We have no autumn. We have sunshine and rain.</p>
+  <p>So we are telling our own story. ENZIWA is Kampala's own perfume house. Our names come from African languages. Our pictures show our people. Our scents are made for our days and our nights.</p>
+  <p>We are a new house, so we cannot make everything here yet. Today, every scent is mixed and bottled by hand in Kampala. Our wooden caps and our boxes are made in Kampala too. Our goal is that one day, every part of an ENZIWA perfume is grown and made in Africa.</p>
+</div></div></div>
+<script>
+(function(){
+  var b=document.getElementById("listen"), tx=b.querySelector(".l-tx"), t=b.querySelector(".l-t"), f=b.querySelector(".l-fill"), LEN=74, a=null;
+  function clock(s){ s=Math.max(0,Math.round(s)); return Math.floor(s/60)+":"+("0"+s%60).slice(-2); }
+  function say(w){ tx.textContent=w; b.setAttribute("aria-label",w); }
+  function draw(){ var d=a&&isFinite(a.duration)?a.duration:LEN, c=a?a.currentTime:0; t.textContent=clock(d-c); f.style.transform="scaleX("+(c/d).toFixed(4)+")"; if(a&&!a.paused) requestAnimationFrame(draw); }
+  b.addEventListener("click",function(){
+    if(!a){ a=new Audio("../assets/our-own-story.mp3?v=1");
+      a.addEventListener("playing",function(){ b.classList.add("on"); say("Pause"); draw(); });
+      a.addEventListener("pause",function(){ b.classList.remove("on"); if(!a.ended) say("Keep listening"); });
+      a.addEventListener("ended",function(){ a.currentTime=0; b.classList.remove("on"); say("Listen again"); draw(); });
+      a.addEventListener("error",function(){ a=null; b.classList.remove("on"); say("Try again"); }); }
+    if(a.paused){ if(!a.currentTime) say("Loading"); var p=a.play(); if(p&&p.catch) p.catch(function(){ if(a&&a.paused) say("Listen to our story"); }); } else a.pause();
+  });
+  // Read our story: the pop-up; closes with the X, Escape or a tap outside. The recording carries on, so people can read along.
+  var r=document.getElementById("read"), d=document.getElementById("tale"), x=d.querySelector(".t-x"), shop=document.getElementById("shop");
+  function shut(){ if(d.hidden) return; d.hidden=true; shop.inert=false; document.documentElement.classList.remove("tale-open"); r.focus({preventScroll:true}); }
+  r.addEventListener("click",function(){ d.hidden=false; shop.inert=true; document.documentElement.classList.add("tale-open"); d.querySelector(".t-in").scrollTop=0; x.focus({preventScroll:true}); });
+  x.addEventListener("click",shut); d.querySelector(".t-dim").addEventListener("click",shut);
+  document.addEventListener("keydown",function(e){ if(d.hidden || document.documentElement.classList.contains("menu-open")) return; if(e.key==="Escape") shut();
+    if(e.key==="Tab"){ e.preventDefault(); (document.activeElement===x?d.querySelector(".t-in"):x).focus(); } });
+  window.addEventListener("pagehide",function(){ if(a) a.pause(); });
+})();
+</script>
 <!--site:js-->
-<script src="../assets/site.js?v=43"></script>
+<script src="../assets/site.js?v=45"></script>
 <!--/site:js-->
 </body>
 </html>
