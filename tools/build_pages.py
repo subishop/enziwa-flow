@@ -17,14 +17,14 @@ import html
 import json
 
 GV = "43"   # cache tag for the grid files (assets/grid.js and grid.css) only
-V = "48"   # cache tag for every file in assets/; bump it whenever one of them changes
+V = "51"   # cache tag for every file in assets/; bump it whenever one of them changes
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
 
 SLUGS = ["tamu-orchard", "velvet-zawadi", "ruby-oba", "oud-panga", "omeya-dew", "timbila-truffle-royale", "sabo-silk"]
 ROBOTS = '<meta name="robots" content="noindex">'   # test site: take this out at launch
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
-         '<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">')
+         '<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">')
 SOCIAL = [("Instagram", "https://www.instagram.com/houseofenziwa"), ("TikTok", "https://www.tiktok.com/@houseofenziwa"),
           ("Facebook", "https://www.facebook.com/profile.php?id=61597218041266"), ("YouTube", "https://www.youtube.com/@houseofenziwa"),
           ("X", "https://x.com/houseofenziwa"), ("Pinterest", "https://www.pinterest.com/houseofenziwa/"),
