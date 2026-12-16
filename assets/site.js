@@ -42,19 +42,6 @@
       if(e.shiftKey && i<=0){ e.preventDefault(); f[f.length-1].focus(); } else if(!e.shiftKey && i===f.length-1){ e.preventDefault(); f[0].focus(); } }
   },true);
 
-  /* About as its own page: nothing scrolls, so its box is shrunk to fit the window; phones get two tabs */
-  function fitAbout(){ var about=document.getElementById("shop"); if(!about) return;
-    var ain=about.querySelector(".ain"), box=about.querySelector(".abox"); ain.style.transform="translate(-50%,-50%)";
-    var k=Math.min(1,(box.clientWidth-8)/ain.offsetWidth,(box.clientHeight-8)/ain.offsetHeight);
-    ain.style.transform="translate(-50%,-50%) scale("+k.toFixed(4)+")"; }
-  function setupAbout(){ var about=document.getElementById("shop"); if(!about) return;
-    var tabs=[].slice.call(about.querySelectorAll(".atabs button"));
-    tabs.forEach(function(t){ t.onclick=function(){
-      tabs.forEach(function(x){ x.classList.toggle("on",x===t); x.setAttribute("aria-selected",x===t); });
-      [].forEach.call(about.querySelectorAll(".apane"),function(pn){ pn.classList.toggle("on",pn.dataset.p===t.dataset.t); });
-      fitAbout(); }; });
-    fitAbout(); window.addEventListener("resize",fitAbout);
-    if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitAbout); }
 
   /* WhatsApp ordering (18 Nov, kept for mode "order"): every order button opens a chat with the message written for them.
      A scent's message links back to that scent's own page (scents/<slug>/). */
@@ -131,6 +118,6 @@
     ["pointerdown","focus","click"].forEach(function(e){ a.addEventListener(e,function(v){ set(); if(v.type==="click") v.stopPropagation(); }); });
     set(); document.body.appendChild(a); }
 
-  function ready(){ waFab(); pinLinks(); applyCta(); setupAbout(); requestAnimationFrame(homeLogo); }
+  function ready(){ waFab(); pinLinks(); applyCta(); requestAnimationFrame(homeLogo); }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",ready); else ready();
 })();

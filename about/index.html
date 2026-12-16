@@ -5,20 +5,29 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>About | ENZIWA</title>
-<meta name="description" content="ENZIWA is an artisan perfume house in Kampala. Every blend is mixed by hand, given a number and a name, and made to smell expensive all day.">
+<meta name="description" content="ENZIWA is Kampala's own perfume house. Every scent is mixed and bottled by hand in Kampala, telling our own fragrance story.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <!--site:head-->
-<link rel="stylesheet" href="../assets/scenes.css?v=42">
-<link rel="stylesheet" href="../assets/site.css?v=42">
+<link rel="stylesheet" href="../assets/scenes.css?v=43">
+<link rel="stylesheet" href="../assets/site.css?v=43">
 <!--/site:head-->
 <style>
-/* About (12 Dec 2026): the old About panel as its own page. Nothing scrolls: the box is shrunk to fit (assets/site.js). */
-#shop .abox{top:52px;bottom:16px}
-#shop h1{font:300 clamp(34px,3.6vw,52px)/1.05 var(--serif);margin:0 0 14px}
-#shop a.bl{color:inherit;text-decoration:none;transition:background .2s,border-color .2s}
-@media (hover:hover){ #shop a.bl:hover{background:rgba(242,234,207,.1);border-color:var(--cream)} }
-@media (max-width:700px){ #shop h1{font-size:34px} }
+/* About: one page that scrolls normally (the #shop layer scrolls, so wheel and touch both work). */
+#shop{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#shop .abox{position:static}
+#shop .ain{position:static;transform:none!important;opacity:1;width:auto;max-width:640px;margin:0 auto;box-sizing:border-box;padding:calc(46px + 56px) 28px max(120px,calc(96px + env(safe-area-inset-bottom)))}
+#shop h1{font:300 clamp(36px,3.8vw,52px)/1.05 var(--serif);margin:0 0 28px}
+#shop .story{font:300 18px/1.65 var(--label);max-width:60ch;margin:0 0 1.1em;opacity:.95}
+#shop .rel{font:300 18px/1.6 var(--label);max-width:60ch;margin:2.2em 0 20px;opacity:.95}
+#shop .go{margin:0 0 24px;font-size:12px;padding:15px 26px}
+#shop .contact{font:300 16px/1.65 var(--label)}
+#shop .legal{margin:16px 0 0;font-size:12px}
+@media (max-width:700px){
+  #shop .ain{padding:calc(46px + 32px) 22px max(120px,calc(100px + env(safe-area-inset-bottom)))}
+  #shop h1{font-size:36px;margin-bottom:22px}
+  #shop .story,#shop .rel{font-size:17px}
+}
 </style>
 </head>
 <body data-page="about">
@@ -45,16 +54,19 @@
 </div>
 <!--/site:menu-->
 <section id="shop" class="on" aria-label="About ENZIWA"><div class="abox"><div class="ain">
-  <div class="atabs" role="tablist"><button type="button" role="tab" data-t="story" class="on" aria-selected="true">Our story</button><button type="button" role="tab" data-t="blends" aria-selected="false">Scents</button></div>
-  <div class="apane on" data-p="story"><div class="sl"><h1>About ENZIWA</h1>
-    <p class="story">ENZIWA is an artisan perfume house in Kampala. Every blend is mixed by hand, given a number and a name, and made to smell expensive all day.</p></div>
-    <div class="sr"><p class="rel">Our first release sold out by word of mouth. The next one opens in January. The Priority List gets it first.</p><a class="go" id="aboutCta" href="../find-your-scent/">Find your scent</a><div class="contact"><p>Questions? <a href="https://wa.me/256773344075?text=Hi%20ENZIWA%2C%20I%20have%20a%20question." target="_blank" rel="noopener">Message us on WhatsApp</a></p><p>Kampala, Uganda.</p></div>
-    <p class="legal"><a href="../privacy/">Privacy policy</a><a href="../terms/">Terms</a></p></div></div>
-  <div class="apane" data-p="blends"><h3 class="ah">The scents, each with its own number</h3>
-    <div class="grid"><a class="bl" href="../scents/tamu-orchard/"><div class="n">2</div><h3>Tamu Orchard</h3><p><b>Top</b> Crisp apple</p><p><b>Heart</b> Soft vanilla</p><p><b>Base</b> Powdered vanilla, musk</p><div class="pr">50ml, Unisex<br>UGX 80,000</div></a><a class="bl" href="../scents/velvet-zawadi/"><div class="n">3</div><h3>Velvet Zawadi</h3><p><b>Top</b> Strawberry</p><p><b>Heart</b> Chocolate</p><p><b>Base</b> Whiskey</p><div class="pr">50ml, Unisex<br>UGX 80,000</div></a><a class="bl" href="../scents/ruby-oba/"><div class="n">13</div><h3>Ruby Oba</h3><p><b>Top</b> Black cherry, bitter almond, strawberry</p><p><b>Heart</b> Chocolate, cherry liqueur, rose</p><p><b>Base</b> Vanilla, tonka, cinnamon</p><div class="pr">50ml, Unisex<br>UGX 80,000</div></a><a class="bl" href="../scents/oud-panga/"><div class="n">31</div><h3>Oud Panga</h3><p><b>Top</b> Strawberry, candied pear, marshmallow</p><p><b>Heart</b> Caramel, jasmine, labdanum</p><p><b>Base</b> Oud, sandalwood, vanilla</p><div class="pr">50ml, Unisex<br>UGX 80,000</div></a><a class="bl" href="../scents/omeya-dew/"><div class="n">34</div><h3>Omeya Dew</h3><p><b>Top</b> Blackcurrant, neroli, african marigold</p><p><b>Heart</b> Violet, jasmine, cyclamen</p><p><b>Base</b> Vetiver, cedar, musk</p><div class="pr">50ml, Unisex<br>UGX 80,000</div></a><a class="bl" href="../scents/timbila-truffle-royale/"><div class="n">36</div><h3>Timbila Truffle Royale</h3><p><b>Top</b> Rum, bitter orange, cardamom</p><p><b>Heart</b> Dried fruits, white tobacco, saffron</p><p><b>Base</b> Tonka, vanilla, myrrh</p><div class="pr">50ml, Unisex<br>UGX 80,000</div></a><a class="bl" href="../scents/sabo-silk/"><div class="n">37</div><h3>Sabo Silk</h3><p><b>Top</b> Blueberry, grapefruit, bergamot</p><p><b>Heart</b> Magnolia, jasmine, ginger</p><p><b>Base</b> Musk, cedar, amber</p><div class="pr">50ml, Unisex<br>UGX 80,000</div></a></div></div>
+  <h1>Our Own Story</h1>
+  <p class="story">For a long time, the story of perfume has been told by Europe, America and the Middle East.</p>
+  <p class="story">Many of the best ingredients in their bottles grow in Africa. Vanilla. Jasmine. Myrrh. Cedar. They take what grows in our soil, make the perfume far away, and sell it back to us. It is the same story as our coffee, our cocoa and our gold.</p>
+  <p class="story">They even tell us when to wear it. This one is for winter. This one is for autumn. This one is for spring. But we have no winter. We have no autumn. We have sunshine and rain.</p>
+  <p class="story">So we are telling our own story. ENZIWA is Kampala's own perfume house. Our names come from our languages. Our pictures show our people. Our scents are made for our days and our nights.</p>
+  <p class="story">We are a new house, so we cannot make everything here yet. Today, every scent is mixed and bottled by hand in Kampala. Our wooden caps and our boxes are made in Kampala too. Our goal is that one day, every part of an ENZIWA perfume is grown and made in Africa.</p>
+  <p class="rel">Our first release sold out by word of mouth. The next one opens in January. The Priority List gets it first.</p>
+  <a class="go" id="aboutCta" href="../find-your-scent/">Find your scent</a>
+  <div class="contact"><p>Questions? <a href="https://wa.me/256773344075?text=Hi%20ENZIWA%2C%20I%20have%20a%20question." target="_blank" rel="noopener">Message us on WhatsApp</a></p><p>Kampala, Uganda.</p></div>
+  <p class="legal"><a href="../privacy/">Privacy policy</a><a href="../terms/">Terms</a></p>
 </div></div></section>
 <!--site:js-->
-<script src="../assets/site.js?v=42"></script>
+<script src="../assets/site.js?v=43"></script>
 <!--/site:js-->
 </body>
 </html>

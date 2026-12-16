@@ -433,8 +433,6 @@ html.lite .tchev{filter:none}
 #shop .abox{position:absolute;left:0;right:0;top:44px;bottom:var(--barH,110px)}
 #shop .ain{position:absolute;left:50%;top:50%;width:min(1180px,calc(100vw - 96px));transform-origin:50% 50%;opacity:0;transition:opacity .25s}
 #shop.on .ain{opacity:1;transition:opacity .6s .45s}
-#shop .atabs{display:none}
-#shop .apane[data-p=story]{display:grid;grid-template-columns:1.4fr 1fr;column-gap:64px;align-items:end;margin-bottom:34px}
 #shop h2{font:300 clamp(34px,3.6vw,52px)/1.05 var(--serif);margin:0 0 14px}
 #shop .story{font:300 17px/1.6 var(--label);max-width:620px;margin:0;opacity:.9}
 #shop .contact{margin:0;font:300 15px/1.65 var(--label)} #shop .contact p{margin:0}
@@ -444,7 +442,6 @@ html.lite .tchev{filter:none}
 #shop .go:active{background:var(--flame);border-color:var(--flame);color:var(--cream)}
 @media (hover:hover){ #shop .go:hover{background:var(--flame);border-color:var(--flame);color:var(--cream)} }
 #shop .legal{margin:12px 0 0;font:400 11px var(--label);letter-spacing:.2em;text-transform:uppercase;display:flex;gap:22px;flex-wrap:wrap}
-#shop .ah{font:300 22px/1.2 var(--serif);margin:0 0 14px}
 #shop .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:12px}
 #shop .bl{padding:16px 14px 14px}
 #shop .bl .n{font:300 34px/1 var(--serif)}
@@ -457,11 +454,6 @@ html.lite .tchev{filter:none}
 #shop .row .wa{margin-top:12px;padding:9px 16px;font-size:10.5px}
 @media (max-width:700px){
   #shop .ain{width:calc(100vw - 32px)}
-  #shop .atabs{display:flex;gap:0;margin:0 0 22px;border-bottom:1px solid rgba(242,234,207,.3)}
-  #shop .atabs button{flex:1;border:0;background:none;color:var(--cream);opacity:.7;padding:12px 4px;font:400 11px var(--label);letter-spacing:.18em;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
-  #shop .atabs button.on{opacity:1;border-bottom-color:var(--cream)}
-  #shop .apane{display:none !important} #shop .apane.on{display:block !important}
-  #shop .apane[data-p=story] .sr{margin-top:26px}
   #shop h2{font-size:34px} #shop .story{font-size:15.5px}
   #shop .grid{grid-template-columns:1fr 1fr;gap:10px}
   #shop .bl{padding:12px 12px 12px} #shop .bl p{display:none}
