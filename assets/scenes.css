@@ -473,10 +473,6 @@ html.lite .tchev{filter:none}
 /* (12 Dec 2026) real pages: Home has no wheel; the hero only shows on Home */
 body[data-page=home] #pill{display:none!important}
 body:not([data-page=home]) #hero{display:none}
-#hero .hcol{display:inline-block;margin-top:1.05em;font:400 .27em var(--label);letter-spacing:.2em;text-transform:uppercase;color:var(--cream);
-  text-decoration:underline;text-underline-offset:.55em;text-decoration-thickness:1px;opacity:.92}
-#hero .hcol:hover{opacity:1}
-@media (max-width:700px){ #hero .hcol{display:block;margin-top:.9em} }
 /* (12 Dec 2026) Home: the big ENZIWA logo is right there, so the bar shows only the menu */
 body[data-page=home] #topbar .tb-logo{visibility:hidden}
 
