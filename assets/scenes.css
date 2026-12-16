@@ -48,7 +48,7 @@ html,body{overflow:hidden;height:100%;overscroll-behavior:none}
 #hero .hmist{display:none}
 #hero .hcouple svg{display:block;width:100%;height:100%}
 #hero .hcouple video{display:block;height:100%;width:auto;margin:0 auto}
-#hero .hbottle{position:absolute;z-index:4;background:url(../img/hero-bottle.webp?v=24) no-repeat;background-size:813.3% auto;background-position:50% 82%}
+#hero .hbottle{position:absolute;z-index:4;background:url(../img/hero-bottle.webp?v=25) no-repeat;background-size:813.3% auto;background-position:50% 82%}
 #hero .hmist{position:absolute;inset:0;z-index:0;overflow:hidden}
 #hero .hmist i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(242,234,207,.24),rgba(242,234,207,0))}
 #hero .htext{position:absolute;z-index:4;color:var(--cream);pointer-events:auto}
@@ -295,7 +295,7 @@ html.cta-order .tnav.q,html.cta-order #shop .rel{display:none}
 .tnav:hover,.tnav.active{opacity:1}
 .tnav.active{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
 /* the flying price bottle: carries the hero bottle to the centre and back, so it turns into the blend bottle */
-#flyB{position:fixed;left:0;top:0;z-index:7;pointer-events:none;display:none;background:url(../img/hero-bottle.webp?v=24) no-repeat;background-size:100% 100%}
+#flyB{position:fixed;left:0;top:0;z-index:7;pointer-events:none;display:none;background:url(../img/hero-bottle.webp?v=25) no-repeat;background-size:100% 100%}
 
 /* mobile */
 @media (max-width:700px){
