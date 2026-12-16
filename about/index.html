@@ -13,21 +13,26 @@
 <link rel="stylesheet" href="../assets/site.css?v=43">
 <!--/site:head-->
 <style>
-/* About: one page that scrolls normally (the #shop layer scrolls, so wheel and touch both work). */
-#shop{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-#shop .abox{position:static}
-#shop .ain{position:static;transform:none!important;opacity:1;width:auto;max-width:640px;margin:0 auto;box-sizing:border-box;padding:calc(46px + 56px) 28px max(120px,calc(96px + env(safe-area-inset-bottom)))}
-#shop h1{font:300 clamp(36px,3.8vw,52px)/1.05 var(--serif);margin:0 0 28px}
-#shop .story{font:300 18px/1.65 var(--label);max-width:60ch;margin:0 0 1.1em;opacity:.95}
-#shop .rel{font:300 18px/1.6 var(--label);max-width:60ch;margin:2.2em 0 20px;opacity:.95}
-#shop .go{margin:0 0 24px;font-size:12px;padding:15px 26px}
-#shop .contact{font:300 16px/1.65 var(--label)}
-#shop .legal{margin:16px 0 0;font-size:12px}
+/* About: one screen, no scrolling at any size. Heading on top, story centred in the middle, button at the bottom. */
+html:has(body[data-page="about"]),body[data-page="about"]{overflow:hidden;height:100%}
+#shop{overflow:hidden}
+#shop .abox{position:absolute;inset:0;overflow:hidden}
+#shop .ain{position:static;transform:none!important;opacity:1;width:auto;max-width:none;margin:0 auto;box-sizing:border-box;height:100vh;height:100svh;display:flex;flex-direction:column;align-items:center;
+  padding:calc(46px + clamp(14px,3.2svh,40px)) 24px max(24px,calc(24px + env(safe-area-inset-bottom)))}
+#shop h1{font:300 clamp(32px,min(3.8vw,6svh),52px)/1.05 var(--serif);margin:0;text-align:center;flex:none}
+/* Placeholder: the "Listen to our story" audio play button goes here later (between the heading and the story). Nothing is shown now. */
+#shop .storybox{flex:1 1 auto;min-height:0;width:100%;max-width:34em;display:flex;flex-direction:column;justify-content:center;text-align:center;
+  font-size:clamp(16px,min(5vw,3.1svh),22px)}
+#shop .story{font:300 1em/1.45 var(--label);max-width:none;margin:0 0 .75em;opacity:.95;text-wrap:balance}
+#shop .story:last-child{margin-bottom:0}
+#shop .story.wide{display:none}
+@media (min-width:900px) and (min-height:700px){ #shop .story.wide{display:block} }
+#shop .go{flex:none;margin:0;font-size:12px;padding:15px 26px;white-space:nowrap;text-align:center;box-sizing:border-box}
 @media (max-width:700px){
-  #shop .ain{padding:calc(46px + 32px) 22px max(120px,calc(100px + env(safe-area-inset-bottom)))}
-  #shop h1{font-size:36px;margin-bottom:22px}
-  #shop .story,#shop .rel{font-size:17px}
+  #shop .ain{padding-left:20px;padding-right:20px}
+  #shop .go{padding:15px 18px;width:calc(100vw - 144px);max-width:216px}
 }
+@media (min-width:701px){ #shop .ain{padding-bottom:48px} }
 </style>
 </head>
 <body data-page="about">
@@ -55,15 +60,16 @@
 <!--/site:menu-->
 <section id="shop" class="on" aria-label="About ENZIWA"><div class="abox"><div class="ain">
   <h1>Our Own Story</h1>
-  <p class="story">For a long time, the story of perfume has been told by Europe, America and the Middle East.</p>
-  <p class="story">Many of the best ingredients in their bottles grow in Africa. Vanilla. Jasmine. Myrrh. Cedar. They take what grows in our soil, make the perfume far away, and sell it back to us. It is the same story as our coffee, our cocoa and our gold.</p>
-  <p class="story">They even tell us when to wear it. This one is for winter. This one is for autumn. This one is for spring. But we have no winter. We have no autumn. We have sunshine and rain.</p>
-  <p class="story">So we are telling our own story. ENZIWA is Kampala's own perfume house. Our names come from African languages. Our pictures show our people. Our scents are made for our days and our nights.</p>
-  <p class="story">We are a new house, so we cannot make everything here yet. Today, every scent is mixed and bottled by hand in Kampala. Our wooden caps and our boxes are made in Kampala too. Our goal is that one day, every part of an ENZIWA perfume is grown and made in Africa.</p>
-  <p class="rel">Our first release sold out by word of mouth. The next one opens in January. The Priority List gets it first.</p>
+  <!-- PLACEHOLDER: the "Listen to our story" audio play button will be added here, between the heading and the story. Keep it out of sight until the audio exists. -->
+  <div class="storybox">
+    <p class="story">The story of perfume has always been told by others.</p>
+    <p class="story">They take what grows in African soil, make the perfume far away, and sell it back to us.</p>
+    <p class="story wide">It is the same story as our coffee, our cocoa and our gold.</p>
+    <p class="story">They even tell us when to wear it. Winter. Autumn. Spring. We have no winter.</p>
+    <p class="story">So we are telling our own story. Our names come from African languages.</p>
+    <p class="story">Every scent is mixed and bottled by hand in Kampala. Our caps and boxes are made here too. One day, every part will be grown and made in Africa.</p>
+  </div>
   <a class="go" id="aboutCta" href="../find-your-scent/">Find your scent</a>
-  <div class="contact"><p>Questions? <a href="https://wa.me/256773344075?text=Hi%20ENZIWA%2C%20I%20have%20a%20question." target="_blank" rel="noopener">Message us on WhatsApp</a></p><p>Kampala, Uganda.</p></div>
-  <p class="legal"><a href="../privacy/">Privacy policy</a><a href="../terms/">Terms</a></p>
 </div></div></section>
 <!--site:js-->
 <script src="../assets/site.js?v=43"></script>
