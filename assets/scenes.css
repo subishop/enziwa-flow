@@ -375,7 +375,10 @@ html.lite .tchev{filter:none}
 #noteRow .tier{display:none}   /* phones only, see the phone block below */
 /* computers: one line per tier group under the names, the word set in a gap in the middle of it */
 #noteRow .grp{position:absolute;height:12px;display:flex;align-items:center;gap:10px;pointer-events:none;z-index:100}
-#noteRow .grp s{flex:1;height:0;border-top:1px solid var(--pop,var(--blue))}
+#noteRow .grp s{flex:1;height:0;border-top:1px solid var(--pop,var(--blue));position:relative}
+/* (16 Dec 2026, TJ) a short upright at each end, so the line reads as a bracket under its notes */
+#noteRow .grp s::before{content:"";position:absolute;bottom:0;width:1px;height:9px;background:var(--pop,var(--blue))}
+#noteRow .grp s:first-child::before{left:0} #noteRow .grp s:last-child::before{right:0}
 #noteRow .grp b{flex:none;font:700 10.5px/12px var(--label);letter-spacing:.28em;text-indent:.28em;text-transform:uppercase;color:var(--pop,var(--blue))}
 @media (max-width:700px){ #noteRow .grp{display:none} }
 #pMore{display:none}
