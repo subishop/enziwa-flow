@@ -96,8 +96,8 @@ var BL = [
    col:["#e3b54a","#8fa35a","#5f6b45"], sc:["#f1d58a","#c9a14a","#6b5a2a"], hover:true,
    bot:"o",   // its own bottle frames, lit by this scene (img/ob*), shown while this scene is behind the bottle
    // pattern button, as a share of the scene image: wide, on the horizon above the lion's back; tall, on the grass between the tree and the lion
-   nav:{alt:"#7340A0", pop:"#7340A0", hi:"#E9A23B", light:true},   // page palette (TJ, 21 Nov): violet, opposite the page's yellow on the colour wheel; marigold gold for the lit number. light (TJ, 3 Dec): a pale photo, so the phone number column turns violet too
-   nameStyle:{kind:"press", inner:true, tint:"115,64,160", op:0.8, d:0},   // (TJ, 3 Dec) the white glass name vanished into the pale sky: a soft see-through violet instead
+   nav:{alt:"#A5452A", pop:"#A5452A", hi:"#E9A23B", light:true},   // page palette (TJ, 16 Dec): sunrise clay, the red earth of the village; the violet of 21 Nov was dropped; marigold gold for the lit number. light (TJ, 3 Dec): a pale photo, so the phone number column turns clay too
+   nameStyle:{kind:"press", inner:true, tint:"165,69,42", op:0.8, d:0},   // (TJ, 3 Dec) the white glass name vanished into the pale sky: a soft see-through colour instead, clay since 16 Dec
    seal:{wide:[0.156,0.335], tall:[0.25,0.532]},   // tall: where TJ sketched it, on the grass just below the horizon (15 Nov)
    // order of the note pictures in the pop-up, tall and low alternating (the note data above keeps its own order)
    row:{top:["Blackcurrant","Neroli","African marigold"], heart:["Violet","Jasmine","Cyclamen"], base:["Cedar","Vetiver","Musk"]},
