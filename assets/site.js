@@ -119,6 +119,18 @@
     if(document.fonts&&document.fonts.ready) document.fonts.ready.then(q);
     window.addEventListener("load",q); place(); setTimeout(q,300); }
 
-  function ready(){ pinLinks(); applyCta(); setupAbout(); requestAnimationFrame(homeLogo); }
+  /* (16 Dec 2026, TJ) phones: a round WhatsApp button fixed in the bottom right corner of every page, in the page's own colours. On a scent
+     the message names that scent (read from the address, which follows the chevrons). Not on the quiz: its answers fill that corner. */
+  function waFab(){
+    if(/\/find-your-scent\//.test(location.pathname) || document.querySelector(".wa-fab")) return;
+    var a=document.createElement("a"); a.className="wa-fab"; a.target="_blank"; a.rel="noopener"; a.setAttribute("aria-label","Message us on WhatsApp");
+    a.innerHTML='<svg viewBox="4 4 24 24" aria-hidden="true"><path fill="currentColor" d="M19.11 17.21c-.27-.14-1.6-.79-1.85-.88-.25-.09-.43-.14-.61.14-.18.27-.7.88-.86 1.06-.16.18-.32.2-.59.07-.27-.14-1.15-.42-2.18-1.35-.81-.72-1.35-1.61-1.51-1.88-.16-.27-.02-.42.12-.55.12-.12.27-.32.41-.48.14-.16.18-.27.27-.45.09-.18.05-.34-.02-.48-.07-.14-.61-1.47-.84-2.02-.22-.53-.45-.46-.61-.46-.16-.01-.34-.01-.52-.01s-.48.07-.73.34c-.25.27-.95.93-.95 2.27s.98 2.64 1.11 2.82c.14.18 1.92 2.93 4.65 4.11.65.28 1.16.45 1.55.57.65.21 1.25.18 1.72.11.52-.08 1.6-.66 1.83-1.29.23-.63.23-1.18.16-1.29-.07-.11-.25-.18-.52-.32zM16.02 5.33c-5.88 0-10.66 4.78-10.66 10.66 0 1.88.49 3.71 1.43 5.33L5.27 26.87l5.68-1.49c1.56.85 3.31 1.3 5.1 1.3h.01c5.87 0 10.65-4.78 10.65-10.66 0-2.85-1.11-5.53-3.12-7.54-2.01-2.01-4.69-3.15-7.57-3.15zm0 19.52h-.01c-1.59 0-3.15-.43-4.51-1.23l-.32-.19-3.35.88.89-3.27-.21-.34c-.89-1.41-1.36-3.04-1.36-4.71 0-4.89 3.98-8.86 8.87-8.86 2.37 0 4.6.92 6.27 2.6 1.67 1.68 2.6 3.91 2.59 6.28 0 4.89-3.98 8.84-8.86 8.84z"/></svg>';
+    function set(){ var m=location.pathname.match(/\/scents\/([a-z-]+)/), t="Hi ENZIWA, I have a question.";
+      if(m) t="Hi ENZIWA, I'd like to know more about "+m[1].split("-").map(function(w){return w.charAt(0).toUpperCase()+w.slice(1)}).join(" ")+".\n"+ROOT+"scents/"+m[1]+"/";
+      a.href="https://wa.me/"+WA+"?text="+encodeURIComponent(t); }
+    ["pointerdown","focus","click"].forEach(function(e){ a.addEventListener(e,function(v){ set(); if(v.type==="click") v.stopPropagation(); }); });
+    set(); document.body.appendChild(a); }
+
+  function ready(){ waFab(); pinLinks(); applyCta(); setupAbout(); requestAnimationFrame(homeLogo); }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",ready); else ready();
 })();

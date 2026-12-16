@@ -116,3 +116,15 @@ html.on-paper #homeLogo,html.logo-dark #homeLogo{color:#1d2a33}
 /* (13 Dec, TJ) MENU stays visible on Home at all times; only the glass strip waits until the logo has settled into the header */
 body[data-page=home] #topbar{transition:background-color .45s ease,border-color .45s ease,color .3s ease}
 html:not(.hl-docked):not(.menu-open) body[data-page=home] #topbar{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom-color:transparent!important}
+
+/* (16 Dec 2026, TJ) the round WhatsApp button: phones only, always there, in the page's own colours; it steps aside for the menu */
+.wa-fab{display:none}
+@media (max-width:700px){
+  .wa-fab{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(19px,calc(env(safe-area-inset-bottom) - 3px));z-index:38;width:48px;height:48px;box-sizing:border-box;
+    display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--pop,#0c4f78);color:#F2EACF;border:1px solid var(--bloom,#F2EACF);
+    box-shadow:0 4px 14px rgba(0,0,0,.28);text-decoration:none;-webkit-tap-highlight-color:transparent;transition:background .2s,opacity .25s,visibility .25s}
+  .wa-fab svg{display:block;width:27px;height:27px}
+  .wa-fab:active{background:var(--hi,#FF5A1F)}
+  .wa-fab:focus-visible{outline:2px solid #F2EACF;outline-offset:3px}
+  html.menu-open .wa-fab{opacity:0;visibility:hidden}
+}
