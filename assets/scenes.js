@@ -34,7 +34,7 @@ var CTA=ENZ.CTA;   /* (12 Dec) the one CTA setting now lives in assets/site.js *
 // Data from the public blend key (BLENDS, FULL for blend 31's fourth base note, DESC)
 // sc: placeholder scene colours (top, bottom), picked from different parts of the colour wheel
 var BL = [
-  {n:2,name:"Tamu Orchard",top:["Crisp apple","Coconut","Heliotrope"],heart:["Madagascar vanilla","Palo santo","Powdered vanilla"],base:["White musk","Tonka","Sandalwood"],
+  {n:2,name:"Tamu Orchard",top:["Crisp apple","Coconut","Heliotrope"],heart:["Madagascar vanilla","Palo santo","Apple blossom"],base:["White musk","Tonka","Sandalwood"],
    desc:"Tamu means sweet in Swahili. Wear it, and every room you walk into gets a little sweeter because of your presence. You are the one people are glad to see. The warm hello, the easy laugh, the hand they want to hold. Vanilla with a splash of creamy coconut melts over your skin, with a hint of crisp apple, fresh from a sunlit branch. It is why everyone you meet today takes a little of it with them, and remembers how sweet you were all day.",
    col:["#b9cf6a","#e8d7a8","#d9c7a0"], sc:["#ece4b4","#a9b86a","#4f6a32"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette (TJ, 3 Dec): cream words for Home, About and the chosen tag, apple red for the lit number, deep orchard green glass
@@ -100,7 +100,7 @@ var BL = [
    nameStyle:{kind:"press", inner:true, tint:"165,69,42", op:0.8, d:0},   // (TJ, 3 Dec) the white glass name vanished into the pale sky: a soft see-through colour instead, clay since 16 Dec
    seal:{wide:[0.156,0.335], tall:[0.25,0.532]},   // tall: where TJ sketched it, on the grass just below the horizon (15 Nov)
    // order of the note pictures in the pop-up, tall and low alternating (the note data above keeps its own order)
-   row:{top:["Blackcurrant","Neroli","African marigold"], heart:["Violet","Jasmine","Cyclamen"], base:["Cedar","Vetiver","Musk"]},
+   row:{top:["Blackcurrant","Neroli","African marigold"], heart:["Violet","Jasmine","Cyclamen"], base:["Vetiver","Cedar","Musk"]},
    // three layer scene: sky with the people and tree taken out, then the glass name, then people, lion, tree and land in front
    layers:{wide:{w:2752,h:1536,sky:"img/omeya-dew-sky.webp",fg:"img/omeya-dew-fg.webp"},
            tall:{w:1536,h:2752,sky:"img/omeya-dew-sky-tall.webp",fg:"img/omeya-dew-fg-tall.webp"}}},
@@ -126,7 +126,7 @@ var BL = [
            tall:{w:2178,h:4852,head:0.452,zoom:0.94,midX:0.4875,sky:"img/timbila-royale-sky-tall.webp?v=royale2",fg:"img/empty-fg.webp"}}},
    // phone (4 Dec): the tall picture has plain darkness added above (450px) and a dark floor below (530px), so it is fitted by the
    // screen width; zoom 0.94 trims the spare edge so his shoe (0.009) and her fingertips (0.966) both stay on screen; midX centres that span
-  {n:37,name:"Sabo Silk",top:["Blueberry","Grapefruit","Bergamot"],heart:["Magnolia","Jasmine","Ginger"],base:["Musk","Cedar","Amber"],
+  {n:37,name:"Sabo Silk",top:["Blueberry","Grapefruit","Bergamot"],heart:["Magnolia","Ginger","Jasmine"],base:["Musk","Cedar","Amber"],
    desc:"Sabo means new in Hausa, and with you, every day feels brand new. You are on top of the world, and the whole city is yours. You are with the one everybody else was hoping for. Nothing is out of reach, and the best part of the day is still ahead. Fresh and fruity, with bright blueberry and a hint of spice. It is light enough to wear every day. That is why they look at you, and forget the view.",
    col:["#5a6ad0","#e0c0d0","#c0a888"], sc:["#a9b8e8","#5a6ab0","#1e2a5e"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette: warm dusk amber words (opposite the page's blue), deep navy glass, periwinkle for the lit number
@@ -716,11 +716,11 @@ function grpEls(){ if(!GRPL.length||GRPL[0].parentNode!==noteRow){ GRPL=TIERS.ma
 // Per note, in row order: x = centre offset from the group's centre as a share of the group width, y = foot raised above the baseline as a share of the
 // flat picture height (ph0), s = size multiplier on the flat size, z = stacking order (higher is in front).
 var NOTE_PLACE={
-  "timbila-truffle-royale":{top:[{x:-0.28,y:0,s:1.2,z:2}, {x:0,y:0.5,s:1.35,z:1}, {x:0.25,y:0,s:1.5,z:2}], heart:[{x:-0.25,y:0,s:1.3,z:2}, {x:0,y:0.42,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.33,y:0,s:1.05,z:2}, {x:-0.07,y:0.05,s:1.1,z:1}, {x:0.22,y:0,s:1.05,z:2}]},
-  "velvet-zawadi":{top:[{x:-0.25,y:0,s:1.35,z:2}, {x:0,y:0.38,s:1.2,z:1}, {x:0.25,y:0,s:1.35,z:2}], heart:[{x:-0.25,y:0,s:1.35,z:2}, {x:0,y:0.42,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.3,y:0,s:1.2,z:2}, {x:-0.05,y:0.2,s:1,z:1}, {x:0.26,y:0,s:1.1,z:2}]},
-  "ruby-oba":{top:[{x:-0.25,y:0,s:1.3,z:2}, {x:0,y:0.4,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.3,y:0,s:1.2,z:2}, {x:-0.05,y:0.15,s:1,z:1}, {x:0.28,y:0,s:1.1,z:2}]},
-  "oud-panga":{top:[{x:-0.25,y:0,s:1.3,z:2}, {x:-0.02,y:0.4,s:1.35,z:1}, {x:0.25,y:0,s:1.3,z:2}], base:[{x:-0.3,y:0,s:1.3,z:2}, {x:-0.1,y:0.1,s:1.1,z:1}, {x:0.28,y:0,s:1.25,z:2}]},
-  "tamu-orchard":{top:[{x:-0.25,y:0.5,s:1.1,z:1}, {x:0,y:0,s:1,z:2}, {x:0.333,y:0,s:1,z:2}], heart:[{x:-0.32,y:0,s:1.4,z:2}, {x:0,y:0.45,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.27,y:0.56,s:1.25,z:1}, {x:-0.13,y:0,s:1.1,z:2}, {x:0.28,y:0,s:1.05,z:2}]},
+  "timbila-truffle-royale":{top:[{x:-0.28,y:0,s:1.2,z:2}, {x:0,y:0.5,s:1.35,z:1}, {x:0.25,y:0,s:1.5,z:2}], heart:[{x:-0.25,y:0,s:1.3,z:2}, {x:0,y:0.42,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.31,y:0.56,s:1.1,z:1}, {x:-0.11,y:0,s:1.25,z:2}, {x:0.25,y:0,s:1.05,z:2}]},
+  "velvet-zawadi":{top:[{x:-0.25,y:0,s:1.35,z:2}, {x:0,y:0.38,s:1.2,z:1}, {x:0.25,y:0,s:1.35,z:2}], heart:[{x:-0.25,y:0,s:1.35,z:2}, {x:0,y:0.42,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.25,y:0.52,s:1.5,z:1}, {x:-0.13,y:0,s:1.1,z:2}, {x:0.28,y:0,s:1.1,z:2}]},
+  "ruby-oba":{top:[{x:-0.25,y:0,s:1.3,z:2}, {x:0,y:0.4,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.25,y:0.52,s:1.5,z:1}, {x:-0.13,y:0,s:1.1,z:2}, {x:0.28,y:0,s:1.1,z:2}]},
+  "oud-panga":{top:[{x:-0.25,y:0,s:1.3,z:2}, {x:-0.02,y:0.4,s:1.35,z:1}, {x:0.25,y:0,s:1.3,z:2}], base:[{x:-0.3,y:0.56,s:1.15,z:1}, {x:-0.13,y:0,s:1.15,z:2}, {x:0.28,y:0,s:1.15,z:2}]},
+  "tamu-orchard":{top:[{x:-0.25,y:0.5,s:1.1,z:1}, {x:0,y:0,s:1,z:2}, {x:0.333,y:0,s:1,z:2}], heart:[{x:-0.32,y:0,s:1.4,z:2}, {x:-0.08,y:0.45,s:1.15,z:1}, {x:0.31,y:0,s:1,z:2}], base:[{x:-0.27,y:0.56,s:1.25,z:1}, {x:-0.13,y:0,s:1.1,z:2}, {x:0.28,y:0,s:1.05,z:2}]},
   "sabo-silk":{top:[{x:-0.2,y:0,s:1.15,z:2}, {x:0,y:0.42,s:1.3,z:1}, {x:0.25,y:0,s:1.25,z:2}], base:[{x:-0.34,y:0,s:1.15,z:2}, {x:-0.02,y:0.06,s:1,z:1}, {x:0.3,y:0,s:0.9,z:2}]}
 };
 function drawTiles(t,time){
