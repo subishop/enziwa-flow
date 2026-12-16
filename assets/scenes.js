@@ -215,7 +215,7 @@ function preFor(j){ return (j>=0 && j<BL.length && BL[j].bot) ? BL[j].bot+"b" : 
 if(START_J>=0) layerImgs(START_J, innerWidth/innerHeight<0.9 ? "tall" : "wide");
 layerImgs(HERO, innerWidth/innerHeight<0.9 ? "tall" : "wide");
 // note pictures for blends with a pop-up load quietly once the scene and frames are on their way, so the pop-up opens full
-setTimeout(function(){ var mob=innerWidth<=700; BL.forEach(function(b){ if(!b.row) return; TIERS.forEach(function(t){ b[t].forEach(function(nm){ noteAsset(nm); if(mob && HEADS[slug(nm)]) noteAsset(nm,1); }); }); }); },2500);
+setTimeout(function(){ var mob=innerWidth<=700; BL.forEach(function(b){ if(!b.row) return; TIERS.forEach(function(t){ b[t].forEach(function(nm){ noteAsset(nm); }); }); }); },2500);
 bset("b"); BL.forEach(function(b,j){ if(b.bot) bset(preFor(j)); });
 // per blend mist and masks load on demand: the current blend and the next one
 var MIST=BL.map(function(){return []}), MASK=BL.map(function(){return []});
@@ -572,7 +572,7 @@ function noteAsset(nm,wide){        // wide: the lying-down version made for the
   qload(n.img,"img/"+k+".webp",6); qload(n.dep,"img/"+k+"-depth.webp",6); return n;   // notes come last unless the pop-up is opened
 }
 function fillPop(j){
-  var b=BL[j]; $("pNum").textContent="No. "+b.n; $("pName").textContent=b.name; $("pDesc").textContent=b.desc;
+  readMore(0); var b=BL[j]; $("pNum").textContent="No. "+b.n; $("pName").textContent=b.name; $("pDesc").textContent=b.desc;
   noteRow.innerHTML=""; TILES=[];
   TIERS.forEach(function(t,ti){            // nine slots in order: top notes left, heart middle, base right
     ((b.row&&b.row[t])||b[t]).forEach(function(nm){
@@ -581,49 +581,54 @@ function fillPop(j){
       var tg=document.createElement("span"); tg.className="tag"; tg.innerHTML="<b></b><i></i>"; tg.firstChild.textContent=nm; tg.lastChild.textContent=TL[t];
       var hl=document.createElement("span"); hl.className="hl"; var hd=document.createElement("span"); hd.className="hd";
       bt.appendChild(cv); bt.appendChild(hl); bt.appendChild(hd); bt.appendChild(tg); bt.onclick=function(e){openCard(nm,t,bt,e)}; noteRow.appendChild(bt);
-      TILES.push({el:bt, cv:cv, tg:tg, hl:hl, hd:hd, n:noteAsset(nm), nw:(mq.matches&&HEADS[slug(nm)])?noteAsset(nm,1):null, nm:nm, w:0, k:TILES.length});
-      [TILES[TILES.length-1].n, TILES[TILES.length-1].nw].forEach(function(a){ if(a){ qnow(a.img); qnow(a.dep); } });   // pop-up open: its notes start downloading at once
+      TILES.push({el:bt, cv:cv, tg:tg, hl:hl, hd:hd, n:noteAsset(nm), nm:nm, tier:t, w:0, k:TILES.length});
+      [TILES[TILES.length-1].n].forEach(function(a){ if(a){ qnow(a.img); qnow(a.dep); } });   // pop-up open: its notes start downloading at once
     });
   });
 }
-// Phones (TJ, 15 Nov): the pop-up is tall, so the notes run down the right side like the perfume pyramid,
-// top notes at the top, heart in the middle, base at the bottom, using the lying-down pictures; each tag sits to its left.
-// The text keeps the left column and the bottle stands at the bottom left.
-// Phones: every tag sits at the right edge (TJ, 15 Nov). Each plant is placed so its flower heads end just before its own
-// tag, so a long name (AFRICAN MARIGOLD) pushes its plant further left than a short one. HEADS = how far across the
-// lying-down picture (from its left) the heads or blades reach; the stem runs on under the tag and off the edge.
-var HEADS={"neroli":.55, "african-marigold":.38, "violet":.55, "jasmine":.5, "cyclamen":.55, "vetiver":.6, "rose":.3, "magnolia":.38, "heliotrope":.45};
+// Phones (16 Dec 2026, TJ): text on top, full width, the description cut to three lines with a "Read more" button (it swaps the notes
+// for the whole description). Under it the notes use the full width of the pop-up as three rows, Top, Heart, Base, each led by a small
+// tier label. In a row the notes are spread evenly in equal cells; each upright picture is fitted whole into its cell (never cropped), its
+// bottom on the row's baseline, with its name under it, centred and free to wrap inside the cell. No leader lines. The rows share the
+// height between the text and the bottom border, so no name or picture can meet another.
+var pMore=document.createElement("button"); pMore.type="button"; pMore.id="pMore"; pMore.textContent="Read more";
+$("pDesc").parentNode.insertBefore(pMore,$("pDesc").nextSibling);
+var readOpen=0;
+function readMore(on){ readOpen=on?1:0; veil.classList.toggle("rd",!!readOpen); pMore.textContent=readOpen?"Show notes":"Read more"; if(!readOpen) veil.querySelector(".pin").scrollTop=0; }
+pMore.onclick=function(e){ e.stopPropagation(); readMore(!readOpen); };
+var TIERL=[];
 function drawTilesPhone(t,time,R,line,d){
-  var colL=R.x+R.w*0.5, colR=R.x+R.w+6, y0=R.y+58, rh=(line-y0)/Math.max(9,TILES.length);   // (7 Dec) Omeya Dew has ten notes
-  TILES.forEach(function(tl){
-    // (TJ, 4 Dec) the stems (the HEADS notes) always lie sideways on phones: if the pop-up was built at computer size (Chrome's
-    // phone preview switched on later) the lying-down picture is fetched now, and the upright one is never shown in its place
-    // unless the lying-down one fails to load. Fruits, woods and pods have no lying-down picture and stay upright.
-    if(!tl.nw && HEADS[slug(tl.nm)]){ tl.nw=noteAsset(tl.nm,1); qnow(tl.nw.img); qnow(tl.nw.dep); }
-    var k=tl.k, n=tl.nw?(tl.nw.ok===-1?tl.n:tl.nw):tl.n, has=n.ok===3&&NG; tl.el.style.display=has?"block":"none"; tl.tg.style.visibility=has?"":"hidden"; if(!has) return;
-    var kind=NOTE_KIND[slug(tl.nm)]||{}, asp=n.img.naturalWidth/n.img.naturalHeight;
-    var h=Math.round(rh*(kind.rest?1.3:1.5)), w=Math.round(h*asp), maxW=colR-colL+12; if(w>maxW){ w=Math.round(maxW); h=Math.round(w/asp); }
-    var key2=w+"x"+h+(n===tl.nw?"w":"");
-    if(tl.w!==key2){ tl.w=key2; tl.cv.style.width=w+"px"; tl.cv.style.height=h+"px"; tl.cv.width=Math.round(w*d); tl.cv.height=Math.round(h*d); }
-    // stems point right and run off the edge of the panel (TJ, 15 Nov); the flowers face in. Resting pieces stay inside.
-    // plants: about half the picture (the stem, or vetiver's roots) runs past the right edge, the heads stay inside;
-    // plants are drawn above the resting pieces so their heads are never hidden. Overlaps and sizes as TJ likes them.
-    if(tl.tg.parentNode!==noteRow){ noteRow.appendChild(tl.tg); tl.tg.style.zIndex=100; }
-    var tw=tl.tg.offsetWidth||80, tagL=R.x+R.w-6-tw;
-    var right=kind.rest?colR-[0,16,6][k%3]:Math.max(colL-8,tagL-6-(HEADS[slug(tl.nm)]||.5)*w)+w, bottom=y0+rh*(k+1)+4;
-    tl.el.style.left=(right-w)+"px"; tl.el.style.bottom=Math.max(0,line-bottom)+"px"; tl.el.style.zIndex=(kind.rest?0:20)+20-k;
-    var r=ease(rng(t,0.50+k*0.025,0.74+k*0.025));                  // each one slides in from the right edge in turn
-    tl.el.style.clipPath="inset(-40% -20% -20% "+((1-r)*160-60).toFixed(1)+"%)"; tl.el.style.transform="translateX("+((1-r)*20).toFixed(1)+"px)";
-    tl.el.style.pointerEvents=t>0.9?"auto":"none";
-    // tag: plants carry it on the stem near the right edge of the panel; resting pieces carry it at their top left corner.
-    // Never in the text column.
-    // tags live on their own top layer on phones, so no picture can cover or clip them.
-    // Resting pieces keep their tag at the right edge; plants carry it just left of the flower heads, never on them.
-    var bTop=bottom-h; tl.tg.style.transform="translate(-100%,-50%)";
-    tl.tg.style.left=(R.x+R.w-6)+"px"; tl.tg.style.top=(bTop+h*(kind.rest?0.4:0.5))+"px";
-    var tv=ease(rng(t,0.80+k*0.01,0.95+k*0.01)); tl.tg.style.opacity=tv; tl.hl.style.opacity=0; tl.hd.style.opacity=0;
-    var c2=tl.cv.getContext("2d"); c2.clearRect(0,0,tl.cv.width,tl.cv.height);
-    c2.drawImage(NG(n,tl.cv.width,tl.cv.height,time,RM?0:tx*2,RM?0:ty*2,k*1.7,kind.rest?0:0.35),0,0);
+  if(!TIERL.length||TIERL[0].parentNode!==noteRow){ TIERL=TIERS.map(function(tr){ var s=document.createElement("span"); s.className="tier"; s.textContent=TL[tr]; noteRow.appendChild(s); return s; }); }
+  if(readOpen){ TILES.forEach(function(tl){ tl.el.style.display="none"; tl.tg.style.visibility="hidden"; }); TIERL.forEach(function(s){ s.style.opacity=0; }); return; }
+  var pb=pMore.getBoundingClientRect().bottom, top=(pb>R.y?pb:R.y+150)+6, bot=line-28, padX=10, LAB=10, GAP=3, rows=[], hmax=0;
+  TIERS.forEach(function(tr,ri){ rows[ri]=TILES.filter(function(tl){ return tl.tier===tr; }); });
+  rows.forEach(function(row){
+    var cw=(R.w-2*padX)/Math.max(1,row.length);
+    row.forEach(function(tl){ tl.tg.style.width=Math.floor(cw-8)+"px"; tl.th=tl.tg.offsetHeight||12; });
+    row.nh=row.reduce(function(m,tl){ return Math.max(m,tl.th); },0); row.cw=cw;
+  });
+  var fixed=0; rows.forEach(function(row){ fixed+=LAB+GAP+row.nh+GAP+4; });   // label, picture, name, and a gap before the next row
+  var ph=Math.max(24,Math.min(120,(bot-top-fixed)/3)), y=top;
+  rows.forEach(function(row,ri){
+    var s=0.025, k0=row.length?row[0].k:0, lab=TIERL[ri];
+    lab.style.left=(R.x+padX+4)+"px"; lab.style.top=y+"px"; lab.style.opacity=row.length?ease(rng(t,0.46+k0*s,0.66+k0*s)):0;
+    var base=y+LAB+GAP+ph;
+    row.forEach(function(tl,ci){
+      var k=tl.k, n=tl.n, has=n.ok===3&&NG; tl.el.style.display=has?"block":"none"; tl.tg.style.visibility=has?"":"hidden"; if(!has) return;
+      var kind=NOTE_KIND[slug(tl.nm)]||{}, asp=n.img.naturalWidth/n.img.naturalHeight, cw=row.cw;
+      var w=Math.min(cw-6,ph*asp), h=w/asp; w=Math.round(w); h=Math.round(h);
+      var key2=w+"x"+h; if(tl.w!==key2){ tl.w=key2; tl.cv.style.width=w+"px"; tl.cv.style.height=h+"px"; tl.cv.width=Math.round(w*d); tl.cv.height=Math.round(h*d); }
+      var cx=R.x+padX+cw*(ci+0.5);
+      if(tl.tg.parentNode!==noteRow){ noteRow.appendChild(tl.tg); }
+      tl.el.style.left=(cx-w/2)+"px"; tl.el.style.bottom=(line-base)+"px"; tl.el.style.zIndex=1; tl.el.style.clipPath="none";
+      var r=ease(rng(t,0.50+k*s,0.72+k*s));                          // each one fades and rises in turn
+      tl.el.style.opacity=r.toFixed(3); tl.el.style.transform="translateY("+((1-r)*14).toFixed(1)+"px)"; tl.el.style.pointerEvents=t>0.9?"auto":"none";
+      tl.tg.style.transform="none"; tl.tg.style.left=(cx-cw/2+4)+"px"; tl.tg.style.top=(base+GAP)+"px"; tl.tg.style.zIndex=2;
+      tl.tg.style.opacity=ease(rng(t,0.55+k*s,0.75+k*s)); tl.hl.style.opacity=0; tl.hd.style.opacity=0;
+      var c2=tl.cv.getContext("2d"); c2.clearRect(0,0,tl.cv.width,tl.cv.height);
+      c2.drawImage(NG(n,tl.cv.width,tl.cv.height,time,RM?0:tx*2,RM?0:ty*2,k*1.7,kind.rest?0:0.35),0,0);
+    });
+    y+=LAB+GAP+ph+GAP+row.nh+GAP+4;
   });
 }
 // one shared WebGL painter brings every picture to life: depth parallax with the pointer or phone tilt, a soft breeze, a slow glint of light
@@ -746,7 +751,7 @@ function openPop(e){
   pop.i=sealJ; fillPop(sealJ); pop.goal=1; document.documentElement.classList.add("popgoal"); key="";
   if(SCENT) setTimeout(function(){ if(pop.goal===1) $("popX").focus({preventScroll:true}); },60);
 }
-function closePop(){ var was=pop.goal===1; pop.goal=0; document.documentElement.classList.remove("popgoal"); if(was&&SCENT) $("explore").focus({preventScroll:true}); }
+function closePop(){ var was=pop.goal===1; readMore(0); pop.goal=0; document.documentElement.classList.remove("popgoal"); if(was&&SCENT) $("explore").focus({preventScroll:true}); }
 // (TJ, 6 Dec) every chevron, beside the big name or in the pop up, slides the whole page sideways onto the blend either side and
 // lands as it is now: pop up open stays open, shut stays shut. Nothing closes, sprays or reopens. A still of this page (scene,
 // glass, border, notes, bottle) slides out while the next page, already at rest, slides in beside it.
@@ -813,15 +818,9 @@ var btop=$("btop"), bctx=btop.getContext("2d"), bNow={set:"d",j:SQ.down-1,pre:"b
 var BW=150, CTOP=146, CAPH=96, BH=SQ.base-146, CAPHALF=48, BODYHALF=75;
 // TJ, 15 Nov: big, at the far right, about 60% of the cap rising over the top edge, the base sinking behind the plants
 // (vetiver overlaps it); drawn behind the notes and tags. The cap stays clear of the blend name and the close button.
-function bottleTarget(){
-  var R=popRect(), mob=mq.matches, ceil=R.y+R.h-(mob?Math.min(R.h*0.34,260):Math.min(R.h*0.5,400)), s2, yt, xc;
-  if(mob){   // phone: standing on the bottom line, centred halfway between the left edge and the motif; as large as TJ asked
-             // (double) but never over the text or the Order button, and only a little past the left border
-    xc=R.x+R.w*0.25;
-    var ob=$("pDesc").getBoundingClientRect(), obB=ob.height?ob.bottom:R.y+R.h*0.45;   // (7 Dec) under the words: the Order button now sits outside the pop-up
-    s2=Math.min(2*Math.min(R.h*0.42,280)/BH, (R.y+R.h-4-(obB+10))/BH, (xc-(R.x-24))/BODYHALF);
-    yt=R.y+R.h-4-BH*s2; }
-  else {
+function bottleTarget(){      // computers only: on phones the pop-up bottle fades away (16 Dec 2026, TJ), see drawBottleTop
+  var R=popRect(), ceil=R.y+R.h-Math.min(R.h*0.5,400), s2, yt, xc;
+  {
     s2=Math.min(1.9,0.62*R.h/(BH-0.6*CAPH));
     var ps=PS[pop.i], wr=ps&&!SCENT?(W-ps.w)/2+(NAMEBOX.x+NAMEBOX.w)*ps.w+16:-1e9;
     s2=Math.min(s2,(R.x+R.w+10-wr)/(CAPHALF+BODYHALF));             // room between the name and the right edge
@@ -837,11 +836,11 @@ function drawBottleTop(t){
   btop.style.display=on?"block":"none"; if(!on) return;
   if(btop.width!==Math.round(W*dpr)){ btop.width=Math.round(W*dpr); btop.height=Math.round(H*dpr); }
   bctx.setTransform(dpr,0,0,dpr,0,0); bctx.clearRect(0,0,W,H);
-  var m=ease(rng(t,0,0.55)), cap=ease(rng(t,0,0.42)), A=phoneSpot(pop.i)||frameRect(1), B=bottleTarget();
+  var m=ease(rng(t,0,0.55)), cap=ease(rng(t,0,0.42)), A=phoneSpot(pop.i)||frameRect(1), B=mq.matches?A:bottleTarget();
   var r=A.map(function(v,n){return v+(B[n]-v)*m}), BS=bset(bNow.pre), D=SQ.down-1, d0;
   if(bNow.set==="l") d0=(1-bNow.j/(SQ.lift-1))*D; else if(bNow.set==="d") d0=bNow.j; else d0=D;   // cap position when it left the scene
   bctx.imageSmoothingEnabled=true; bctx.imageSmoothingQuality="high";
-  if(SCENT){ if(B[2]<SQ.w*0.12){ bctx.globalAlpha=1-m; r=A; }   // a very small phone: no room beside the words, so the bottle fades instead
+  if(SCENT){ if(mq.matches||B[2]<SQ.w*0.12){ bctx.globalAlpha=1-m; r=A; }   // phones (16 Dec 2026): the notes need the whole pop-up, so the bottle fades out as it opens and back in as it closes; also a very small target
     drawRealBottle(bctx,r[0],r[1],r[2],r[3],0,pop.i); bctx.globalAlpha=1; return; }
   if(bNow.set==="s"||bNow.set==="o"){                                 // mid spin: cross from the turning frame to the front, cap on
     var sf=pick(BS[bNow.set],bNow.j); if(sf){ bctx.globalAlpha=1-cap; drawF(bctx,sf,r[0],r[1],r[2],r[3]); }
@@ -866,7 +865,7 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closePop()
 if(SCENT){ (function(){
   var od=veil.querySelector(".order"); if(od&&od.parentNode) od.parentNode.removeChild(od);   // the call to action below does this job
   var bar=document.createElement("div"); bar.id="sbar";
-  bar.innerHTML='<button type="button" id="explore" aria-haspopup="dialog" aria-controls="veil">Explore the notes</button>'+
+  bar.innerHTML='<button type="button" id="explore" aria-haspopup="dialog" aria-controls="veil">Explore this scent</button>'+
     '<a id="scentCta" data-cta href="'+CTA.url+'">'+(CTA.mode==="order"?"Order on WhatsApp":CTA.label)+'</a>';
   document.body.appendChild(bar); $("explore").onclick=openPop;
 })(); }
@@ -1279,7 +1278,7 @@ function setEx(ok,pp){   // the explore part slides out of the chosen tag when t
   if(pp!==exPop){ exPop=pp; pillN.classList.toggle("popped",pp); }
 }
 function notesFirst(i,p){ var b=BL[i]; if(!b||!b.row) return; var mob=innerWidth<=700;   // (6 Dec) a blend's notes load right after its own scene
-  TIERS.forEach(function(t){ ((b.row&&b.row[t])||b[t]).forEach(function(nm){ [noteAsset(nm), mob&&HEADS[slug(nm)]?noteAsset(nm,1):null].forEach(function(a){ if(a){ qpri(a.img,p); qpri(a.dep,p); } }); }); }); }
+  TIERS.forEach(function(t){ ((b.row&&b.row[t])||b[t]).forEach(function(nm){ [noteAsset(nm)].forEach(function(a){ if(a){ qpri(a.img,p); qpri(a.dep,p); } }); }); }); }
 function wheelPick(i){ SK.cur=i; pageAddr(i); pillN.classList.toggle("idle",i<0);      // called whenever the page heads for a blend, or for Home
   if(i>=0){ notesFirst(i,2.5); notesFirst((i+1)%BL.length,4.5); notesFirst((i-1+BL.length)%BL.length,4.5); }
   if(CTA.mode==="order"){ pillWa.setAttribute("data-wa",i>=0?BL[i].n+" "+BL[i].name:""); pillWa.setAttribute("aria-label","Order "+(i>=0?BL[i].name+" ":"")+"on WhatsApp"); }

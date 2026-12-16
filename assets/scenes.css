@@ -373,6 +373,8 @@ html.lite .tchev{filter:none}
   box-shadow:0 4px 14px rgba(60,40,10,.14);padding:5px 11px 4px;text-align:center;white-space:nowrap;pointer-events:none;z-index:2}
 #noteRow .tag b{display:block;font:500 11px var(--label);letter-spacing:.16em;text-transform:uppercase;color:var(--pop,var(--blue))}
 #noteRow .tag i{display:block;font:400 8.5px var(--label);letter-spacing:.26em;text-transform:uppercase;color:#8a7a55;font-style:normal;margin-top:2px}
+#noteRow .tier{display:none}   /* phones only, see the phone block below */
+#pMore{display:none}
 #noteRow .hl{position:absolute;height:1px;background:var(--popl,rgba(17,107,158,.5));transform-origin:0 50%;pointer-events:none;z-index:1}
 #noteRow .hd{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--pop,var(--blue));transform:translate(-50%,-50%);z-index:1}
 #card{z-index:45}
@@ -381,10 +383,17 @@ html.lite .tchev{filter:none}
 #noteRow{z-index:35 !important}
 #veil .pin{overscroll-behavior:contain}
 @media (max-width:700px){ #seal{font-size:9.8px}
-  #veil .pin{padding:40px 18px 20px}
-  #veil .name{font-size:30px} #veil .desc{font-size:13.5px}
-  #noteRow .tag{padding:3px 7px 2px} #noteRow .tag b{font-size:9.5px;letter-spacing:.12em} #noteRow .tag i{font-size:7.5px}
-  #veil .pleft{max-width:47%}   /* phones: the notes take the right half, the text the left (47%: the longer descriptions ran under the fruit) */
+  /* (16 Dec 2026, TJ) phones: text across the full width on top (description cut to three lines, "Read more" opens it in place of the notes),
+     the notes in three full-width rows under it, names under the pictures with no box (drawTilesPhone in scenes.js) */
+  #veil .pin{padding:30px 18px 20px}
+  #veil .name{font-size:30px} #veil .desc{font-size:13.5px;max-width:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;margin-top:6px}
+  #veil.rd .desc{display:block;overflow:visible}
+  #veil .pleft{max-width:none}
+  #pMore{display:block;margin:5px 0 0;padding:3px 0;border:0;background:none;cursor:pointer;color:var(--pop,var(--blue));font:500 10px/1 var(--label);letter-spacing:.2em;text-transform:uppercase;-webkit-tap-highlight-color:transparent}
+  #noteRow .tag{background:none;border:0;box-shadow:none;padding:0;white-space:normal;text-align:center;box-sizing:border-box}
+  #noteRow .tag b{font:500 9.3px/1.25 var(--label);letter-spacing:.1em;color:var(--pop,var(--blue))} #noteRow .tag i{display:none}
+  #noteRow .tier{display:block;position:absolute;font:500 9px/10px var(--label);letter-spacing:.26em;text-transform:uppercase;color:var(--pop,#8a7a55);pointer-events:none;white-space:nowrap}
+  #noteRow canvas{filter:drop-shadow(0 4px 8px rgba(60,40,10,.16))}
   /* (TJ, 7 Dec) phones: the call to action stays at the bottom, by the thumb, in the same place as when the pop-up is shut;
      the Order button inside the pop-up goes, giving the words its room */
   #veil .order{display:none}
