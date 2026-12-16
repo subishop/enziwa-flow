@@ -119,7 +119,7 @@
     if(document.fonts&&document.fonts.ready) document.fonts.ready.then(q);
     window.addEventListener("load",q); place(); setTimeout(q,300); }
 
-  /* (16 Dec 2026, TJ) phones: a round WhatsApp button fixed in the bottom right corner of every page, in the page's own colours. On a scent
+  /* (16 Dec 2026, TJ) phones: a WhatsApp button fixed in the bottom right corner of every page. On a scent
      the message names that scent (read from the address, which follows the chevrons). Not on the quiz: its answers fill that corner. */
   function waFab(){
     if(/\/find-your-scent\//.test(location.pathname) || document.querySelector(".wa-fab")) return;
