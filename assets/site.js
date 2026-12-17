@@ -138,8 +138,8 @@ if(/(^|\.)(github\.io|workers\.dev)$/.test(location.hostname)){ var nx=document.
       box=document.createElement("div"); box.className="offer"; box.setAttribute("role","dialog"); box.setAttribute("aria-modal","true"); box.setAttribute("aria-labelledby","offerH");
       box.innerHTML='<div class="o-dim"></div><div class="o-card" tabindex="-1"><button type="button" class="o-x" aria-label="Close"><i></i><i></i></button>'+
         '<div class="o-pic"><img src="'+ROOT+'img/collection-bottle-oud-panga.webp" alt="" width="377" height="633"><img class="o-cap" src="'+ROOT+'img/collection-cap.webp" alt="" width="320" height="414"></div>'+
-        '<div class="o-txt"><h2 id="offerH">Get up to 20K off your bottle</h2><p>Find your scent, join the list and bring your friends. You get 5K Ush off for each friend who joins.</p>'+
-        '<a class="o-go" href="'+CTA.url+'">Find my scent</a><button type="button" class="o-no">No thanks</button></div></div>';
+        '<div class="o-txt"><h2 id="offerH">Join the Priority List</h2><p>Discounts, special offers and early releases, before anyone else. Take our one minute scent quiz to join.</p>'+
+        '<a class="o-go" href="'+CTA.url+'">Join the list</a><button type="button" class="o-no">No thanks</button></div></div>';
       box.addEventListener("click",function(e){ e.stopPropagation(); if(e.target.closest(".o-x,.o-no,.o-dim")) close(); });
       ["wheel","touchmove","pointerdown","touchstart"].forEach(function(n){ box.addEventListener(n,function(e){ e.stopPropagation(); if((n==="wheel"||n==="touchmove")&&e.cancelable) e.preventDefault(); },{passive:false}); });
       document.body.appendChild(box); box.offsetWidth; box.classList.add("in"); document.addEventListener("keydown",key,true); box.querySelector(".o-card").focus({preventScroll:true}); }
