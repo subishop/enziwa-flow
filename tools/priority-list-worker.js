@@ -10,6 +10,9 @@
    HOW IT WORKS AT LAUNCH (TJ, 17 Dec 2026): the thank you screen says where to smell the scents, and its one button opens WhatsApp
    with her booking message written. TJ answers on 0773 344 075. Emails go out by themselves.
 
+   One list for everyone (TJ): people.source says how they joined (quiz, friend, launch page, whatsapp, in person, other), so groups can be
+   messaged later. Only people who did the quiz get the automatic emails. Someone already on the list who does the quiz keeps their place.
+
    Money off rules (TJ): 5K Ush for each friend who takes the quiz through your link and joins the list. At most 20K off one bottle, the rest
    carries over. The friend gets no discount, only the same messages and their own link. Friends are counted by themselves, through the code in
    the link. A friend who joined on the same phone as the sharer is marked, and TJ decides. Nothing is taken off by itself.
@@ -78,13 +81,24 @@ async function join(req, env, url) {
   const key = emailKey(email), codes = a => Array.isArray(a) ? a.map(x => str(x, 12)).slice(0, 10).join(",") : "";
   const agreed = str(b.agreed, 300); if (!agreed) return json({ error: "data" }, 400);
 
+  let by = str(b.invitedBy, 4).toUpperCase();
+  if (by && !(await env.DB.prepare("SELECT 1 FROM people WHERE code=?1").bind(by).first())) by = "";
   const found = (await env.DB.prepare("SELECT * FROM people WHERE email_key=?1 OR phone=?2").bind(key, phone).all()).results;
   const byMail = found.find(p => p.email_key === key), byPhone = found.find(p => p.phone === phone);
   const site = url.origin, device = /^[a-f0-9]{32}$/.test(b.device) ? b.device : "", net = await netMark(env, ip);
 
   /* One phone and one inbox per person. A mistyped phone or email can be put right by joining again, but only on the same device within a day,
      so nobody can change someone else's details. */
-  const mine = p => !!device && p.device === device && minutesSince(p.created_at) < 1440;
+  const known = byPhone || byMail;
+  if (known && !known.scent) {                         // already on the list another way (old launch page, WhatsApp, in person) and now did the quiz
+    if (byPhone && byMail && byPhone.id !== byMail.id) return json({ error: "phone_used" }, 409);
+    const p = await env.DB.prepare(`UPDATE people SET name=?1, phone=?2, country=?3, email=?4, email_key=?5, scent=?6, ranked=?7, dislikes=?8, agreed=?9, agreed_at=?10, quiz_at=?10,
+      device=?11, net=?12, invited_by=COALESCE(invited_by, CASE WHEN ?13=code THEN NULL ELSE ?13 END), stopped_at=NULL, welcome_at=NULL, welcome_tries=0 WHERE id=?14 AND scent IS NULL RETURNING *`)
+      .bind(name, phone, str(b.country, 2), email, key, b.resultScent, codes(b.ranked), codes(b.dislikes), agreed, now(), device || null, net, by || null, known.id).first();
+    if (p) await welcome(env, p, site);
+    return json({ ok: true });
+  }
+  const mine = p => !!device && p.device === device && minutesSince(p.quiz_at || p.created_at) < 1440;
   if (byMail) {                                        // this email is already on the list
     if (byMail.stopped_at) await env.DB.prepare("UPDATE people SET stopped_at=NULL, agreed=?1, agreed_at=?2 WHERE id=?3").bind(agreed, now(), byMail.id).run();
     if (byMail.phone !== phone && mine(byMail)) {
@@ -104,13 +118,11 @@ async function join(req, env, url) {
     return json({ ok: true });
   }
 
-  let by = str(b.invitedBy, 4).toUpperCase();
-  if (by && !(await env.DB.prepare("SELECT 1 FROM people WHERE code=?1").bind(by).first())) by = "";
   for (let i = 0; i < 6; i++) {
     const code = pick(4), t = token();
-    const r = await env.DB.prepare(`INSERT OR IGNORE INTO people (name,phone,country,email,email_key,scent,ranked,dislikes,code,invited_by,token,agreed,agreed_at,created_at,device,net)
-      VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?13,?14,?15) RETURNING *`)
-      .bind(name, phone, str(b.country, 2), email, key, b.resultScent, codes(b.ranked), codes(b.dislikes), code, by || null, t, agreed, now(), device || null, net).first();
+    const r = await env.DB.prepare(`INSERT OR IGNORE INTO people (name,phone,country,email,email_key,scent,ranked,dislikes,code,invited_by,token,agreed,agreed_at,created_at,quiz_at,device,net,source)
+      VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?13,?13,?14,?15,?16) RETURNING *`)
+      .bind(name, phone, str(b.country, 2), email, key, b.resultScent, codes(b.ranked), codes(b.dislikes), code, by || null, t, agreed, now(), device || null, net, by ? "friend" : "quiz").first();
     if (r) { await welcome(env, r, site); return json({ ok: true }); }
     // nothing saved: the code was taken (try another), or the same person tapped twice (already saved)
     if (await env.DB.prepare("SELECT 1 FROM people WHERE email_key=?1 OR phone=?2").bind(key, phone).first()) return json({ ok: true });
@@ -207,12 +219,12 @@ async function offer(env, p, site, only = {}) {
 }
 async function sendWaiting(env) {
   const site = env.SITE, all = async (q, ...v) => (await env.DB.prepare(q).bind(...v).all()).results, canWA = !!env.YCLOUD_KEY, canMail = !!env.RESEND_KEY;
-  if (canWA) for (const p of await all("SELECT * FROM people WHERE wa_welcome_at IS NULL AND wa_failed_at IS NULL AND stopped_at IS NULL AND wa_welcome_tries<?1 ORDER BY id LIMIT 5", MAX_TRIES)) await welcome(env, p, site, { mail: false });
-  if (canMail) for (const p of await all("SELECT * FROM people WHERE welcome_at IS NULL AND stopped_at IS NULL AND welcome_tries<?1 ORDER BY id LIMIT 5", MAX_TRIES)) await welcome(env, p, site, { wa: false });
+  if (canWA) for (const p of await all("SELECT * FROM people WHERE scent IS NOT NULL AND wa_welcome_at IS NULL AND wa_failed_at IS NULL AND stopped_at IS NULL AND wa_welcome_tries<?1 ORDER BY id LIMIT 5", MAX_TRIES)) await welcome(env, p, site, { mail: false });
+  if (canMail) for (const p of await all("SELECT * FROM people WHERE scent IS NOT NULL AND email IS NOT NULL AND welcome_at IS NULL AND stopped_at IS NULL AND welcome_tries<?1 ORDER BY id LIMIT 5", MAX_TRIES)) await welcome(env, p, site, { wa: false });
   if (env.OFFER_MESSAGES !== "on") return;
   const before = new Date(Date.now() - Number(env.OFFER_AFTER_HOURS || 24) * 3600e3).toISOString();
-  if (canWA) for (const p of await all("SELECT * FROM people WHERE created_at<?1 AND wa_welcome_at IS NOT NULL AND wa_failed_at IS NULL AND wa_offer_at IS NULL AND stopped_at IS NULL AND wa_offer_tries<?2 ORDER BY id LIMIT 5", before, MAX_TRIES)) await offer(env, p, site, { mail: false });
-  if (canMail) for (const p of await all("SELECT * FROM people WHERE created_at<?1 AND offer_at IS NULL AND stopped_at IS NULL AND offer_tries<?2 ORDER BY id LIMIT 5", before, MAX_TRIES)) await offer(env, p, site, { wa: false });
+  if (canWA) for (const p of await all("SELECT * FROM people WHERE scent IS NOT NULL AND COALESCE(quiz_at,created_at)<?1 AND wa_welcome_at IS NOT NULL AND wa_failed_at IS NULL AND wa_offer_at IS NULL AND stopped_at IS NULL AND wa_offer_tries<?2 ORDER BY id LIMIT 5", before, MAX_TRIES)) await offer(env, p, site, { mail: false });
+  if (canMail) for (const p of await all("SELECT * FROM people WHERE scent IS NOT NULL AND email IS NOT NULL AND COALESCE(quiz_at,created_at)<?1 AND offer_at IS NULL AND stopped_at IS NULL AND offer_tries<?2 ORDER BY id LIMIT 5", before, MAX_TRIES)) await offer(env, p, site, { wa: false });
 }
 
 /* Each timer run does at most 5 people per list below, to stay inside the free plan's limit on calls in one run. */
@@ -270,6 +282,7 @@ function mailHtml(p, site, subject, parts, stop) {
 const mailText = (parts, stop) => parts.map(([k, a, b, c, d]) => k === "b" ? `${a}: ${b}` : k === "card" ? `${a}\n${b}\n${c}: ${d}` : a).join("\n\n") + `\n\nENZIWA, African Artisan Perfume. Kampala, Uganda.\nStop messages: ${stop}`;
 
 /* ---------- the desk: TJ's page for the point of sale ---------- */
+const HOW = { quiz: "Did the quiz", friend: "Quiz, through a friend", "launch page": "Old launch page", whatsapp: "Messaged on WhatsApp", "in person": "Met in person", other: "Other" };
 const COOKIE = "enziwa_desk", FRIEND = 5000, MOST = 20000;
 async function desk(req, env, url) {
   const post_ = req.method === "POST";
@@ -333,7 +346,7 @@ async function desk(req, env, url) {
     const p = list[0], friends = (await env.DB.prepare("SELECT * FROM friends WHERE sharer_id=?1 ORDER BY id").bind(p.id).all()).results, bad = friends.filter(x => x.mark.startsWith("Same phone") && !x.not_counted).length;
     const last = await env.DB.prepare("SELECT * FROM uses WHERE person_id=?1 ORDER BY id DESC LIMIT 1").bind(p.id).first();
     const hid = `<input type="hidden" name="id" value="${p.id}">`, done = Number(get("done"));
-    body = `${done ? `<p class="ok">${K(done)} marked as used.</p>` : ""}<h2>${esc(p.name)}</h2><p>${esc(p.phone)}<br>${esc(SCENTS[p.scent][0])}, joined ${p.created_at.slice(0, 10)}</p>
+    body = `${done ? `<p class="ok">${K(done)} marked as used.</p>` : ""}<h2>${esc(p.name)}</h2><p>${esc(p.phone)}<br>${p.scent ? esc(SCENTS[p.scent][0]) + ", joined" : "No quiz yet, joined"} ${p.created_at.slice(0, 10)}<br>${esc(HOW[p.source] || p.source)}</p>
 <div class="big">${p.off_next_bottle > 0 ? `${K(p.off_next_bottle)} off this bottle` : "No money off"}</div>
 <p>${p.friends} friend${p.friends === 1 ? "" : "s"} joined. Earned ${K(p.earned)}, used ${K(p.used)}, left ${K(p.left_over)}.</p>
 ${bad ? `<p class="warn">Check: ${bad} friend${bad === 1 ? "" : "s"} marked below.</p>` : ""}
@@ -344,7 +357,8 @@ ${friends.map(x => `<div class="fr${x.not_counted ? " off" : ""}"><div><b>${esc(
   else if (q || id) body = "<p>Nobody found. Try their WhatsApp number.</p>";
   else {
     const n = await env.DB.prepare("SELECT COUNT(*) AS a, COALESCE(SUM(created_at>?1),0) AS w, COALESCE(SUM(invited_by IS NOT NULL),0) AS f FROM people").bind(inMinutes(-7 * 1440)).first();
-    body = `<p>${n.a} on the list. ${n.w} joined in the last 7 days. ${n.f} came through a friend.</p>`;
+    const g = (await env.DB.prepare("SELECT source, COUNT(*) AS c FROM people GROUP BY source ORDER BY c DESC").all()).results;
+    body = `<p>${n.a} on the list. ${n.w} joined in the last 7 days. ${n.f} came through a friend.</p>${g.map(x => `<div class="fr"><div>${esc(HOW[x.source] || x.source)}</div><div>${x.c}</div></div>`).join("")}`;
   }
   return page("ENZIWA desk", "", `<form method="get" action="/desk"><input name="q" value="${esc(q)}" aria-label="WhatsApp number or name" placeholder="WhatsApp number or name" autocomplete="off"><button>Look up</button></form><section>${body}</section>`);
 }
