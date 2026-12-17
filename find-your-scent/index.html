@@ -109,7 +109,6 @@ body.res .mark{position:relative;z-index:5}
 .rfoot .btn:active{background:#F58A07;border-color:#F58A07;color:#F2EACF}
 .fromline{flex:none;font-size:clamp(12px,1.9vh,15px);margin:0 0 clamp(4px,1vh,10px);opacity:.95}
 .tiny{flex:none;font-size:clamp(11px,1.7vh,13px);margin:clamp(4px,.9vh,8px) 0 0;opacity:.9}
-.sharelink{flex:none;display:block;text-align:center;color:inherit;font-size:clamp(12px,1.9vh,14px);margin-top:clamp(6px,1.4vh,14px);padding:2px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 /* forms and thanks */
 .panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:flex-start}
 .panel h2{flex:none;font-size:clamp(24px,min(8vw,4.8vh),38px);line-height:1.1;margin:clamp(4px,1.6vh,18px) 0 clamp(4px,1vh,10px)}
@@ -125,20 +124,20 @@ body.res .mark{position:relative;z-index:5}
 .way{flex:none;font-size:clamp(14px,2.2vh,17px);margin:0 0 clamp(4px,.9vh,8px)}
 .setoff{flex:none;font-size:clamp(13px,2vh,16px);margin:clamp(2px,.6vh,6px) 0 clamp(10px,2.2vh,20px);padding:clamp(6px,1.2vh,10px) 12px;border:1px solid currentColor}
 .quiet{flex:none;align-self:center;margin-top:clamp(6px,1.4vh,14px);background:none;border:0;color:inherit;font-family:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:4px 0;opacity:.9}
-/* thank you: two big picture buttons that share the space left */
-.thanks .ways{font-size:clamp(19px,3.2vh,26px)}
-.way2{flex:1 1 0;min-height:0;max-height:260px;display:flex;align-items:center;gap:clamp(14px,4.5vw,26px);margin:0 0 clamp(8px,1.6vh,14px);padding:clamp(8px,1.6vh,18px) clamp(14px,4.5vw,26px);background:var(--fg);color:var(--bg);text-decoration:none}
-.way2:active{opacity:.85}
-.way2 .ic{flex:none;width:clamp(64px,min(21vw,15vh),116px)}
-.way2 .ic svg{display:block;width:100%;height:auto}
-.way2 .tx{display:flex;flex-direction:column;min-width:0;line-height:1.15}
-.way2 b{font-weight:500;font-size:clamp(23px,min(7.4vw,4.4vh),36px)}
-.way2 .wh{font-size:clamp(16px,min(4.8vw,2.8vh),22px);margin-top:2px}
-.way2 .pr{font-weight:500;font-size:clamp(16px,min(4.8vw,2.8vh),22px);margin-top:clamp(3px,.8vh,8px)}
-.way2 .mo{font-size:clamp(14px,min(4vw,2.3vh),18px);margin-top:2px}
-.thanks .note{flex:none;text-align:center;font-weight:500;font-size:clamp(16px,2.6vh,20px);margin:clamp(2px,.8vh,8px) 0 clamp(4px,1vh,10px)}
-.foot{flex:none;display:flex;justify-content:center;gap:28px}
-.foot a,.foot button{font:400 14px "Jost",system-ui,sans-serif;color:inherit;background:none;border:0;padding:6px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* thank you (17 Dec 2026): centred, one message, one button */
+.thanks{justify-content:center;text-align:center;padding-bottom:8vh}
+.thanks h2{overflow-wrap:anywhere;text-wrap:balance}
+.thanks .ways{font-size:clamp(20px,3.4vh,28px);margin:clamp(6px,1.4vh,14px) 0 clamp(10px,2vh,18px)}
+.thanks .lead{text-wrap:pretty} .thanks .lead b{font-weight:500;overflow-wrap:anywhere}
+.thanks .btn{display:block;text-align:center;text-decoration:none}
+.thanks .tiny{font-size:14px;margin-top:clamp(12px,2.4vh,22px)}
+.lk{font:inherit;color:inherit;background:none;border:0;padding:6px 2px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.agree{flex:none;font-size:13px;line-height:1.4;margin:clamp(8px,1.6vh,14px) 0 0;opacity:.9;text-align:center;text-wrap:balance} .agree a{color:inherit;text-underline-offset:3px}
+.btn[disabled]{opacity:.7;cursor:default}
+/* the ENZIWA pattern pressed faintly into the wall behind the form and the thank you screen. Still, no movement; quieter behind the words */
+#wall{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .6s;background-repeat:repeat;background-position:50% 0;background-size:auto 188vh;--q:.45;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(50% - 440px),rgba(0,0,0,var(--q)) calc(50% - 290px),rgba(0,0,0,var(--q)) calc(50% + 290px),#000 calc(50% + 440px));mask-image:linear-gradient(90deg,#000 calc(50% - 440px),rgba(0,0,0,var(--q)) calc(50% - 290px),rgba(0,0,0,var(--q)) calc(50% + 290px),#000 calc(50% + 440px))}
+body.wall #wall{opacity:1}
 /* map (the one screen that scrolls) */
 html.maprd,html.maprd body{height:auto;overflow:auto}
 .maprd #app{height:auto;overflow:visible;display:block;padding:20px 20px 60px}
@@ -188,6 +187,7 @@ html.maprd #topbar{position:absolute}
 </div>
 <!--/site:menu-->
 <canvas id="sky" aria-hidden="true"></canvas>
+<div id="wall" aria-hidden="true"></div>
 <div id="app">
   <div class="mark">ENZIWA</div>
   <div id="progwrap"></div>
@@ -352,19 +352,14 @@ const TXT = {
   cta:"Join",
   /* Screen F */
   form:{ heading:"The Priority List", line:"Our first release sold out by word of mouth, before we ever went public. The next one opens in January, and the Priority List gets it first. First come, first served.",
-         emailLabel:"Email (optional, for early access)", button:"Join" },
-  /* Screen T */
-  thanks:{ in:"You're in", ways:"Smell all 7. Tap one:",
-         come:{ title:"Come to us", where:"MoTIV, Bugolobi", price:"FREE", more:"", msg:"I want to come to MoTIV and smell all 7." },
-         send:{ title:"We come to you", where:"Kampala only", price:"You pay boda 4k-10k Ush", more:"Buy a bottle and we take it off the price.", msg:"Please send me all 7 by boda." },
-         note:"You get 7 scented cloths. Not bottles.",
-         invite:"Send quiz to a friend", inviteMsg:"Take the quiz and find yours.", again:"Start again" }
+         emailLabel:"Email", button:"Join", sending:"Joining...",
+         agree:"By joining, you agree to get messages from ENZIWA on WhatsApp and email. You can stop them any time.",
+         failed:"That did not go through. Please check your connection and tap Join again." },
+  /* Screen T (17 Dec 2026, TJ): one job only, get them to their inbox. Where to smell and the money off offer arrive by email and WhatsApp. */
+  thanks:{ in:"You're on the list", ask:"Now check your email.",
+         sent:"We've just sent a message to", next:"Open it and tap the button to confirm your place. It also tells you where to smell all 7 scents for free.",
+         open:"Open my email", spam:"Can't see it? Check your spam folder.", fix:"Wrong email? Change it" }
 };
-/* The brand's WhatsApp number, digits only with country code (read from the ENZIWA site's own wa.me link). */
-const WA_NUMBER = "256773344075";
-/* Lead codes: 4 characters, capitals and digits, no 0 O 1 I */
-const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-function makeCode(){ let s=""; for(let i=0;i<4;i++) s+=CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]; return s; }
 /* ===================== end of editable data ===================== */
 
 const CODES = Object.keys(SCENTS);
@@ -374,7 +369,25 @@ const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const FROM = SCENTS[params.get("from")] ? params.get("from") : null;
 const BY = (params.get("by")||"").toUpperCase().replace(/[^A-Z2-9]/g,"").slice(0,4);  /* the code of the friend who sent this link */
-const LEADS = [];   /* in memory only: every form submission is pushed here */
+/* Joining the list. The form sends one lead as JSON to this address on our own site, which Cloudflare will answer (it saves the lead, makes the
+   person's own share code and sends the welcome email). Nothing answers it on the GitHub test site or on a laptop, so there the form moves on without sending. */
+const JOIN_URL = "../api/join";
+const TEST_SITE = /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname);
+async function sendLead(lead){
+  if(TEST_SITE) return true;
+  try{ const r = await fetch(JOIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(lead)}); return r.ok; }
+  catch(e){ return false; }
+}
+/* one spelling for every number, so the same phone cannot join twice: 0773 344 075, 773344075 and 00256773344075 all become +256773344075 */
+function tidyPhone(v){
+  let d = v.replace(/\D/g,""); const plus = /^\s*\+/.test(v);
+  if(!plus){ if(d.startsWith("00")) d=d.slice(2); else if(/^0\d{9}$/.test(d)) d="256"+d.slice(1); else if(/^7\d{8}$/.test(d)) d="256"+d; }
+  if(d.startsWith("2560")) d="256"+d.slice(4);
+  if(d.startsWith("0")||d.length<10||d.length>15||(d.startsWith("256")&&d.length!==12)) return "";
+  return "+"+d;
+}
+const INBOX = {"gmail.com":"https://mail.google.com/","googlemail.com":"https://mail.google.com/","yahoo.com":"https://mail.yahoo.com/","yahoo.co.uk":"https://mail.yahoo.com/","ymail.com":"https://mail.yahoo.com/",
+  "outlook.com":"https://outlook.live.com/mail/","hotmail.com":"https://outlook.live.com/mail/","hotmail.co.uk":"https://outlook.live.com/mail/","live.com":"https://outlook.live.com/mail/","icloud.com":"https://www.icloud.com/mail"};
 
 
 /* ---------- start screen art (from the home page): logo, bottle, and the moving blue background ---------- */
@@ -626,6 +639,7 @@ function render(){
   const home = st==="start";
   document.body.classList.toggle("home", home);
   document.body.classList.toggle("res", st==="result");
+  document.body.classList.toggle("wall", st==="form"||st==="thanks"); if(st==="result"||st==="form") makeWall();
   setTheme(home?"#11699D":"#F2EACF", home?"#F2EACF":"#173244");
   if(st==="start") return renderStart();
   if(st==="result") return renderResult();
@@ -725,14 +739,7 @@ function finish(){
   state.step="result"; render();
 }
 
-function pageBase(){ return location.href.split("#")[0].split("?")[0]; }
 /* share link: always the sender's scent; plus their lead code once they have submitted a form */
-function shareLink(){ return pageBase() + "?from=" + state.result.win + (state.myCode ? "&by=" + state.myCode : ""); }
-function waHref(extra){ return "https://wa.me/?text=" + encodeURIComponent(`My ENZIWA scent is ${SCENTS[state.result.win].name}. Which one suits you?${extra?extra+" ":""}${shareLink()}`); }
-function confirmHref(lead, want){
-  const msg = `Hi ENZIWA, I'm ${lead.name}. My scent is ${SCENTS[lead.resultScent].name}. My code is ${lead.code}. ${want}` + (lead.invitedBy ? ` Invited by ${lead.invitedBy}.` : "");
-  return "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(msg);
-}
 function themeResult(){ const c=SCENTS[state.result.win].colour; setTheme(c, inkOn(c)); }
 
 /* SCREEN R: the result */
@@ -828,48 +835,65 @@ function placeResult(){
 addEventListener("resize", ()=>{ if(state && state.step==="result") placeResult(); });
 
 /* SCREEN F: the form */
+/* makes the pattern tile once: each line gets a light face and a soft dark edge, so it looks pressed into any scent's colour. The tile is mirrored top to bottom so it repeats cleanly. */
+let wallDone = false;
+function makeWall(){
+  if(wallDone) return; wallDone = true;
+  const im = new Image(); im.onload = ()=>{
+    const w=im.naturalWidth, h=im.naturalHeight, ink=(r,a)=>{ const c=document.createElement("canvas"); c.width=w; c.height=h; const g=c.getContext("2d"); g.drawImage(im,0,0);
+      const d=g.getImageData(0,0,w,h), p=d.data; for(let i=0;i<p.length;i+=4){ const v=Math.max(0,(p[i]-30)/200); p[i]=p[i+1]=p[i+2]=r; p[i+3]=Math.min(1,v)*a*255; } g.putImageData(d,0,0); return c; };
+    const dark=ink(0,.16), light=ink(255,.13), t=document.createElement("canvas"); t.width=w; t.height=h*2; const g=t.getContext("2d");
+    const lay=(c,o)=>{ g.setTransform(1,0,0,1,o,o); g.drawImage(c,0,0); g.setTransform(1,0,0,-1,o,h*2+o); g.drawImage(c,0,0); g.setTransform(1,0,0,1,0,0); };
+    lay(dark,2); lay(light,0);
+    t.toBlob(b=>{ if(b) $("wall").style.backgroundImage=`url(${URL.createObjectURL(b)})`; });
+  }; im.src = PATTERN;
+}
 function renderForm(){
-  const T = TXT.form;
+  const T = TXT.form, L = state.lead||{};
   themeResult(); setProgress(null);
   show(`<div class="panel">
     <h2>${esc(T.heading)}</h2>
     <p class="lead">${esc(T.line)}</p>
-    <label class="fld">First name<input id="fn" type="text" autocomplete="given-name"></label>
-    <label class="fld">WhatsApp number<input id="fw" type="tel" inputmode="tel" autocomplete="tel" placeholder="+256 ..."></label>
-    <label class="fld">${esc(T.emailLabel)}<input id="fe" type="email" autocomplete="email"></label>
-    <div class="err" id="ferr"></div>
-    <button class="btn" id="fgo">${esc(T.button)}</button>
-    <a class="pp" href="../privacy/">Privacy Policy</a>
+    <form id="ff" novalidate>
+    <label class="fld">First name<input id="fn" type="text" autocomplete="given-name" maxlength="60" value="${esc(L.name||"")}"></label>
+    <label class="fld">WhatsApp number<input id="fw" type="tel" inputmode="tel" autocomplete="tel" placeholder="+256 ..." maxlength="24" value="${esc(L.phone||"")}"></label>
+    <label class="fld">${esc(T.emailLabel)}<input id="fe" type="email" inputmode="email" autocomplete="email" maxlength="120" value="${esc(L.email||"")}"></label>
+    <div class="err" id="ferr" role="alert"></div>
+    <button class="btn" id="fgo" type="submit">${esc(T.button)}</button>
+    </form>
+    <p class="agree">${esc(T.agree)} <a href="../privacy/">Privacy Policy</a></p>
   </div>`);
-  $("fgo").onclick = ()=>{
-    const nm = $("fn").value.trim(), wa = $("fw").value.trim();
-    if(!nm){ $("ferr").textContent="Please add your first name."; $("fn").focus(); return; }
-    if(wa.replace(/\D/g,"").length < 7){ $("ferr").textContent="Please add your WhatsApp number so we can reach you."; $("fw").focus(); return; }
-    state.myCode = makeCode();
-    const lead = { code:state.myCode, invitedBy:BY||null, name:nm, phone:wa, email:$("fe").value.trim(),
+  const bad = (id,m)=>{ $("ferr").textContent=m; $(id).focus(); };
+  $("ff").onsubmit = async e=>{
+    e.preventDefault(); $("ferr").textContent="";
+    let nm = $("fn").value.trim(); const wa = tidyPhone($("fw").value), em = $("fe").value.trim().toLowerCase();
+    if(!nm) return bad("fn","Please add your first name.");
+    if(!wa) return bad("fw","Please check your WhatsApp number.");
+    if(!em) return bad("fe","Please add your email. Your details go there.");
+    if(!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;.]{2,}$/.test(em)) return bad("fe","Please check your email address.");
+    if(nm.length>2 && nm===nm.toUpperCase()) nm = nm.toLowerCase().replace(/(^|[\s'-])\S/g,c=>c.toUpperCase());   /* phones and browsers often fill names in capitals */
+    const lead = { name:nm, phone:wa, email:em, invitedBy:BY||null, agreed:T.agree,
       resultScent:state.result.win, ranked:[state.result.win].concat(state.result.rest.map(r=>r.code)), dislikes:(state.ans.dislike||[]).slice() };
-    LEADS.push(lead); state.lead = lead;
+    state.lead = lead; const b=$("fgo"); b.disabled=true; b.textContent=T.sending;
+    const ok = await sendLead(lead);
+    if(state.lead!==lead||state.step!=="form") return;
+    if(!ok){ b.disabled=false; b.textContent=T.button; $("ferr").textContent=T.failed; return; }
     state.step="thanks"; render();
   };
   setBack(()=>{ state.step="result"; render(); });
 }
 
 /* SCREEN T: thank you */
-const ICON_PIN = `<svg viewBox="0 0 100 100" fill="currentColor"><path fill-rule="evenodd" d="M50 4C30 4 15 19 15 38c0 25 35 58 35 58s35-33 35-58C85 19 70 4 50 4zm0 48a15 15 0 1 1 0-30 15 15 0 0 1 0 30z"/></svg>`;
-const ICON_BODA = `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="74" r="14"/><circle cx="80" cy="74" r="14"/><path d="M20 74l14-20h30l16 20M64 54l-7-18M50 40h12M30 54h26l-8 20H34"/><circle cx="43" cy="14" r="8" fill="currentColor" stroke="none"/><path d="M40 50l2-22 14 10"/><rect x="8" y="30" width="20" height="18" fill="currentColor" stroke="none"/><path d="M18 48v6h14"/></svg>`;
 function renderThanks(){
-  const T = TXT.thanks, name = state.lead.name;
+  const T = TXT.thanks, L = state.lead, box = INBOX[L.email.split("@")[1]];
   themeResult(); setProgress(null); setBack(null);
-  const card = (id, o, icon) => `<a class="way2" id="${id}" target="_blank" rel="noopener" href="${esc(confirmHref(state.lead, o.msg))}">
-      <span class="ic">${icon}</span><span class="tx"><b>${esc(o.title)}</b><span class="wh">${esc(o.where)}</span><span class="pr">${esc(o.price)}</span>${o.more?`<span class="mo">${esc(o.more)}</span>`:""}</span></a>`;
-  show(`<div class="panel thanks"><h2>${esc(T.in)}, ${esc(name)}.</h2>
-    <h3 class="ways">${esc(T.ways)}</h3>
-    ${card("confirm", T.come, ICON_PIN)}
-    ${card("confirm2", T.send, ICON_BODA)}
-    <p class="note">${esc(T.note)}</p>
-    <div class="foot"><a id="share" target="_blank" rel="noopener" href="${esc(waHref(T.inviteMsg))}">${esc(T.invite)}</a><button id="again">${esc(T.again)}</button></div>
+  show(`<div class="panel thanks"><h2>${esc(T.in)}, ${esc(L.name)}.</h2>
+    <p class="ways">${esc(T.ask)}</p>
+    <p class="lead">${esc(T.sent)} <b>${esc(L.email)}</b>. ${esc(T.next)}</p>
+    ${box?`<a class="btn" id="inbox" target="_blank" rel="noopener" href="${box}">${esc(T.open)}</a>`:""}
+    <p class="tiny">${esc(T.spam)} <button class="lk" id="fix">${esc(T.fix)}</button></p>
   </div>`);
-  $("again").onclick = ()=>{ fresh(); render(); };
+  $("fix").onclick = ()=>{ state.step="form"; render(); $("fe").focus(); };
 }
 
 /* ---------- review map (the one screen that may scroll) ---------- */
@@ -901,11 +925,11 @@ function renderMap(){
     <h3>Screen R, the result (the scent's scene fills the whole window)</h3>
     <p>Only: the logo, the small line "${esc(TXT.eyebrow)}" and the scent name on the empty wall or sky just above the couple's heads, the turning bottle beside the couple, and at the foot, over a dark fade: "${esc(TXT.hook)}", "${esc(TXT.list)}" and one button "${esc(TXT.cta)}". Nothing else: no second button, no share link. If ?from is present, one short line at the foot above the hook: "Your friend got ..., compare sentence". The start screen shows the logo, Kampala, "Which ENZIWA scent are you?", the Start button and the bottle.</p>
     <h3>Screen F, the form (one screen, one version)</h3>
-    <p>"${esc(TXT.form.heading)}", "${esc(TXT.form.line)}", then first name (required), WhatsApp number (required), email ("${esc(TXT.form.emailLabel)}"), button "${esc(TXT.form.button)}". A Back link returns to screen R. Each submit saves one lead in memory: name, phone, email, result scent, ranked order of all seven, ticked dislikes, code and invitedBy. Nothing is sent anywhere.</p>
+    <p>"${esc(TXT.form.heading)}", "${esc(TXT.form.line)}", then first name, WhatsApp number and email (all required), button "${esc(TXT.form.button)}", and "${esc(TXT.form.agree)}" A Back link returns to screen R. Each submit sends one lead to ${esc(JOIN_URL)}: name, phone, email, result scent, ranked order of all seven, ticked dislikes, the agreement and who invited them. On the test site nothing is sent.</p>
     <h3>Screen T, thank you</h3>
-    <p>"${esc(TXT.thanks.in)}, name." "${esc(TXT.thanks.ways)}" Two big picture buttons: "${esc(TXT.thanks.come.title)}, ${esc(TXT.thanks.come.where)}, ${esc(TXT.thanks.come.price)}" and "${esc(TXT.thanks.send.title)}, ${esc(TXT.thanks.send.where)}, ${esc(TXT.thanks.send.price)}. ${esc(TXT.thanks.send.more)}" Each opens WhatsApp to ${esc(WA_NUMBER)} with the person's name, scent, code and which one they picked, plus who invited them. Then "${esc(TXT.thanks.note)}" and two small links: "${esc(TXT.thanks.invite)}" and "${esc(TXT.thanks.again)}".</p>
-    <h3>Lead codes and share links</h3>
-    <p>When a form is submitted the lead gets a 4 character code (capitals and digits, no 0, O, 1 or I), stored with the lead. Share links carry the sender's scent and, once they have submitted a form, their code: ?from=&lt;SCENT CODE&gt;&amp;by=&lt;LEAD CODE&gt;. Screen R has no share link, so every share link comes from screen T and carries both. A visitor who arrives with &amp;by=XXXX has it stored as invitedBy on their own lead. The brand WhatsApp number is the constant WA_NUMBER near the top of the script.</p>
+    <p>"${esc(TXT.thanks.in)}, name." "${esc(TXT.thanks.ask)}" "${esc(TXT.thanks.sent)} (their email). ${esc(TXT.thanks.next)}" One button, "${esc(TXT.thanks.open)}", for the common email services. Then "${esc(TXT.thanks.spam)}" and "${esc(TXT.thanks.fix)}".</p>
+    <h3>Share links</h3>
+    <p>There is no share link on the site. Each person gets their own link by email and WhatsApp: ?from=&lt;SCENT CODE&gt;&amp;by=&lt;THEIR CODE&gt;. A visitor who arrives with &amp;by=XXXX has it sent as invitedBy with their own lead.</p>
     <h3>Scene pictures</h3><ul>${CODES.map(c=>`<li>${esc(SCENTS[c].name)}<em>${esc(SCENTS[c].img)} (narrow screens: ${esc(SCENTS[c].imgTall)})</em></li>`).join("")}</ul>`;
   h += `</div>`;
   setProgress(null); setBack(null);
