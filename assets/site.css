@@ -138,8 +138,8 @@ html:not(.hl-docked):not(.menu-open) body[data-page=home] #topbar{background:tra
 .o-dim{position:absolute;inset:0;background:rgba(8,20,28,.55);opacity:0;transition:opacity .3s}
 .o-card{position:relative;display:flex;width:min(760px,calc(100vw - 48px));background:#F2EACF;opacity:0;transform:translateY(18px);transition:opacity .3s,transform .3s}
 .offer.in .o-dim{opacity:1} .offer.in .o-card{opacity:1;transform:none}
-.o-pic{position:relative;flex:none;width:310px;background:#6F83A8;overflow:hidden}   /* the Sabo Silk couple, cropped from its own scene */
-.o-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:58% 100%}
+.o-pic{position:relative;flex:none;width:310px;background:#6F83A8;overflow:hidden}   /* the Sabo Silk bottle on its ledge: one picture for computers, a wide one for phones */
+.o-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
 .o-txt{flex:1;padding:52px 40px 34px;text-align:center}
 .o-txt h2{font-weight:300;font-size:34px;line-height:1.12;margin:0 0 14px;text-wrap:balance}
 .o-txt p{font-weight:400;font-size:17px;line-height:1.45;margin:0 0 24px;text-wrap:balance}
@@ -152,7 +152,7 @@ html:not(.hl-docked):not(.menu-open) body[data-page=home] #topbar{background:tra
 .o-card{outline:none} .o-card :focus-visible{outline:2px solid #173244;outline-offset:2px}
 @media (max-width:700px){
   .offer{align-items:flex-end} .o-card{width:100%;flex-direction:column;transform:translateY(40px)}
-  .o-pic{width:100%;height:min(58vw,34vh)} .o-pic img{object-position:50% 22%}
+  .o-pic{width:100%;height:min(58vw,34vh)} .o-x{color:#F2EACF}
   .o-txt{padding:22px 20px calc(16px + env(safe-area-inset-bottom))} .o-txt h2{font-size:27px;margin-bottom:10px} .o-txt p{font-size:15.5px;margin-bottom:14px} .o-or{margin:14px 0 12px;font-size:15.5px} .o-go{padding:14px} .o-alt{padding:13px}
 }
 @media (prefers-reduced-motion:reduce){ .o-dim,.o-card{transition:none} }
