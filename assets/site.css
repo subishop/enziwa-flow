@@ -145,14 +145,15 @@ html:not(.hl-docked):not(.menu-open) body[data-page=home] #topbar{background:tra
 .o-txt h2{font-weight:300;font-size:34px;line-height:1.12;margin:0 0 14px;text-wrap:balance}
 .o-txt p{font-weight:400;font-size:17px;line-height:1.45;margin:0 0 24px;text-wrap:balance}
 .o-go{display:block;padding:16px;background:#116B9E;color:#F2EACF;font-weight:500;font-size:17px;letter-spacing:.06em;text-decoration:none}
-.o-no{display:inline-block;margin-top:10px;padding:10px 14px;background:none;border:0;color:inherit;font:400 14px "Jost",system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.o-txt .o-or{margin:26px 0 12px;padding-top:22px;border-top:1px solid rgba(23,50,68,.25)}
+.o-alt{display:block;box-sizing:border-box;padding:15px;background:none;border:1px solid #116B9E;color:#116B9E;font-weight:500;font-size:17px;letter-spacing:.06em;text-decoration:none}
 .o-x{position:absolute;z-index:1;right:4px;top:4px;width:48px;height:48px;padding:0;background:none;border:0;color:inherit;cursor:pointer}
 .o-x i{position:absolute;left:14px;top:23px;width:20px;height:1.5px;background:currentColor;transform:rotate(45deg)} .o-x i+i{transform:rotate(-45deg)}
-@media (hover:hover){ .o-go:hover{background:#0F5F8E} }
+@media (hover:hover){ .o-go:hover{background:#0F5F8E} .o-alt:hover{background:rgba(17,107,158,.08)} }
 .o-card{outline:none} .o-card :focus-visible{outline:2px solid #173244;outline-offset:2px}
 @media (max-width:700px){
   .offer{align-items:flex-end} .o-card{width:100%;transform:translateY(40px)}
   .o-pic{width:34%} .o-pic img{width:190px;left:50%;margin-left:-95px} .o-pic .o-cap{width:58.1px;left:50%;margin-left:-29.6px;margin-top:-148.3px}
-  .o-txt{padding:44px 20px calc(16px + env(safe-area-inset-bottom))} .o-txt h2{font-size:27px;margin-bottom:10px} .o-txt p{font-size:15.5px;margin-bottom:18px}
+  .o-txt{padding:44px 20px calc(16px + env(safe-area-inset-bottom))} .o-txt h2{font-size:27px;margin-bottom:10px} .o-txt p{font-size:15.5px;margin-bottom:14px} .o-txt .o-or{margin:16px 0 10px;padding-top:14px} .o-go{padding:14px} .o-alt{padding:13px}
 }
 @media (prefers-reduced-motion:reduce){ .o-dim,.o-card{transition:none} }

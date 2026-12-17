@@ -1,7 +1,8 @@
 /* ENZIWA Priority List, the part that runs on Cloudflare (17 Dec 2026).
 
    The website itself is plain files. This answers only these addresses:
-     POST /api/join       the quiz form: saves the person, makes their share code, sends the welcome email
+     POST /api/join       the quiz form: saves the person, makes their share code, sends the welcome email.
+                          With "direct": true (the pop-up's Join the list, no quiz) it saves them with no scent, source website, and sends nothing
      /stop?t=...          stops all messages
      /desk                TJ's private page for the point of sale: look a person up, see their money off, mark it as used
      POST /api/wa-status  only for the later WhatsApp automation (see below)
@@ -76,12 +77,14 @@ async function join(req, env, url) {
   let b; try { b = JSON.parse(text); } catch (e) { return json({ error: "data" }, 400); }
   if (!b || typeof b !== "object") return json({ error: "data" }, 400);
 
+  const direct = b.direct === true;                    // joined from the pop-up without the quiz: no scent, no automatic messages
   const name = str(b.name, 60).replace(/[\u0000-\u001f<>]/g, " ").trim(), phone = str(b.phone, 20), email = str(b.email, 120).trim().toLowerCase();
-  if (!name || !/^\+[1-9]\d{7,14}$/.test(phone) || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;.<>"]{2,}$/.test(email) || !own(SCENTS, b.resultScent)) return json({ error: "data" }, 400);
+  if (!name || !/^\+[1-9]\d{7,14}$/.test(phone) || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;.<>"]{2,}$/.test(email) || (!direct && !own(SCENTS, b.resultScent))) return json({ error: "data" }, 400);
+  const scent = direct ? null : b.resultScent;           // a direct join has no scent, no ranking and no dislikes
   const key = emailKey(email), codes = a => Array.isArray(a) ? a.map(x => str(x, 12)).slice(0, 10).join(",") : "";
   const agreed = str(b.agreed, 300); if (!agreed) return json({ error: "data" }, 400);
 
-  let by = str(b.invitedBy, 4).toUpperCase();
+  let by = direct ? "" : str(b.invitedBy, 4).toUpperCase();   // friends are counted only for the quiz, so a direct join has no sender
   if (by && !(await env.DB.prepare("SELECT 1 FROM people WHERE code=?1").bind(by).first())) by = "";
   const found = (await env.DB.prepare("SELECT * FROM people WHERE email_key=?1 OR phone=?2").bind(key, phone).all()).results;
   const byMail = found.find(p => p.email_key === key), byPhone = found.find(p => p.phone === phone);
@@ -90,11 +93,11 @@ async function join(req, env, url) {
   /* One phone and one inbox per person. A mistyped phone or email can be put right by joining again, but only on the same device within a day,
      so nobody can change someone else's details. */
   const known = byPhone || byMail;
-  if (known && !known.scent) {                         // already on the list another way (old launch page, WhatsApp, in person) and now did the quiz
+  if (known && !known.scent && !direct) {                         // already on the list another way (old launch page, WhatsApp, in person) and now did the quiz
     if (byPhone && byMail && byPhone.id !== byMail.id) return json({ error: "phone_used" }, 409);
     const p = await env.DB.prepare(`UPDATE people SET name=?1, phone=?2, country=?3, email=?4, email_key=?5, scent=?6, ranked=?7, dislikes=?8, agreed=?9, agreed_at=?10, quiz_at=?10,
       device=?11, net=?12, invited_by=COALESCE(invited_by, CASE WHEN ?13=code THEN NULL ELSE ?13 END), stopped_at=NULL, welcome_at=NULL, welcome_tries=0 WHERE id=?14 AND scent IS NULL RETURNING *`)
-      .bind(name, phone, str(b.country, 2), email, key, b.resultScent, codes(b.ranked), codes(b.dislikes), agreed, now(), device || null, net, by || null, known.id).first();
+      .bind(name, phone, str(b.country, 2), email, key, scent, codes(b.ranked), codes(b.dislikes), agreed, now(), device || null, net, by || null, known.id).first();
     if (p) await welcome(env, p, site);
     return json({ ok: true });
   }
@@ -121,8 +124,8 @@ async function join(req, env, url) {
   for (let i = 0; i < 6; i++) {
     const code = pick(4), t = token();
     const r = await env.DB.prepare(`INSERT OR IGNORE INTO people (name,phone,country,email,email_key,scent,ranked,dislikes,code,invited_by,token,agreed,agreed_at,created_at,quiz_at,device,net,source)
-      VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?13,?13,?14,?15,?16) RETURNING *`)
-      .bind(name, phone, str(b.country, 2), email, key, b.resultScent, codes(b.ranked), codes(b.dislikes), code, by || null, t, agreed, now(), device || null, net, by ? "friend" : "quiz").first();
+      VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?13,?17,?14,?15,?16) RETURNING *`)
+      .bind(name, phone, str(b.country, 2), email, key, scent, direct ? null : codes(b.ranked), direct ? null : codes(b.dislikes), code, by || null, t, agreed, now(), device || null, net, by ? "friend" : direct ? "website" : "quiz", direct ? null : now()).first();
     if (r) { await welcome(env, r, site); return json({ ok: true }); }
     // nothing saved: the code was taken (try another), or the same person tapped twice (already saved)
     if (await env.DB.prepare("SELECT 1 FROM people WHERE email_key=?1 OR phone=?2").bind(key, phone).first()) return json({ ok: true });
@@ -179,6 +182,7 @@ const shareLink = (p, site) => `${site}/find-your-scent/?from=${p.scent}&by=${p.
 
 /* ---------- the two messages ---------- */
 async function welcome(env, p, site, only = {}) {
+  if (!p.scent) return;                                // nobody without a scent gets the welcome: it names their match
   const jobs = [];
   if (only.wa !== false) jobs.push((async () => {
     const ok = await sendWA(env, p, "w", env.WA_WELCOME_TEMPLATE, [p.name, SCENTS[p.scent][0]]);
@@ -197,6 +201,7 @@ async function welcome(env, p, site, only = {}) {
   await Promise.all(jobs);
 }
 async function offer(env, p, site, only = {}) {
+  if (!p.scent) return;                                // the money off message shares their scent, so it needs one
   const link = shareLink(p, site), jobs = [];
   if (only.wa !== false) jobs.push((async () => {
     const ok = await sendWA(env, p, "o", env.WA_OFFER_TEMPLATE, [p.name, link]);
@@ -282,7 +287,7 @@ function mailHtml(p, site, subject, parts, stop) {
 const mailText = (parts, stop) => parts.map(([k, a, b, c, d]) => k === "b" ? `${a}: ${b}` : k === "card" ? `${a}\n${b}\n${c}: ${d}` : a).join("\n\n") + `\n\nENZIWA, African Artisan Perfume. Kampala, Uganda.\nStop messages: ${stop}`;
 
 /* ---------- the desk: TJ's page for the point of sale ---------- */
-const HOW = { quiz: "Did the quiz", friend: "Quiz, through a friend", "launch page": "Old launch page", whatsapp: "Messaged on WhatsApp", "in person": "Met in person", other: "Other" };
+const HOW = { website: "Website, no quiz", quiz: "Did the quiz", friend: "Quiz, through a friend", "launch page": "Old launch page", whatsapp: "Messaged on WhatsApp", "in person": "Met in person", other: "Other" };
 const COOKIE = "enziwa_desk", FRIEND = 5000, MOST = 20000;
 async function desk(req, env, url) {
   const post_ = req.method === "POST";

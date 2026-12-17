@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
 <!--site:head-->
-<link rel="stylesheet" href="../assets/site.css?v=65">
+<link rel="stylesheet" href="../assets/site.css?v=66">
 <meta name="description" content="Answer five quick questions and find out which of our 7 African artisan perfumes suits you best. Then smell all 7 for free in Kampala.">
 <link rel="icon" href="../favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="512x512" href="../assets/icon-512.png"><link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="canonical" href="https://houseofenziwa.com/find-your-scent/">
@@ -364,7 +364,7 @@ const TXT = {
   list:"Join the Priority List and we'll show you where to smell all 7 for free.",
   cta:"Join",
   /* Screen F */
-  form:{ heading:"The Priority List", line:"Our first release sold out by word of mouth, before we ever went public. The next one opens in January, and the Priority List gets it first. First come, first served.",
+  form:{ heading:"The Priority List", joinLine:"Be first for discounts, offers and new releases.", line:"Our first release sold out by word of mouth, before we ever went public. The next one opens in January, and the Priority List gets it first. First come, first served.",
          emailLabel:"Email", button:"Join", sending:"Joining...",
          agree:"By joining, you agree to get messages from ENZIWA on WhatsApp and email. You can stop them any time.",
          used:"This WhatsApp number is already on the list. Use the email you joined with.",
@@ -373,7 +373,8 @@ const TXT = {
   thanks:{ in:"You're on the list", ask:"Now smell all 7 scents for free.",
          next:"Come to us at MoTIV, Bugolobi. Or we send them to you by boda in Kampala, and you only pay the boda.",
          open:"Book on WhatsApp", spam:"We've also emailed you the details.", fix:"Wrong number or email? Change it",
-         msg:(name,scent)=>`Hi ENZIWA, I'm ${name}. My match is ${scent}. I'd like to smell all 7 scents.` }
+         msg:(name,scent)=>`Hi ENZIWA, I'm ${name}. My match is ${scent}. I'd like to smell all 7 scents.`,
+         msgJoin:name=>`Hi ENZIWA, I'm ${name}. I'd like to smell all 7 scents.` }   /* joined from the pop-up without the quiz: no match to name, and no email is sent */
 };
 const WA_CHAT = "https://wa.me/256773344075?text=";   /* opens the chat with ENZIWA, message written */
 /* a random mark kept in this browser, so the same phone joining many times can be noticed, and a typing mistake can be put right */
@@ -387,6 +388,7 @@ const STEP_LABELS = {style:"Style photos", dislike:"Can't stand", presence:"Pres
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const FROM = SCENTS[params.get("from")] ? params.get("from") : null;
+const JOIN = params.get("join")==="1";   /* from the pop-up's Join the list: the form alone, no quiz (the lead is marked direct) */
 const BY = (params.get("by")||"").toUpperCase().replace(/[^A-Z2-9]/g,"").slice(0,4);  /* the code of the friend who sent this link */
 /* Joining the list. The form sends one lead as JSON to this address on our own site, which Cloudflare will answer (it saves the lead, makes the
    person's own share code and sends the welcome on WhatsApp and by email). Nothing answers it on the GitHub test site or on a laptop, so there the form moves on without sending. */
@@ -609,7 +611,7 @@ function fresh(){
   const forced = params.get("q4");
   /* pick: 0 = version 1, 1 = version 2, 2 = lane scene */
   const pick = 0;   /* TJ, 12 Dec: one question 4 for everyone ("Where will you wear it most?"). Old: forced 1/2/3 or random of three */
-  state = { step:"start", ans:{}, pick:pick, duel:null, choice:null, formKind:null, lead:null, result:null };
+  state = { step:JOIN?"form":"start", ans:{}, pick:pick, duel:null, choice:null, formKind:null, lead:null, result:null };
 }
 function lane(){ return state.ans.style==null ? null : QUIZ.style.answers[state.ans.style].lane; }
 function questionFor(kind){
@@ -779,7 +781,8 @@ function finish(){
 }
 
 /* share link: always the sender's scent; plus their lead code once they have submitted a form */
-function themeResult(){ const c=SCENTS[state.result.win].colour; setTheme(c, inkOn(c)); }
+function themeResult(){ if(!state.result){ setTheme("#11699D","#F2EACF"); return; }   /* no quiz, so the brand blue */
+  const c=SCENTS[state.result.win].colour; setTheme(c, inkOn(c)); }
 
 /* SCREEN R: the result */
 function renderResult(){
@@ -892,7 +895,7 @@ function renderForm(){
   themeResult(); setProgress(null);
   show(`<div class="panel">
     <h2>${esc(T.heading)}</h2>
-    <p class="lead">${esc(T.line)}</p>
+    <p class="lead">${esc(JOIN?T.joinLine:T.line)}</p>
     <form id="ff" novalidate>
     <label class="fld">First name<input id="fn" type="text" autocomplete="given-name" maxlength="60" value="${esc(L.name||"")}"></label>
     <div class="fld"><label for="fw">WhatsApp number</label>
@@ -917,8 +920,9 @@ function renderForm(){
     if(!em) return bad("fe","Please add your email. Your details go there.");
     if(!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;.]{2,}$/.test(em)) return bad("fe","Please check your email address.");
     if(nm.length>2 && nm===nm.toUpperCase()) nm = nm.toLowerCase().replace(/(^|[\s'-])\S/g,c=>c.toUpperCase());   /* phones and browsers often fill names in capitals */
-    const lead = { name:nm, phone:wa, country:cs.value, email:em, invitedBy:BY||null, device:DEVICE, agreed:T.agree,
-      resultScent:state.result.win, ranked:[state.result.win].concat(state.result.rest.map(r=>r.code)), dislikes:(state.ans.dislike||[]).slice() };
+    const lead = { name:nm, phone:wa, country:cs.value, email:em, invitedBy:BY||null, device:DEVICE, agreed:T.agree };
+    if(JOIN) lead.direct = true;   /* no scent, no ranking, no dislikes */
+    else Object.assign(lead,{ resultScent:state.result.win, ranked:[state.result.win].concat(state.result.rest.map(r=>r.code)), dislikes:(state.ans.dislike||[]).slice() });
     state.lead = lead; const b=$("fgo"); b.disabled=true; b.textContent=T.sending;
     const ok = await sendLead(lead);
     if(state.lead!==lead||state.step!=="form") return;
@@ -926,7 +930,7 @@ function renderForm(){
     try{ localStorage.setItem("enziwa-joined","1"); }catch(e){}   /* no offer pop-up for someone who has joined */
     state.step="thanks"; render();
   };
-  setBack(()=>{ state.step="result"; render(); });
+  setBack(JOIN ? null : ()=>{ state.step="result"; render(); });
 }
 
 /* SCREEN T: thank you */
@@ -936,8 +940,8 @@ function renderThanks(){
   show(`<div class="panel thanks"><h2>${esc(T.in)}, ${esc(L.name)}.</h2>
     <p class="ways">${esc(T.ask)}</p>
     <p class="lead">${esc(T.next)}</p>
-    <a class="btn" id="inbox" target="_blank" rel="noopener" href="${WA_CHAT+encodeURIComponent(T.msg(L.name,SCENTS[L.resultScent].name))}">${esc(T.open)}</a>
-    <p class="tiny">${esc(T.spam)}</p>
+    <a class="btn" id="inbox" target="_blank" rel="noopener" href="${WA_CHAT+encodeURIComponent(L.direct ? T.msgJoin(L.name) : T.msg(L.name,SCENTS[L.resultScent].name))}">${esc(T.open)}</a>
+    ${L.direct ? "" : `<p class="tiny">${esc(T.spam)}</p>`}
     <p class="tiny"><button class="lk" id="fix" type="button">${esc(T.fix)}</button></p>
   </div>`);
   $("fix").onclick = ()=>{ state.step="form"; render(); $("fw").focus(); };
@@ -987,7 +991,7 @@ fresh();
 if(params.get("map")==="1") renderMap(); else render();
 </script>
 <!--site:js-->
-<script src="../assets/site.js?v=65"></script>
+<script src="../assets/site.js?v=66"></script>
 <!--/site:js-->
 </body>
 </html>
