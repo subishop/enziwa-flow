@@ -120,6 +120,32 @@ if(/(^|\.)(github\.io|workers\.dev)$/.test(location.hostname)){ var nx=document.
     ["pointerdown","focus","click"].forEach(function(e){ a.addEventListener(e,function(v){ set(); if(v.type==="click") v.stopPropagation(); }); });
     set(); document.body.appendChild(a); }
 
-  function ready(){ waFab(); pinLinks(); applyCta(); requestAnimationFrame(homeLogo); }
+  /* (17 Dec 2026, TJ) the offer pop-up: once, after 20 seconds of looking around, and not again for 14 days. Never on the quiz or the
+     privacy and terms pages, never over the menu, a scent's pop-up or a recording, and never for someone who has already joined.
+     Add ?popup=1 to any address to see it straight away. Words and timing are all here. */
+  function offerPop(){
+    var WAIT=20, REST=14, test=/[?&]popup=1/.test(location.search), mem=function(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } };
+    if(/\/(find-your-scent|privacy|terms)\//.test(location.pathname)) return;
+    if(!test && (mem("enziwa-joined") || Date.now()-(+mem("enziwa-offer")||0) < REST*864e5)) return;
+    var seen=0, box=null, back=null;
+    function busy(){ return document.readyState!=="complete" || document.hidden || de.classList.contains("menu-open") || de.classList.contains("popgoal") || !!document.querySelector(".tale-open,.lsn.on,#shop button.on"); }
+    function close(){ if(!box) return; var b=box; box=null; mem("enziwa-offer",Date.now()); b.classList.remove("in"); document.removeEventListener("keydown",key,true);
+      setTimeout(function(){ b.remove(); },320); if(back&&back.focus) back.focus({preventScroll:true}); }
+    function key(e){ if(e.key==="Escape"){ e.preventDefault(); e.stopImmediatePropagation(); close(); return; }
+      if(e.key==="Tab"){ var f=box.querySelectorAll("a,button"), i=[].indexOf.call(f,document.activeElement); e.preventDefault(); f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus(); return; }
+      e.stopImmediatePropagation(); }   /* the arrow keys do not move the scene behind it */
+    function open(){ back=document.activeElement; mem("enziwa-offer",Date.now());
+      box=document.createElement("div"); box.className="offer"; box.setAttribute("role","dialog"); box.setAttribute("aria-modal","true"); box.setAttribute("aria-labelledby","offerH");
+      box.innerHTML='<div class="o-dim"></div><div class="o-card" tabindex="-1"><button type="button" class="o-x" aria-label="Close"><i></i><i></i></button>'+
+        '<div class="o-pic"><img src="'+ROOT+'img/collection-bottle-oud-panga.webp" alt="" width="377" height="633"><img class="o-cap" src="'+ROOT+'img/collection-cap.webp" alt="" width="320" height="414"></div>'+
+        '<div class="o-txt"><h2 id="offerH">Get up to 20K off your bottle</h2><p>Find your scent, join the list and bring your friends. You get 5K Ush off for each friend who joins.</p>'+
+        '<a class="o-go" href="'+CTA.url+'">Find my scent</a><button type="button" class="o-no">No thanks</button></div></div>';
+      box.addEventListener("click",function(e){ e.stopPropagation(); if(e.target.closest(".o-x,.o-no,.o-dim")) close(); });
+      ["wheel","touchmove","pointerdown","touchstart"].forEach(function(n){ box.addEventListener(n,function(e){ e.stopPropagation(); if((n==="wheel"||n==="touchmove")&&e.cancelable) e.preventDefault(); },{passive:false}); });
+      document.body.appendChild(box); box.offsetWidth; box.classList.add("in"); document.addEventListener("keydown",key,true); box.querySelector(".o-card").focus({preventScroll:true}); }
+    var t=setInterval(function(){ if(busy()) return; if(++seen>=(test?1:WAIT)){ clearInterval(t); open(); } },1000);
+  }
+
+  function ready(){ offerPop(); waFab(); pinLinks(); applyCta(); requestAnimationFrame(homeLogo); }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",ready); else ready();
 })();

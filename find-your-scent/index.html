@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
 <!--site:head-->
-<link rel="stylesheet" href="../assets/site.css?v=63">
+<link rel="stylesheet" href="../assets/site.css?v=64">
 <meta name="description" content="Answer five quick questions and find out which of our 7 African artisan perfumes suits you best. Then smell all 7 for free in Kampala.">
 <link rel="icon" href="../favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="512x512" href="../assets/icon-512.png"><link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="canonical" href="https://houseofenziwa.com/find-your-scent/">
@@ -923,6 +923,7 @@ function renderForm(){
     const ok = await sendLead(lead);
     if(state.lead!==lead||state.step!=="form") return;
     if(ok!==true){ b.disabled=false; b.textContent=T.button; $("ferr").textContent = ok==="used" ? T.used : T.failed; return; }
+    try{ localStorage.setItem("enziwa-joined","1"); }catch(e){}   /* no offer pop-up for someone who has joined */
     state.step="thanks"; render();
   };
   setBack(()=>{ state.step="result"; render(); });
@@ -986,7 +987,7 @@ fresh();
 if(params.get("map")==="1") renderMap(); else render();
 </script>
 <!--site:js-->
-<script src="../assets/site.js?v=63"></script>
+<script src="../assets/site.js?v=64"></script>
 <!--/site:js-->
 </body>
 </html>
