@@ -115,6 +115,14 @@ body.res .mark{position:relative;z-index:5}
 .panel .lead{flex:none;font-size:clamp(14px,2.2vh,17px);margin:0 0 clamp(8px,2vh,18px);opacity:.92}
 .fld{flex:none;display:block;margin:0 0 clamp(6px,1.4vh,12px);font-size:13px;letter-spacing:.05em}
 .fld input{display:block;width:100%;margin-top:3px;font-family:inherit;font-size:17px;color:inherit;background:transparent;border:1px solid currentColor;padding:clamp(7px,1.5vh,12px) 10px;-webkit-appearance:none;appearance:none}
+/* country picker and number, one box: the real select lies unseen over the short label, so phones show their own list */
+.tel{display:flex;margin-top:3px;border:1px solid currentColor}
+.tel input{flex:1 1 auto;min-width:0;width:auto;margin:0;border:0}
+.cc{position:relative;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 0 10px;border-right:1px solid currentColor;font-size:17px;white-space:nowrap;letter-spacing:0}
+.cc::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.cc select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:400 17px "Jost",system-ui,sans-serif;color:#173244;background:#fff}
+.cc:focus-within{outline:2px solid currentColor;outline-offset:1px;background:rgba(255,255,255,.14)}
+.fld input:-webkit-autofill,.cc select:-webkit-autofill{-webkit-text-fill-color:var(--fg);caret-color:var(--fg);transition:background-color 99999s}   /* filled in by the browser: keep our colours, not its pale blue */
 .fld input::placeholder{color:inherit;opacity:.45}
 .fld input:focus{outline:2px solid currentColor;outline-offset:1px;background:rgba(255,255,255,.14)}
 .err{flex:none;font-size:14px;font-weight:500;min-height:18px;margin:0 0 clamp(2px,.8vh,6px)}
@@ -378,13 +386,35 @@ async function sendLead(lead){
   try{ const r = await fetch(JOIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(lead)}); return r.ok; }
   catch(e){ return false; }
 }
-/* one spelling for every number, so the same phone cannot join twice: 0773 344 075, 773344075 and 00256773344075 all become +256773344075 */
-function tidyPhone(v){
-  let d = v.replace(/\D/g,""); const plus = /^\s*\+/.test(v);
-  if(!plus){ if(d.startsWith("00")) d=d.slice(2); else if(/^0\d{9}$/.test(d)) d="256"+d.slice(1); else if(/^7\d{8}$/.test(d)) d="256"+d; }
-  if(d.startsWith("2560")) d="256"+d.slice(4);
-  if(d.startsWith("0")||d.length<10||d.length>15||(d.startsWith("256")&&d.length!==12)) return "";
-  return "+"+d;
+/* Phone numbers (17 Dec 2026, TJ): a country picker and a separate number box. Whatever way it is typed, it is saved one way, +256773344075,
+   so the same phone cannot join twice. The first line is the short list at the top of the picker; the names come from the browser. */
+const DIAL_TOP = "UG256 KE254 TZ255 RW250 SS211 CD243 GB44 US1 AE971 NG234 ZA27";
+const DIAL_ALL = "AF93 AL355 DZ213 AS1684 AD376 AO244 AI1264 AG1268 AR54 AM374 AW297 AU61 AT43 AZ994 BS1242 BH973 BD880 BB1246 BY375 BE32 BZ501 BJ229 BM1441 BT975 BO591 BA387 BW267 BR55 VG1284 BN673 BG359 BF226 BI257 KH855 CM237 CA1 CV238 KY1345 CF236 TD235 CL56 CN86 CO57 KM269 CG242 CR506 CI225 HR385 CU53 CW599 CY357 CZ420 DK45 DJ253 DM1767 DO1809 EC593 EG20 SV503 GQ240 ER291 EE372 SZ268 ET251 FJ679 FI358 FR33 GF594 PF689 GA241 GM220 GE995 DE49 GH233 GI350 GR30 GL299 GD1473 GP590 GU1671 GT502 GN224 GW245 GY592 HT509 HN504 HK852 HU36 IS354 IN91 ID62 IR98 IQ964 IE353 IL972 IT39 JM1876 JP81 JO962 KZ7 KI686 XK383 KW965 KG996 LA856 LV371 LB961 LS266 LR231 LY218 LI423 LT370 LU352 MO853 MG261 MW265 MY60 MV960 ML223 MT356 MH692 MQ596 MR222 MU230 MX52 FM691 MD373 MC377 MN976 ME382 MS1664 MA212 MZ258 MM95 NA264 NR674 NP977 NL31 NC687 NZ64 NI505 NE227 KP850 MK389 NO47 OM968 PK92 PW680 PS970 PA507 PG675 PY595 PE51 PH63 PL48 PT351 PR1787 QA974 RE262 RO40 RU7 KN1869 LC1758 VC1784 WS685 SM378 ST239 SA966 SN221 RS381 SC248 SL232 SG65 SX1721 SK421 SI386 SB677 SO252 KR82 ES34 LK94 SD249 SR597 SE46 CH41 SY963 TW886 TJ992 TH66 TL670 TG228 TO676 TT1868 TN216 TR90 TM993 TC1649 UA380 UY598 UZ998 VU678 VE58 VN84 YE967 ZM260 ZW263";
+const DIAL = {}; (DIAL_TOP+" "+DIAL_ALL).split(" ").forEach(x=>{ DIAL[x.slice(0,2)]=x.slice(2); });
+const PHONE_LEN = {UG:9,KE:9,TZ:9,RW:9,SS:9,CD:9,GB:10,US:10,CA:10,NG:10,ZA:9,AE:9};   /* digits after the country code, where we are sure */
+const KEEP_ZERO = {IT:1,CI:1,CG:1,SM:1};   /* the 0 is part of the number in these countries */
+const countryName = (()=>{ let n; try{ n=new Intl.DisplayNames(["en"],{type:"region"}); }catch(e){} return c=>{ try{ return n?n.of(c):c; }catch(e){ return c; } }; })();
+function dialOptions(sel){
+  const o = c=>`<option value="${c}"${c===sel?" selected":""}>${esc(countryName(c))} +${DIAL[c]}</option>`, top = DIAL_TOP.split(" ").map(x=>x.slice(0,2));
+  const rest = Object.keys(DIAL).filter(c=>!top.includes(c)).sort((a,b)=>countryName(a).localeCompare(countryName(b)));
+  const g = (l,cs)=>`<optgroup label="${l}">${cs.map(o).join("")}</optgroup>`;
+  return g("Common",top)+g("All other countries",rest);
+}
+/* a number typed or pasted with its own country code (+44..., 0044...) picks the country by itself */
+function readPhone(cc, v){
+  let d = v.replace(/\D/g,"");
+  if(/^\s*\(?\+/.test(v) || d.startsWith("00")){
+    if(d.startsWith("00")) d = d.slice(2);
+    if(!d.startsWith(DIAL[cc])){ const hit = Object.keys(DIAL).filter(c=>d.startsWith(DIAL[c])).sort((a,b)=>DIAL[b].length-DIAL[a].length)[0]; if(!hit) return {cc, num:d}; cc = hit; }
+    d = d.slice(DIAL[cc].length);
+  } else if(d.startsWith(DIAL[cc]) && d.length>=11 && d.length-DIAL[cc].length>=9) d = d.slice(DIAL[cc].length);
+  if(!KEEP_ZERO[cc]) d = d.replace(/^0+/,"");
+  return {cc, num:d};
+}
+function tidyPhone(cc, v){
+  const r = readPhone(cc,v), full = DIAL[r.cc]+r.num, need = PHONE_LEN[r.cc];
+  if(need ? r.num.length!==need : (r.num.length<6||full.length<8||full.length>15)) return "";
+  return "+"+full;
 }
 const INBOX = {"gmail.com":"https://mail.google.com/","googlemail.com":"https://mail.google.com/","yahoo.com":"https://mail.yahoo.com/","yahoo.co.uk":"https://mail.yahoo.com/","ymail.com":"https://mail.yahoo.com/",
   "outlook.com":"https://outlook.live.com/mail/","hotmail.com":"https://outlook.live.com/mail/","hotmail.co.uk":"https://outlook.live.com/mail/","live.com":"https://outlook.live.com/mail/","icloud.com":"https://www.icloud.com/mail"};
@@ -856,23 +886,29 @@ function renderForm(){
     <p class="lead">${esc(T.line)}</p>
     <form id="ff" novalidate>
     <label class="fld">First name<input id="fn" type="text" autocomplete="given-name" maxlength="60" value="${esc(L.name||"")}"></label>
-    <label class="fld">WhatsApp number<input id="fw" type="tel" inputmode="tel" autocomplete="tel" placeholder="+256 ..." maxlength="24" value="${esc(L.phone||"")}"></label>
+    <div class="fld"><label for="fw">WhatsApp number</label>
+      <div class="tel"><div class="cc"><span id="ccs" aria-hidden="true"></span><select id="fc" aria-label="Country code" autocomplete="tel-country-code">${dialOptions(L.country||"UG")}</select></div>
+      <input id="fw" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="24" value="${esc(L.phone?L.phone.slice(1+DIAL[L.country].length):"")}"></div></div>
     <label class="fld">${esc(T.emailLabel)}<input id="fe" type="email" inputmode="email" autocomplete="email" maxlength="120" value="${esc(L.email||"")}"></label>
     <div class="err" id="ferr" role="alert"></div>
     <button class="btn" id="fgo" type="submit">${esc(T.button)}</button>
     </form>
     <p class="agree">${esc(T.agree)} <a href="../privacy/">Privacy Policy</a></p>
   </div>`);
+  const cs = $("fc"), showCc = ()=>{ $("ccs").textContent = cs.value+" +"+DIAL[cs.value]; $("fw").placeholder = cs.value==="UG" ? "700 000 000" : ""; };
+  cs.onchange = showCc; showCc();
+  const settle = ()=>{ const v=$("fw").value; if(!/^\s*\(?(\+|00)/.test(v)) return; const r=readPhone(cs.value,v); if(r.num.length<6) return; cs.value=r.cc; $("fw").value=r.num; showCc(); };
+  $("fw").onchange = settle; $("fw").onpaste = ()=>setTimeout(settle,0);
   const bad = (id,m)=>{ $("ferr").textContent=m; $(id).focus(); };
   $("ff").onsubmit = async e=>{
     e.preventDefault(); $("ferr").textContent="";
-    let nm = $("fn").value.trim(); const wa = tidyPhone($("fw").value), em = $("fe").value.trim().toLowerCase();
+    let nm = $("fn").value.trim(); settle(); const wa = tidyPhone(cs.value,$("fw").value), em = $("fe").value.trim().toLowerCase();
     if(!nm) return bad("fn","Please add your first name.");
     if(!wa) return bad("fw","Please check your WhatsApp number.");
     if(!em) return bad("fe","Please add your email. Your details go there.");
     if(!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;.]{2,}$/.test(em)) return bad("fe","Please check your email address.");
     if(nm.length>2 && nm===nm.toUpperCase()) nm = nm.toLowerCase().replace(/(^|[\s'-])\S/g,c=>c.toUpperCase());   /* phones and browsers often fill names in capitals */
-    const lead = { name:nm, phone:wa, email:em, invitedBy:BY||null, agreed:T.agree,
+    const lead = { name:nm, phone:wa, country:cs.value, email:em, invitedBy:BY||null, agreed:T.agree,
       resultScent:state.result.win, ranked:[state.result.win].concat(state.result.rest.map(r=>r.code)), dislikes:(state.ans.dislike||[]).slice() };
     state.lead = lead; const b=$("fgo"); b.disabled=true; b.textContent=T.sending;
     const ok = await sendLead(lead);
