@@ -17,7 +17,7 @@ import html
 import json
 
 GV = "43"   # cache tag for the grid files (assets/grid.js and grid.css) only
-V = "62"   # cache tag for every file in assets/; bump it whenever one of them changes
+V = "63"   # cache tag for every file in assets/; bump it whenever one of them changes
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
 
@@ -114,9 +114,38 @@ def grid(p, tag, page=False):
             f'<{tag} class="g-h" id="gridH">The Collection</{tag}><ul class="g-row">{li}</ul></section>')
 
 
+LIVE = "https://houseofenziwa.com/"
+PRICE = 100000   # Ush for a 50 ml bottle. Also on the terms page, the pop-ups and the home page bottle
+
+
+def seo(p, path, title, desc, share, product=None):
+    """what search engines and link previews read (17 Dec 2026): icon, the page's one true address, share picture, and who or what it is.
+    Share pictures are jpg on purpose, WhatsApp and Facebook do not reliably show webp. "UGX" is the code search engines need, visitors never see it."""
+    url, img = LIVE + path, f"{LIVE}assets/share-{share}.jpg"
+    org = {"@type": "Organization", "@id": LIVE + "#enziwa", "name": "ENZIWA", "alternateName": "House of Enziwa", "url": LIVE, "logo": LIVE + "assets/icon-512.png",
+           "email": "contact@houseofenziwa.com", "telephone": "+256773344075", "address": {"@type": "PostalAddress", "addressLocality": "Kampala", "addressCountry": "UG"},
+           "sameAs": [u for _, u in SOCIAL]}
+    graph = [org]
+    if path == "":
+        graph.append({"@type": "WebSite", "name": "ENZIWA", "url": LIVE, "publisher": {"@id": LIVE + "#enziwa"}})
+    if product:
+        s = product
+        graph.append({"@type": "Product", "name": f'ENZIWA {s["name"]}', "description": s["desc"], "image": [img, f'{LIVE}img/scent-bottle-{s["slug"]}.webp'],
+                      "category": "Unisex eau de parfum", "size": "50 ml", "brand": {"@type": "Brand", "name": "ENZIWA"}, "url": url,
+                      "offers": {"@type": "Offer", "price": PRICE, "priceCurrency": "UGX", "url": url, "seller": {"@id": LIVE + "#enziwa"}}})
+    data = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("</", "<\\/")
+    return f'''<link rel="icon" href="{p}favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="512x512" href="{p}assets/icon-512.png"><link rel="apple-touch-icon" href="{p}assets/icon-180.png">
+<link rel="canonical" href="{url}">
+<meta property="og:type" content="{'product' if product else 'website'}"><meta property="og:site_name" content="ENZIWA"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}">
+<meta property="og:url" content="{url}"><meta property="og:image" content="{img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{esc(title)}"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{data}</script>
+'''
+
+
 def experience(p, page, title, desc, hidden, slug=None, here=None, extra_head="", after="", scenes=True):
     grid_css = f'<link rel="stylesheet" href="{p}assets/grid.css?v={GV}">\n' if after else ""
     grid_js = f'<script src="{p}assets/grid.js?v={GV}"></script>\n' if after else ""
+    path = {"home": "", "collection": "collection/"}.get(page, f"scents/{slug}/")
     attrs = f' data-page="{page}"' + (f' data-scent="{slug}"' if slug else "")
     return f'''<!doctype html>
 <html lang="en">
@@ -126,7 +155,7 @@ def experience(p, page, title, desc, hidden, slug=None, here=None, extra_head=""
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
-{extra_head}{FONTS}
+{extra_head}{seo(p, path, title, desc, slug or page, next((s for s in scent_list() if s['slug'] == slug), None))}{FONTS}
 {'<link rel="stylesheet" href="' + p + 'assets/scenes.css?v=' + V + '">' if scenes else ''}
 <link rel="stylesheet" href="{p}assets/site.css?v={V}">
 {grid_css}</head>
@@ -166,12 +195,12 @@ def write(rel, text):
     print("wrote", rel, len(text))
 
 
-def refresh(rel, here, head):
+def refresh(rel, here, head, title, desc, share, own_desc=False):
     """swap the marked blocks in a page that has its own content"""
     path = os.path.join(SITE, *rel.split("/"))
     t = open(path, encoding="utf-8").read()
     p = "../" * rel.count("/")
-    blocks = {"head": head.format(p=p, V=V),
+    blocks = {"head": head.format(p=p, V=V) + "\n" + ("" if own_desc else f'<meta name="description" content="{esc(desc)}">\n') + seo(p, rel[:-10], title, desc, share).rstrip(),
               "menu": menu(p, here),
               "js": f'<script src="{p}assets/site.js?v={V}"></script>'}
     for k, v in blocks.items():
@@ -212,10 +241,15 @@ def main():
     write("privacy.html", redirect("privacy/", "Privacy Policy | ENZIWA", "Privacy Policy"))
     write("terms.html", redirect("terms/", "Terms | ENZIWA", "Terms"))
     site_css = '<link rel="stylesheet" href="{p}assets/site.css?v={V}">'
-    refresh("about/index.html", "about", '<link rel="stylesheet" href="{p}assets/scenes.css?v={V}">\n' + site_css)
-    refresh("find-your-scent/index.html", "quiz", site_css)
-    refresh("privacy/index.html", "privacy", site_css)
-    refresh("terms/index.html", "terms", site_css)
+    refresh("about/index.html", "about", '<link rel="stylesheet" href="{p}assets/scenes.css?v={V}">\n' + site_css,
+            "About | ENZIWA", "ENZIWA is Kampala's own perfume house. Every scent is mixed and bottled by hand in Kampala, telling our own fragrance story.", "about", own_desc=True)
+    refresh("find-your-scent/index.html", "quiz", site_css, "Find the ENZIWA scent that suits you best",
+            "Answer five quick questions and find out which of our 7 African artisan perfumes suits you best. Then smell all 7 for free in Kampala.", "quiz")
+    refresh("privacy/index.html", "privacy", site_css, "Privacy policy, ENZIWA", "How ENZIWA, the artisan perfume house in Kampala, uses and looks after your information.", "home")
+    refresh("terms/index.html", "terms", site_css, "Terms, ENZIWA", "Prices, payment, delivery and returns for ENZIWA perfumes in Kampala, Uganda.", "home")
+    pages = ["", "find-your-scent/", "collection/"] + [f'scents/{s["slug"]}/' for s in S] + ["about/", "privacy/", "terms/"]
+    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{LIVE}{x}</loc></url>\n" for x in pages) + "</urlset>\n")
+    write("robots.txt", f"User-agent: *\nDisallow: /desk\nDisallow: /api/\nDisallow: /stop\n\nSitemap: {LIVE}sitemap.xml\n")
 
 
 if __name__ == "__main__":

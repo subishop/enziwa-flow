@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /desk
+Disallow: /api/
+Disallow: /stop
+
+Sitemap: https://houseofenziwa.com/sitemap.xml
