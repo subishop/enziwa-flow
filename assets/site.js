@@ -125,7 +125,7 @@ if(/(^|\.)(github\.io|workers\.dev)$/.test(location.hostname)){ var nx=document.
      Add ?popup=1 to any address to see it straight away. Words and timing are all here.
      It offers two choices: join the Priority List straight away (the form alone, find-your-scent/?join=1) or take the one minute scent quiz. */
   function offerPop(){
-    var WAIT=20, REST=14, test=/[?&]popup=1/.test(location.search), mem=function(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } };
+    var WAIT=20, REST=14, PIC=ROOT+"img/offer-sabo-silk.webp", test=/[?&]popup=1/.test(location.search), mem=function(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } };
     if(/\/(find-your-scent|privacy|terms)\//.test(location.pathname)) return;
     if(!test && (mem("enziwa-joined") || Date.now()-(+mem("enziwa-offer")||0) < REST*864e5)) return;
     var seen=0, box=null, back=null;
@@ -138,15 +138,15 @@ if(/(^|\.)(github\.io|workers\.dev)$/.test(location.hostname)){ var nx=document.
     function open(){ back=document.activeElement; mem("enziwa-offer",Date.now());
       box=document.createElement("div"); box.className="offer"; box.setAttribute("role","dialog"); box.setAttribute("aria-modal","true"); box.setAttribute("aria-labelledby","offerH");
       box.innerHTML='<div class="o-dim"></div><div class="o-card" tabindex="-1"><button type="button" class="o-x" aria-label="Close"><i></i><i></i></button>'+
-        '<div class="o-pic"><img src="'+ROOT+'img/collection-bottle-oud-panga.webp" alt="" width="377" height="633"><img class="o-cap" src="'+ROOT+'img/collection-cap.webp" alt="" width="320" height="414"></div>'+
+        '<div class="o-pic"><img src="'+PIC+'" alt="" width="1120" height="1201"></div>'+
         '<div class="o-txt"><h2 id="offerH">Join our Priority List</h2><p>Be first for discounts, offers and new releases.</p>'+
         '<a class="o-go" href="'+ROOT+'find-your-scent/?join=1">Join the list</a>'+
-        '<p class="o-or">Or take our one minute scent quiz to find out which of our scents suits you best.</p>'+
+        '<div class="o-or">OR</div><p>Take our one minute scent quiz to find out which of our scents suits you best.</p>'+
         '<a class="o-alt" href="'+CTA.url+'">Take the quiz</a></div></div>';
       box.addEventListener("click",function(e){ e.stopPropagation(); if(e.target.closest(".o-x,.o-dim")) close(); });
       ["wheel","touchmove","pointerdown","touchstart"].forEach(function(n){ box.addEventListener(n,function(e){ e.stopPropagation(); if((n==="wheel"||n==="touchmove")&&e.cancelable) e.preventDefault(); },{passive:false}); });
       document.body.appendChild(box); box.offsetWidth; box.classList.add("in"); document.addEventListener("keydown",key,true); box.querySelector(".o-card").focus({preventScroll:true}); }
-    var t=setInterval(function(){ if(busy()) return; if(++seen>=(test?1:WAIT)){ clearInterval(t); open(); } },1000);
+    var t=setInterval(function(){ if(busy()) return; if(!seen) new Image().src=PIC; if(++seen>=(test?1:WAIT)){ clearInterval(t); open(); } },1000);
   }
 
   function ready(){ offerPop(); waFab(); pinLinks(); applyCta(); requestAnimationFrame(homeLogo); }
