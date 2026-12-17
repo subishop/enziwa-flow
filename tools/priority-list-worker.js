@@ -7,8 +7,8 @@
      POST /api/wa-status  only for the later WhatsApp automation (see below)
    A timer (every 15 minutes) sends any welcome that failed, and the money off email OFFER_AFTER_HOURS after joining.
 
-   HOW IT WORKS AT LAUNCH (TJ, 17 Dec 2026): the customer messages ENZIWA first. The thank you screen opens WhatsApp with her message written;
-   the WhatsApp Business app on 0773 344 075 answers with its own greeting. Emails go out by themselves.
+   HOW IT WORKS AT LAUNCH (TJ, 17 Dec 2026): the thank you screen says where to smell the scents, and its one button opens WhatsApp
+   with her booking message written. TJ answers on 0773 344 075. Emails go out by themselves.
 
    Money off rules (TJ): 5K Ush for each friend who takes the quiz through your link and joins the list. At most 20K off one bottle, the rest
    carries over. The friend gets no discount, only the same messages and their own link. Friends are counted by themselves, through the code in
