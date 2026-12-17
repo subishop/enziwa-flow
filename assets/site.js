@@ -1,3 +1,5 @@
+/* the GitHub copy stays out of search engines; houseofenziwa.com is the real site (17 Dec 2026) */
+if(/(^|\.)(github\.io|workers\.dev)$/.test(location.hostname)){ var nx=document.createElement("meta"); nx.name="robots"; nx.content="noindex"; document.head.appendChild(nx); }
 /* ENZIWA, shared by every page (12 Dec 2026): where the site lives, the one call to action setting, the menu, About fitting,
    and the WhatsApp order buttons. Load it before assets/scenes.js. */
 (function(){

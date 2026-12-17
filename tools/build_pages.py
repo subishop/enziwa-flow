@@ -17,12 +17,13 @@ import html
 import json
 
 GV = "43"   # cache tag for the grid files (assets/grid.js and grid.css) only
-V = "61"   # cache tag for every file in assets/; bump it whenever one of them changes
+V = "62"   # cache tag for every file in assets/; bump it whenever one of them changes
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
 
 SLUGS = ["tamu-orchard", "velvet-zawadi", "ruby-oba", "oud-panga", "omeya-dew", "timbila-truffle-royale", "sabo-silk"]
-ROBOTS = '<meta name="robots" content="noindex">'   # test site: take this out at launch
+ROBOTS = '<meta name="theme-color" content="#11699D">'   # live since 17 Dec 2026, so search engines may list the pages (the GitHub copy hides itself, see site.js)
+HIDE = '<meta name="robots" content="noindex">'          # for the small redirect pages only
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
          '<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">')
 SOCIAL = [("Instagram", "https://www.instagram.com/houseofenziwa"), ("TikTok", "https://www.tiktok.com/@houseofenziwa"),
@@ -146,7 +147,7 @@ def redirect(target, title, label):
 <html lang="en">
 <head>
 <meta charset="utf-8">
-{ROBOTS}
+{HIDE}
 <title>{esc(title)}</title>
 <script>location.replace("{target}"+location.search+location.hash);</script>
 <meta http-equiv="refresh" content="0; url={t}">
