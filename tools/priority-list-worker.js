@@ -206,13 +206,13 @@ async function offer(env, p, site, only = {}) {
   await Promise.all(jobs);
 }
 async function sendWaiting(env) {
-  const site = env.SITE, all = async (q, ...v) => (await env.DB.prepare(q).bind(...v).all()).results, canWA = !!env.YCLOUD_KEY;
+  const site = env.SITE, all = async (q, ...v) => (await env.DB.prepare(q).bind(...v).all()).results, canWA = !!env.YCLOUD_KEY, canMail = !!env.RESEND_KEY;
   if (canWA) for (const p of await all("SELECT * FROM people WHERE wa_welcome_at IS NULL AND wa_failed_at IS NULL AND stopped_at IS NULL AND wa_welcome_tries<?1 ORDER BY id LIMIT 5", MAX_TRIES)) await welcome(env, p, site, { mail: false });
-  for (const p of await all("SELECT * FROM people WHERE welcome_at IS NULL AND stopped_at IS NULL AND welcome_tries<?1 ORDER BY id LIMIT 5", MAX_TRIES)) await welcome(env, p, site, { wa: false });
+  if (canMail) for (const p of await all("SELECT * FROM people WHERE welcome_at IS NULL AND stopped_at IS NULL AND welcome_tries<?1 ORDER BY id LIMIT 5", MAX_TRIES)) await welcome(env, p, site, { wa: false });
   if (env.OFFER_MESSAGES !== "on") return;
   const before = new Date(Date.now() - Number(env.OFFER_AFTER_HOURS || 24) * 3600e3).toISOString();
   if (canWA) for (const p of await all("SELECT * FROM people WHERE created_at<?1 AND wa_welcome_at IS NOT NULL AND wa_failed_at IS NULL AND wa_offer_at IS NULL AND stopped_at IS NULL AND wa_offer_tries<?2 ORDER BY id LIMIT 5", before, MAX_TRIES)) await offer(env, p, site, { mail: false });
-  for (const p of await all("SELECT * FROM people WHERE created_at<?1 AND offer_at IS NULL AND stopped_at IS NULL AND offer_tries<?2 ORDER BY id LIMIT 5", before, MAX_TRIES)) await offer(env, p, site, { wa: false });
+  if (canMail) for (const p of await all("SELECT * FROM people WHERE created_at<?1 AND offer_at IS NULL AND stopped_at IS NULL AND offer_tries<?2 ORDER BY id LIMIT 5", before, MAX_TRIES)) await offer(env, p, site, { wa: false });
 }
 
 /* Each timer run does at most 5 people per list below, to stay inside the free plan's limit on calls in one run. */
