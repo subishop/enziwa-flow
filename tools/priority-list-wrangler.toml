@@ -6,7 +6,7 @@ compatibility_date = "2026-12-01"
 [assets]
 directory = ".."
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/confirm", "/stop"]
+run_worker_first = ["/api/*", "/stop"]
 
 [[d1_databases]]
 binding = "DB"
@@ -25,8 +25,13 @@ crons = ["*/15 * * * *"]
 SITE = "https://houseofenziwa.com"
 MAIL_FROM = "ENZIWA <contact@houseofenziwa.com>"
 MAIL_REPLY = "contact@houseofenziwa.com"
-OFFER_EMAIL = "off"          # the money off email: turn on only after TJ approves its words
-OFFER_AFTER_HOURS = "3"
+OFFER_MESSAGES = "off"       # the money off message (WhatsApp and email): turn on only after TJ approves its words and the template is approved by Meta
+OFFER_AFTER_HOURS = "24"
+WA_FROM = "+256773344075"    # the ENZIWA number registered with YCloud
+WA_LANG = "en"
+WA_WELCOME_TEMPLATE = "enziwa_welcome"   # the template names in YCloud; their words are in the top comment of priority-list-worker.js
+WA_OFFER_TEMPLATE = "enziwa_money_off"
+# Secrets (never here): RESEND_KEY, YCLOUD_KEY, YCLOUD_WEBHOOK_SECRET   (npx wrangler secret put NAME)
 
 [observability]
 enabled = true

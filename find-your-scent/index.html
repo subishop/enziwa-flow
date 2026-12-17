@@ -364,11 +364,14 @@ const TXT = {
          agree:"By joining, you agree to get messages from ENZIWA on WhatsApp and email. You can stop them any time.",
          used:"This WhatsApp number is already on the list. Use the email you joined with.",
          failed:"That did not go through. Please check your connection and tap Join again." },
-  /* Screen T (17 Dec 2026, TJ): one job only, get them to their inbox. Where to smell and the money off offer arrive by email and WhatsApp. */
-  thanks:{ in:"You're on the list", ask:"Now check your email.",
-         sent:"We've just sent a message to", next:"Open it and tap the button to confirm your place. It also tells you where to smell all 7 scents for free.",
-         open:"Open my email", spam:"Can't see it? Check your spam folder.", fix:"Wrong email? Change it" }
+  /* Screen T (17 Dec 2026, TJ): one job only, get them to WhatsApp. Where to smell arrives there first, with a copy by email. The money off offer comes later. */
+  thanks:{ in:"You're on the list", ask:"Now check your WhatsApp.",
+         sent:"We've just sent a message to", next:"It tells you where to smell all 7 scents for free.",
+         open:"Open WhatsApp", spam:"Nothing there? We emailed you a copy too.", fix:"Wrong number? Change it" }
 };
+const WA_CHAT = "https://wa.me/256773344075";   /* opens the chat with ENZIWA */
+/* +256773344075 shown as +256 773 344 075 (Uganda); every other country as plain +digits */
+const showPhone = p => /^\+256\d{9}$/.test(p) ? p.replace(/^(\+256)(\d{3})(\d{3})(\d{3})$/,"$1 $2 $3 $4") : p;
 /* ===================== end of editable data ===================== */
 
 const CODES = Object.keys(SCENTS);
@@ -379,7 +382,7 @@ const params = new URLSearchParams(location.search);
 const FROM = SCENTS[params.get("from")] ? params.get("from") : null;
 const BY = (params.get("by")||"").toUpperCase().replace(/[^A-Z2-9]/g,"").slice(0,4);  /* the code of the friend who sent this link */
 /* Joining the list. The form sends one lead as JSON to this address on our own site, which Cloudflare will answer (it saves the lead, makes the
-   person's own share code and sends the welcome email). Nothing answers it on the GitHub test site or on a laptop, so there the form moves on without sending. */
+   person's own share code and sends the welcome on WhatsApp and by email). Nothing answers it on the GitHub test site or on a laptop, so there the form moves on without sending. */
 const JOIN_URL = "../api/join";
 const TEST_SITE = /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname);
 async function sendLead(lead){
@@ -417,8 +420,6 @@ function tidyPhone(cc, v){
   if(need ? r.num.length!==need : (r.num.length<6||full.length<8||full.length>15)) return "";
   return "+"+full;
 }
-const INBOX = {"gmail.com":"https://mail.google.com/","googlemail.com":"https://mail.google.com/","yahoo.com":"https://mail.yahoo.com/","yahoo.co.uk":"https://mail.yahoo.com/","ymail.com":"https://mail.yahoo.com/",
-  "outlook.com":"https://outlook.live.com/mail/","hotmail.com":"https://outlook.live.com/mail/","hotmail.co.uk":"https://outlook.live.com/mail/","live.com":"https://outlook.live.com/mail/","icloud.com":"https://www.icloud.com/mail"};
 
 
 /* ---------- start screen art (from the home page): logo, bottle, and the moving blue background ---------- */
@@ -922,15 +923,16 @@ function renderForm(){
 
 /* SCREEN T: thank you */
 function renderThanks(){
-  const T = TXT.thanks, L = state.lead, box = INBOX[L.email.split("@")[1]];
+  const T = TXT.thanks, L = state.lead;
   themeResult(); setProgress(null); setBack(null);
   show(`<div class="panel thanks"><h2>${esc(T.in)}, ${esc(L.name)}.</h2>
     <p class="ways">${esc(T.ask)}</p>
-    <p class="lead">${esc(T.sent)} <b>${esc(L.email)}</b>. ${esc(T.next)}</p>
-    ${box?`<a class="btn" id="inbox" target="_blank" rel="noopener" href="${box}">${esc(T.open)}</a>`:""}
-    <p class="tiny">${esc(T.spam)} <button class="lk" id="fix">${esc(T.fix)}</button></p>
+    <p class="lead">${esc(T.sent)} <b>${esc(showPhone(L.phone))}</b>. ${esc(T.next)}</p>
+    <a class="btn" id="inbox" target="_blank" rel="noopener" href="${WA_CHAT}">${esc(T.open)}</a>
+    <p class="tiny">${esc(T.spam)}</p>
+    <p class="tiny"><button class="lk" id="fix" type="button">${esc(T.fix)}</button></p>
   </div>`);
-  $("fix").onclick = ()=>{ state.step="form"; render(); $("fe").focus(); };
+  $("fix").onclick = ()=>{ state.step="form"; render(); $("fw").focus(); };
 }
 
 /* ---------- review map (the one screen that may scroll) ---------- */
@@ -964,7 +966,7 @@ function renderMap(){
     <h3>Screen F, the form (one screen, one version)</h3>
     <p>"${esc(TXT.form.heading)}", "${esc(TXT.form.line)}", then first name, WhatsApp number and email (all required), button "${esc(TXT.form.button)}", and "${esc(TXT.form.agree)}" A Back link returns to screen R. Each submit sends one lead to ${esc(JOIN_URL)}: name, phone, email, result scent, ranked order of all seven, ticked dislikes, the agreement and who invited them. On the test site nothing is sent.</p>
     <h3>Screen T, thank you</h3>
-    <p>"${esc(TXT.thanks.in)}, name." "${esc(TXT.thanks.ask)}" "${esc(TXT.thanks.sent)} (their email). ${esc(TXT.thanks.next)}" One button, "${esc(TXT.thanks.open)}", for the common email services. Then "${esc(TXT.thanks.spam)}" and "${esc(TXT.thanks.fix)}".</p>
+    <p>"${esc(TXT.thanks.in)}, name." "${esc(TXT.thanks.ask)}" "${esc(TXT.thanks.sent)} (their WhatsApp number, shown like +256 773 344 075). ${esc(TXT.thanks.next)}" One button, "${esc(TXT.thanks.open)}", which opens the chat with ENZIWA (${esc(WA_CHAT)}). Then the small line "${esc(TXT.thanks.spam)}" and a link button "${esc(TXT.thanks.fix)}" that goes back to the form with the fields kept and the cursor in the number box. Behind the screen, the same moment sends a WhatsApp welcome straight away (two quick reply buttons: come to MoTIV, or bring them to me) and an email copy with the same words. About a day later a second message, on both, tells them their own share link and the money off: 5K Ush off for every friend who takes the quiz through the link and joins the list, up to 20K off one bottle. A friend counts once their WhatsApp welcome has been delivered. The friend gets no discount, only the same two messages and their own link. There is no confirm step.</p>
     <h3>Share links</h3>
     <p>There is no share link on the site. Each person gets their own link by email and WhatsApp: ?from=&lt;SCENT CODE&gt;&amp;by=&lt;THEIR CODE&gt;. A visitor who arrives with &amp;by=XXXX has it sent as invitedBy with their own lead.</p>
     <h3>Scene pictures</h3><ul>${CODES.map(c=>`<li>${esc(SCENTS[c].name)}<em>${esc(SCENTS[c].img)} (narrow screens: ${esc(SCENTS[c].imgTall)})</em></li>`).join("")}</ul>`;
