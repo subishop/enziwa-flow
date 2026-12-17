@@ -362,6 +362,7 @@ const TXT = {
   form:{ heading:"The Priority List", line:"Our first release sold out by word of mouth, before we ever went public. The next one opens in January, and the Priority List gets it first. First come, first served.",
          emailLabel:"Email", button:"Join", sending:"Joining...",
          agree:"By joining, you agree to get messages from ENZIWA on WhatsApp and email. You can stop them any time.",
+         used:"This WhatsApp number is already on the list. Use the email you joined with.",
          failed:"That did not go through. Please check your connection and tap Join again." },
   /* Screen T (17 Dec 2026, TJ): one job only, get them to their inbox. Where to smell and the money off offer arrive by email and WhatsApp. */
   thanks:{ in:"You're on the list", ask:"Now check your email.",
@@ -383,7 +384,7 @@ const JOIN_URL = "../api/join";
 const TEST_SITE = /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname);
 async function sendLead(lead){
   if(TEST_SITE) return true;
-  try{ const r = await fetch(JOIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(lead)}); return r.ok; }
+  try{ const r = await fetch(JOIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(lead)}); return r.ok || (r.status===409 ? "used" : false); }
   catch(e){ return false; }
 }
 /* Phone numbers (17 Dec 2026, TJ): a country picker and a separate number box. Whatever way it is typed, it is saved one way, +256773344075,
@@ -913,7 +914,7 @@ function renderForm(){
     state.lead = lead; const b=$("fgo"); b.disabled=true; b.textContent=T.sending;
     const ok = await sendLead(lead);
     if(state.lead!==lead||state.step!=="form") return;
-    if(!ok){ b.disabled=false; b.textContent=T.button; $("ferr").textContent=T.failed; return; }
+    if(ok!==true){ b.disabled=false; b.textContent=T.button; $("ferr").textContent = ok==="used" ? T.used : T.failed; return; }
     state.step="thanks"; render();
   };
   setBack(()=>{ state.step="result"; render(); });
