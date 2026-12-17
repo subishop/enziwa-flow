@@ -29,13 +29,31 @@ CREATE TABLE IF NOT EXISTS people (
   welcome_tries INTEGER NOT NULL DEFAULT 0,
   offer_at TEXT,
   offer_tries INTEGER NOT NULL DEFAULT 0,
-  credit_used INTEGER NOT NULL DEFAULT 0   -- Ush already taken off bottles they bought
+  device TEXT,                       -- a random mark the quiz leaves in the browser: the same phone gives the same mark
+  net TEXT,                          -- a scrambled mark of the internet connection, never the address itself
+  not_counted INTEGER NOT NULL DEFAULT 0   -- 1: TJ decided this friend does not count for the person who sent them
 );
 CREATE INDEX IF NOT EXISTS people_invited_by ON people (invited_by);
+CREATE TABLE IF NOT EXISTS uses (          -- money off already given, one row per bottle sold
+  id INTEGER PRIMARY KEY, person_id INTEGER NOT NULL, amount INTEGER NOT NULL, used_at TEXT NOT NULL, by_email TEXT );
+CREATE INDEX IF NOT EXISTS uses_person ON uses (person_id);
+CREATE TABLE IF NOT EXISTS desk_people ( email TEXT PRIMARY KEY, mailed_at TEXT );   -- who may open /desk
+CREATE TABLE IF NOT EXISTS desk_keys ( hash TEXT PRIMARY KEY, kind TEXT NOT NULL, email TEXT NOT NULL, expires_at TEXT NOT NULL );
+CREATE TABLE IF NOT EXISTS settings ( k TEXT PRIMARY KEY, v TEXT NOT NULL );
 
--- What each person has earned: 5,000 Ush per friend whose WhatsApp welcome was delivered, less what they have used, and how much may come off one bottle
+-- Every friend who came through a link, who sent them, and anything worth a look
+CREATE VIEW IF NOT EXISTS friends AS
+SELECT f.id, f.name, f.phone, f.created_at, f.not_counted, p.id AS sharer_id, p.name AS sharer,
+  CASE WHEN f.device = p.device THEN 'Same phone as the person who shared'
+       WHEN EXISTS (SELECT 1 FROM people o WHERE o.invited_by = f.invited_by AND o.id <> f.id AND o.device = f.device) THEN 'Same phone as another friend'
+       WHEN f.net = p.net THEN 'Same internet connection, can be innocent' ELSE '' END AS mark
+FROM people f JOIN people p ON p.code = f.invited_by;
+
+-- What each person has earned: 5,000 Ush per friend, less what they have used, and how much may come off one bottle
 CREATE VIEW IF NOT EXISTS money_off AS
-SELECT p.name, p.phone, p.email, p.code, COUNT(f.id) AS friends, COUNT(f.id)*5000 AS earned, p.credit_used AS used,
-       COUNT(f.id)*5000 - p.credit_used AS left_over, MIN(20000, COUNT(f.id)*5000 - p.credit_used) AS off_next_bottle
-FROM people p LEFT JOIN people f ON f.invited_by = p.code AND f.wa_delivered_at IS NOT NULL
-GROUP BY p.id;
+SELECT *, earned - used AS left_over, MAX(0, MIN(20000, earned - used)) AS off_next_bottle FROM (
+  SELECT p.id, p.name, p.phone, p.email, p.code, p.scent, p.created_at,
+    (SELECT COUNT(*) FROM people f WHERE f.invited_by = p.code AND f.not_counted = 0) AS friends,
+    (SELECT COUNT(*) FROM people f WHERE f.invited_by = p.code AND f.not_counted = 0) * 5000 AS earned,
+    (SELECT COALESCE(SUM(amount), 0) FROM uses u WHERE u.person_id = p.id) AS used
+  FROM people p);

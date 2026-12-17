@@ -1,23 +1,26 @@
 /* ENZIWA Priority List, the part that runs on Cloudflare (17 Dec 2026).
 
    The website itself is plain files. This answers only these addresses:
-     POST /api/join       the quiz form: saves the person, makes their share code, sends the welcome on WhatsApp (main) and email (copy)
-     POST /api/wa-status  YCloud tells us a WhatsApp message was delivered or failed. A friend counts for money off only once delivered
-     /stop?t=...          stops all messages, WhatsApp and email
-   A timer (every 15 minutes) sends any welcome that failed, and later the money off message once OFFER_MESSAGES is "on".
+     POST /api/join       the quiz form: saves the person, makes their share code, sends the welcome email
+     /stop?t=...          stops all messages
+     /desk                TJ's private page for the point of sale: look a person up, see their money off, mark it as used
+     POST /api/wa-status  only for the later WhatsApp automation (see below)
+   A timer (every 15 minutes) sends any welcome that failed, and the money off email OFFER_AFTER_HOURS after joining.
 
-   Two messages only, one job each, on both channels:
-     1. Welcome, at once. 2. Money off, OFFER_AFTER_HOURS after joining.
+   HOW IT WORKS AT LAUNCH (TJ, 17 Dec 2026): the customer messages ENZIWA first. The thank you screen opens WhatsApp with her message written;
+   the WhatsApp Business app on 0773 344 075 answers with its own greeting. Emails go out by themselves.
 
-   Money off rules (TJ, 17 Dec 2026): 5K Ush for each friend who takes the quiz through your link and joins the list (their WhatsApp welcome
-   was delivered). At most 20K off one bottle, the rest carries over. The friend gets no discount, only the same two messages and their own link.
-   Taken off by hand when they order on WhatsApp (people.credit_used keeps the tally).
+   Money off rules (TJ): 5K Ush for each friend who takes the quiz through your link and joins the list. At most 20K off one bottle, the rest
+   carries over. The friend gets no discount, only the same messages and their own link. Friends are counted by themselves, through the code in
+   the link. A friend who joined on the same phone as the sharer is marked, and TJ decides. Nothing is taken off by itself.
 
-   Set up in priority-list-wrangler.toml. Secrets, never in a file (npx wrangler secret put NAME):
-     RESEND_KEY            email
-     YCLOUD_KEY            YCloud API key (sent as the X-API-Key header). Missing: WhatsApp is skipped quietly, email still works
-     YCLOUD_WEBHOOK_SECRET the "whsec_..." secret of the YCloud webhook endpoint. Missing: every status call is refused
-   In YCloud: add a webhook endpoint https://houseofenziwa.com/api/wa-status for the event whatsapp.message.updated.
+   /desk has no password: TJ types his email, gets a link, and the phone stays signed in for 90 days. Only emails in the desk_people table work.
+
+   Set up in priority-list-wrangler.toml. Secret, never in a file: RESEND_KEY (email).
+
+   LATER, the WhatsApp automation (needs a registered business name or a spare number, through YCloud): set the secrets YCLOUD_KEY and
+   YCLOUD_WEBHOOK_SECRET, add the webhook https://houseofenziwa.com/api/wa-status for whatsapp.message.updated, and register the two templates.
+   Without YCLOUD_KEY all of it stays quiet.
 
    WHATSAPP TEMPLATES to register with Meta (category Marketing, language English, names set in WA_WELCOME_TEMPLATE / WA_OFFER_TEMPLATE).
    Body variables are the only ones the code sends; the buttons live in the template itself.
@@ -50,6 +53,7 @@ export default {
       if (url.pathname === "/api/join") return req.method === "POST" ? await join(req, env, url) : json({ error: "method" }, 405);
       if (url.pathname === "/api/wa-status") return req.method === "POST" ? await waStatus(req, env) : json({ error: "method" }, 405);
       if (url.pathname === "/stop") return await stopPage(req, env, url);
+      if (url.pathname === "/desk" || url.pathname.startsWith("/desk/")) return await desk(req, env, url);
     } catch (e) {
       console.error("priority list:", e && e.stack || e);
       return url.pathname.startsWith("/api/") ? json({ error: "server" }, 500) : page("Something went wrong.", "Please try the link again in a minute.", "", 500);
@@ -76,32 +80,27 @@ async function join(req, env, url) {
 
   const found = (await env.DB.prepare("SELECT * FROM people WHERE email_key=?1 OR phone=?2").bind(key, phone).all()).results;
   const byMail = found.find(p => p.email_key === key), byPhone = found.find(p => p.phone === phone);
-  const site = url.origin;
+  const site = url.origin, device = /^[a-f0-9]{32}$/.test(b.device) ? b.device : "", net = await netMark(env, ip);
 
-  /* One phone and one inbox per person. A mistyped phone or email may be corrected by joining again, but only while their
-     WhatsApp welcome has not been delivered. Once it has, joining again with the same phone or email changes nothing. */
+  /* One phone and one inbox per person. A mistyped phone or email can be put right by joining again, but only on the same device within a day,
+     so nobody can change someone else's details. */
+  const mine = p => !!device && p.device === device && minutesSince(p.created_at) < 1440;
   if (byMail) {                                        // this email is already on the list
     if (byMail.stopped_at) await env.DB.prepare("UPDATE people SET stopped_at=NULL, agreed=?1, agreed_at=?2 WHERE id=?3").bind(agreed, now(), byMail.id).run();
-    if (byMail.wa_delivered_at) return json({ ok: true });                                         // delivered: nothing changes
-    if (byPhone && byPhone.id !== byMail.id) return json({ error: "phone_used" }, 409);            // that phone belongs to someone else
-    if (byMail.phone !== phone) {                                                                  // same email, new phone: fix the phone
-      await env.DB.prepare("UPDATE people SET name=?1, phone=?2, country=?3, agreed=?4, agreed_at=?5, stopped_at=NULL, wa_welcome_at=NULL, wa_welcome_tries=0, wa_failed_at=NULL WHERE id=?6 AND wa_delivered_at IS NULL")
-        .bind(name, phone, str(b.country, 2), agreed, now(), byMail.id).run();
-      const p = await env.DB.prepare("SELECT * FROM people WHERE id=?1").bind(byMail.id).first();
-      if (p && !p.wa_delivered_at) await welcome(env, p, site, { mail: false });
-      return json({ ok: true });
-    }
-    if (minutesSince(byMail.welcome_at) >= 2 && minutesSince(byMail.wa_welcome_at) >= 2)           // same details again: send them again, not twice in a hurry
-      await welcome(env, { ...byMail, stopped_at: null }, site);
+    if (byMail.phone !== phone && mine(byMail)) {
+      if (byPhone) return json({ error: "phone_used" }, 409);                                       // that phone belongs to someone else
+      await env.DB.prepare("UPDATE people SET name=?1, phone=?2, country=?3, wa_welcome_at=NULL, wa_welcome_tries=0, wa_delivered_at=NULL, wa_failed_at=NULL WHERE id=?4")
+        .bind(name, phone, str(b.country, 2), byMail.id).run();
+      await welcome(env, { ...byMail, name, phone, stopped_at: null }, site, { mail: false });
+    } else if (minutesSince(byMail.welcome_at) >= (mine(byMail) ? 2 : 60)) await welcome(env, { ...byMail, stopped_at: null }, site, { wa: false });   // joined again: send the email again
     return json({ ok: true });
   }
   if (byPhone) {
-    if (byPhone.wa_delivered_at) return json({ error: "phone_used" }, 409);   // one phone, one place: no second sign up to earn money off
-    // the welcome never arrived there, so this is most likely someone fixing a mistyped email
-    const fixed = { ...byPhone, name, email, email_key: key, token: token(), stopped_at: null, welcome_at: null, welcome_tries: 0 };
-    await env.DB.prepare("UPDATE people SET name=?1, email=?2, email_key=?3, token=?4, agreed=?5, agreed_at=?6, stopped_at=NULL, welcome_at=NULL, welcome_tries=0 WHERE id=?7 AND wa_delivered_at IS NULL")
+    if (!mine(byPhone)) return json({ error: "phone_used" }, 409);   // one phone, one place: no second sign up to earn money off
+    const fixed = { ...byPhone, name, email, email_key: key, token: token() };
+    await env.DB.prepare("UPDATE people SET name=?1, email=?2, email_key=?3, token=?4, agreed=?5, agreed_at=?6, stopped_at=NULL, welcome_at=NULL, welcome_tries=0 WHERE id=?7")
       .bind(name, email, key, fixed.token, agreed, now(), byPhone.id).run();
-    await welcome(env, fixed, site, { wa: minutesSince(byPhone.wa_welcome_at) >= 2 });
+    await welcome(env, fixed, site, { wa: false });
     return json({ ok: true });
   }
 
@@ -109,9 +108,9 @@ async function join(req, env, url) {
   if (by && !(await env.DB.prepare("SELECT 1 FROM people WHERE code=?1").bind(by).first())) by = "";
   for (let i = 0; i < 6; i++) {
     const code = pick(4), t = token();
-    const r = await env.DB.prepare(`INSERT OR IGNORE INTO people (name,phone,country,email,email_key,scent,ranked,dislikes,code,invited_by,token,agreed,agreed_at,created_at)
-      VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?13) RETURNING *`)
-      .bind(name, phone, str(b.country, 2), email, key, b.resultScent, codes(b.ranked), codes(b.dislikes), code, by || null, t, agreed, now()).first();
+    const r = await env.DB.prepare(`INSERT OR IGNORE INTO people (name,phone,country,email,email_key,scent,ranked,dislikes,code,invited_by,token,agreed,agreed_at,created_at,device,net)
+      VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?13,?14,?15) RETURNING *`)
+      .bind(name, phone, str(b.country, 2), email, key, b.resultScent, codes(b.ranked), codes(b.dislikes), code, by || null, t, agreed, now(), device || null, net).first();
     if (r) { await welcome(env, r, site); return json({ ok: true }); }
     // nothing saved: the code was taken (try another), or the same person tapped twice (already saved)
     if (await env.DB.prepare("SELECT 1 FROM people WHERE email_key=?1 OR phone=?2").bind(key, phone).first()) return json({ ok: true });
@@ -178,9 +177,8 @@ async function welcome(env, p, site, only = {}) {
       ["h", `You're on the list, ${p.name}.`],
       ["p", `Your match is ${SCENTS[p.scent][0]}. Now find out if we got it right.`],
       ["h2", "Now smell all 7 scents"],
-      ["p", "There are two ways to do it. You get 7 scented cloths to smell, not bottles."],
-      ["card", "Come to us", "MoTIV, Bugolobi. Free.", "Tell us you're coming", wa(visit(p, "I want to come to MoTIV and smell all 7."))],
-      ["card", "We come to you", "Kampala only. You pay the boda, 4k to 10k Ush. Buy a bottle and we take it off the price.", "Ask for a boda", wa(visit(p, "Please send me all 7 by boda."))]
+      ["card", "Come to us", "MoTIV, Bugolobi. Free. Try them on your skin.", "Tell us you're coming", wa(visit(p, "I want to come to MoTIV and smell all 7."))],
+      ["card", "We come to you", "Kampala only. We send 7 scented cloths, not bottles. You pay the boda, 4k to 10k Ush. Buy a bottle and we take it off the price.", "Ask for a boda", wa(visit(p, "Please send me all 7 by boda."))]
     ]);
     await env.DB.prepare("UPDATE people SET welcome_at=CASE WHEN ?1 THEN ?2 ELSE welcome_at END, welcome_tries=welcome_tries+1 WHERE id=?3").bind(ok ? 1 : 0, now(), p.id).run();
   })());
@@ -236,13 +234,16 @@ async function sendWA(env, p, kind, template, vars) {
 
 /* ---------- emails ---------- */
 async function send(env, p, site, subject, parts) {
-  if (!env.RESEND_KEY) { console.warn("no RESEND_KEY: email not sent"); return false; }
   const stop = `${site}/stop?t=${p.token}`;
+  return post(env, { to: [p.email], subject, html: mailHtml(p, site, subject, parts, stop), text: mailText(parts, stop),
+    headers: { "List-Unsubscribe": `<${stop}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } });
+}
+async function post(env, mail) {
+  if (!env.RESEND_KEY) { console.warn("no RESEND_KEY: email not sent"); return false; }
   try {
     const r = await fetch(env.RESEND_URL || "https://api.resend.com/emails", {
       method: "POST", headers: { Authorization: `Bearer ${env.RESEND_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env.MAIL_FROM, reply_to: env.MAIL_REPLY, to: [p.email], subject, html: mailHtml(p, site, subject, parts, stop), text: mailText(parts, stop),
-        headers: { "List-Unsubscribe": `<${stop}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } })
+      body: JSON.stringify({ from: env.MAIL_FROM, reply_to: env.MAIL_REPLY, ...mail })
     });
     if (!r.ok) console.error("email refused", r.status, (await r.text()).slice(0, 300));
     return r.ok;
@@ -268,14 +269,105 @@ function mailHtml(p, site, subject, parts, stop) {
 }
 const mailText = (parts, stop) => parts.map(([k, a, b, c, d]) => k === "b" ? `${a}: ${b}` : k === "card" ? `${a}\n${b}\n${c}: ${d}` : a).join("\n\n") + `\n\nENZIWA, African Artisan Perfume. Kampala, Uganda.\nStop messages: ${stop}`;
 
+/* ---------- the desk: TJ's page for the point of sale ---------- */
+const COOKIE = "enziwa_desk", FRIEND = 5000, MOST = 20000;
+async function desk(req, env, url) {
+  const post_ = req.method === "POST";
+  if (!post_ && req.method !== "GET") return new Response(null, { status: 405 });
+  if (post_ && req.headers.get("Origin") !== url.origin) return json({ error: "origin" }, 403);
+  const go = (to, cookie) => new Response(null, { status: 303, headers: { Location: to, "Cache-Control": "no-store", ...(cookie ? { "Set-Cookie": cookie } : {}) } });
+  const f = post_ ? new URLSearchParams((await req.text()).slice(0, 2000)) : url.searchParams, get = k => (f.get(k) || "").trim();
+
+  if (url.pathname === "/desk/login" && post_) {                        // always the same answer, so it never tells who may sign in
+    const email = get("email").toLowerCase(), who = await env.DB.prepare("SELECT * FROM desk_people WHERE email=?1").bind(email).first();
+    if (who && minutesSince(who.mailed_at) >= 1) {
+      const t = token();
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM desk_keys WHERE expires_at<?1").bind(now()),
+        env.DB.prepare("INSERT INTO desk_keys (hash,kind,email,expires_at) VALUES (?1,'link',?2,?3)").bind(await sha(t), email, inMinutes(20)),
+        env.DB.prepare("UPDATE desk_people SET mailed_at=?1 WHERE email=?2").bind(now(), email)]);
+      const link = `${url.origin}/desk/in?t=${t}`;
+      await post(env, { to: [email], subject: "Your ENZIWA desk link", text: `Open the desk: ${link}\n\nIt works once, for 20 minutes. If you did not ask for it, ignore this email.`,
+        html: `<p style="font:16px/1.5 Arial,sans-serif"><a href="${esc(link)}">Open the ENZIWA desk</a></p><p style="font:14px/1.5 Arial,sans-serif">It works once, for 20 minutes. If you did not ask for it, ignore this email.</p>` });
+    }
+    return page("Check your email.", "If that address can use the desk, a link is on its way.", "");
+  }
+  if (url.pathname === "/desk/in") {
+    const t = get("t"), ok = /^[a-f0-9]{32}$/.test(t);
+    if (!post_) return page("ENZIWA desk", "Tap to open it on this phone.", `<form method="post"><input type="hidden" name="t" value="${ok ? t : ""}"><button>Open the desk</button></form>`);
+    const k = ok && await env.DB.prepare("DELETE FROM desk_keys WHERE hash=?1 AND kind='link' AND expires_at>?2 RETURNING email").bind(await sha(t), now()).first();
+    if (!k) return page("This link has expired.", "Ask for a new one.", `<a class="b" href="/desk">Back</a>`, 403);
+    const s = token();
+    await env.DB.prepare("INSERT INTO desk_keys (hash,kind,email,expires_at) VALUES (?1,'phone',?2,?3)").bind(await sha(s), k.email, inMinutes(90 * 1440)).run();
+    return go("/desk", `${COOKIE}=${s}; Path=/desk; Max-Age=7776000; HttpOnly; SameSite=Lax${url.protocol === "https:" ? "; Secure" : ""}`);
+  }
+
+  const c = new RegExp(`(?:^|; *)${COOKIE}=([a-f0-9]{32})(?:;|$)`).exec(req.headers.get("Cookie") || "");
+  const me = c && await env.DB.prepare("SELECT k.email FROM desk_keys k JOIN desk_people p ON p.email=k.email WHERE k.hash=?1 AND k.kind='phone' AND k.expires_at>?2").bind(await sha(c[1]), now()).first();
+  if (!me) return post_ ? go("/desk") : page("ENZIWA desk", "Type your email and we send you a link.", `<form method="post" action="/desk/login"><input name="email" type="email" required autocomplete="email" aria-label="Email" placeholder="Email"><button>Send my link</button></form>`);
+
+  if (post_) {
+    const id = Number(get("id")) || 0, back = `/desk?id=${id}`;
+    if (url.pathname === "/desk/use") {                                 // one statement, so two taps can never take off more than was earned
+      const amount = Number(get("amount"));
+      if (!Number.isInteger(amount) || amount <= 0 || amount > MOST) return go(back);
+      const r = await env.DB.prepare("INSERT INTO uses (person_id,amount,used_at,by_email) SELECT id,?2,?3,?4 FROM money_off WHERE id=?1 AND left_over>=?2 AND NOT EXISTS (SELECT 1 FROM uses WHERE person_id=?1 AND used_at>?5) RETURNING id")
+        .bind(id, amount, now(), me.email, inMinutes(-0.25)).first();
+      return go(back + (r ? "&done=" + amount : ""));
+    }
+    if (url.pathname === "/desk/undo") await env.DB.prepare("DELETE FROM uses WHERE id=(SELECT MAX(id) FROM uses WHERE person_id=?1) AND used_at>?2").bind(id, inMinutes(-1440)).run();
+    if (url.pathname === "/desk/friend") await env.DB.prepare("UPDATE people SET not_counted=1-not_counted WHERE id=?1 AND invited_by=(SELECT code FROM people WHERE id=?2)").bind(Number(get("friend")) || 0, id).run();
+    return go(back);
+  }
+  if (url.pathname !== "/desk") return go("/desk");
+
+  const K = n => `${n / 1000}K`, q = get("q").slice(0, 60), id = Number(get("id")) || 0;
+  let body = "", list = [];
+  if (id) list = (await env.DB.prepare("SELECT * FROM money_off WHERE id=?1").bind(id).all()).results;
+  else if (q) {
+    const d = q.replace(/\D/g, "").replace(/^(00)?(256)?0*/, "");      // 0773..., +256 773... and 773... all find the same person
+    list = (await env.DB.prepare("SELECT * FROM money_off WHERE (?1<>'' AND phone LIKE '%'||?1) OR name LIKE '%'||?2||'%' OR code=?3 OR email=?4 ORDER BY id DESC LIMIT 20")
+      .bind(d.length >= 6 ? d : "", q.replace(/[%_]/g, ""), q.toUpperCase(), q.toLowerCase()).all()).results;
+  }
+  if (list.length === 1) {
+    const p = list[0], friends = (await env.DB.prepare("SELECT * FROM friends WHERE sharer_id=?1 ORDER BY id").bind(p.id).all()).results, bad = friends.filter(x => x.mark.startsWith("Same phone") && !x.not_counted).length;
+    const last = await env.DB.prepare("SELECT * FROM uses WHERE person_id=?1 ORDER BY id DESC LIMIT 1").bind(p.id).first();
+    const hid = `<input type="hidden" name="id" value="${p.id}">`, done = Number(get("done"));
+    body = `${done ? `<p class="ok">${K(done)} marked as used.</p>` : ""}<h2>${esc(p.name)}</h2><p>${esc(p.phone)}<br>${esc(SCENTS[p.scent][0])}, joined ${p.created_at.slice(0, 10)}</p>
+<div class="big">${p.off_next_bottle > 0 ? `${K(p.off_next_bottle)} off this bottle` : "No money off"}</div>
+<p>${p.friends} friend${p.friends === 1 ? "" : "s"} joined. Earned ${K(p.earned)}, used ${K(p.used)}, left ${K(p.left_over)}.</p>
+${bad ? `<p class="warn">Check: ${bad} friend${bad === 1 ? "" : "s"} marked below.</p>` : ""}
+${p.off_next_bottle > 0 ? `<form method="post" action="/desk/use">${hid}<input type="hidden" name="amount" value="${p.off_next_bottle}"><button>Mark ${K(p.off_next_bottle)} as used</button></form>` : ""}
+${last && minutesSince(last.used_at) < 1440 ? `<form method="post" action="/desk/undo">${hid}<button class="s">Undo the last ${K(last.amount)}</button></form>` : ""}
+${friends.map(x => `<div class="fr${x.not_counted ? " off" : ""}"><div><b>${esc(x.name)}</b> ${esc(x.phone)}${x.mark ? `<br><span class="${x.mark.startsWith("Same phone") ? "warn" : ""}">${esc(x.mark)}</span>` : ""}</div><form method="post" action="/desk/friend">${hid}<input type="hidden" name="friend" value="${x.id}"><button class="s">${x.not_counted ? "Count" : "Don't count"}</button></form></div>`).join("")}`;
+  } else if (list.length) body = list.map(p => `<a class="fr" href="/desk?id=${p.id}"><div><b>${esc(p.name)}</b> ${esc(p.phone)}</div><div>${p.off_next_bottle > 0 ? K(p.off_next_bottle) + " off" : ""}</div></a>`).join("");
+  else if (q || id) body = "<p>Nobody found. Try their WhatsApp number.</p>";
+  else {
+    const n = await env.DB.prepare("SELECT COUNT(*) AS a, COALESCE(SUM(created_at>?1),0) AS w, COALESCE(SUM(invited_by IS NOT NULL),0) AS f FROM people").bind(inMinutes(-7 * 1440)).first();
+    body = `<p>${n.a} on the list. ${n.w} joined in the last 7 days. ${n.f} came through a friend.</p>`;
+  }
+  return page("ENZIWA desk", "", `<form method="get" action="/desk"><input name="q" value="${esc(q)}" aria-label="WhatsApp number or name" placeholder="WhatsApp number or name" autocomplete="off"><button>Look up</button></form><section>${body}</section>`);
+}
+
 /* ---------- small things ---------- */
+const inMinutes = n => new Date(Date.now() + n * 60000).toISOString();
+async function sha(t) { return [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, "0")).join(""); }
+/* a scrambled mark for an internet connection: the same connection gives the same mark, and the address itself is never stored */
+async function netMark(env, ip) {
+  await env.DB.prepare("INSERT OR IGNORE INTO settings (k,v) VALUES ('salt',?1)").bind(token()).run();
+  return (await sha((await env.DB.prepare("SELECT v FROM settings WHERE k='salt'").first()).v + ip)).slice(0, 16);
+}
 function page(title, line, extra, status = 200) {   // title must already be safe
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ENZIWA</title>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" rel="stylesheet"><style>
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#11699D;color:#F2EACF;font:400 18px/1.4 Jost,system-ui,sans-serif;text-align:center}
 main{max-width:460px;width:100%;box-sizing:border-box;padding:24px}img{width:190px;margin-bottom:44px}h1{font-weight:300;font-size:34px;line-height:1.15;margin:0 0 12px;overflow-wrap:anywhere}p{margin:0 0 26px}
-.b,button{display:block;box-sizing:border-box;width:100%;margin:0 0 12px;padding:15px;background:#F2EACF;color:#0F5F8E;border:0;font:500 17px/1.2 Jost,system-ui,sans-serif;text-decoration:none;cursor:pointer}</style></head>
-<body><main><a href="/"><img src="/assets/email-logo-cream.png" alt="ENZIWA"></a><h1>${title}</h1><p>${esc(line)}</p>${extra}</main></body></html>`,
+.b,button{display:block;box-sizing:border-box;width:100%;margin:0 0 12px;padding:15px;background:#F2EACF;color:#0F5F8E;border:0;font:500 17px/1.2 Jost,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+input{display:block;box-sizing:border-box;width:100%;margin:0 0 12px;padding:14px;background:transparent;color:inherit;border:1px solid #F2EACF;border-radius:0;font:400 18px/1.2 Jost,system-ui,sans-serif}input::placeholder{color:inherit;opacity:.6}
+section{margin-top:28px}h2{font-weight:400;font-size:28px;margin:0 0 4px}.big{font-size:32px;border:1px solid #F2EACF;padding:16px;margin:0 0 16px}.warn{color:#FFD27A}.ok{border-bottom:1px solid #F2EACF;padding-bottom:12px}
+.fr{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;font-size:16px;padding:12px 0;border-top:1px solid rgba(242,234,207,.35);color:inherit;text-decoration:none}.fr.off>div{opacity:.5;text-decoration:line-through}.fr form{flex:none}
+button.s{width:auto;margin:0 auto 16px;padding:9px 14px;background:transparent;color:inherit;border:1px solid #F2EACF;font-size:15px}.fr button.s{margin:0}</style></head>
+<body><main><a href="/"><img src="/assets/email-logo-cream.png" alt="ENZIWA"></a><h1>${title}</h1>${line ? `<p>${esc(line)}</p>` : ""}${extra}</main></body></html>`,
     { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
