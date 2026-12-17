@@ -34,7 +34,7 @@ var CTA=ENZ.CTA;   /* (12 Dec) the one CTA setting now lives in assets/site.js *
 // Data from the public blend key (BLENDS, FULL for blend 31's fourth base note, DESC)
 // sc: placeholder scene colours (top, bottom), picked from different parts of the colour wheel
 var BL = [
-  {n:2,name:"Tamu Orchard",top:["Crisp apple","Coconut","Heliotrope"],heart:["Madagascar vanilla","Palo santo","Apple blossom"],base:["White musk","Tonka","Sandalwood"],
+  {n:2,name:"Tamu Orchard",top:["Crisp apple","Coconut","Heliotrope"],heart:["Palo santo","Madagascar vanilla","Apple blossom"],base:["White musk","Tonka","Sandalwood"],
    desc:"Tamu means sweet in Swahili. Wear it, and every room you walk into gets a little sweeter because of your presence. You are the one people are glad to see. The warm hello, the easy laugh, the hand they want to hold. Vanilla with a splash of creamy coconut melts over your skin, with a hint of crisp apple, fresh from a sunlit branch. It is why everyone you meet today takes a little of it with them, and remembers how sweet you were all day.",
    col:["#b9cf6a","#e8d7a8","#d9c7a0"], sc:["#ece4b4","#a9b86a","#4f6a32"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette (TJ, 3 Dec): cream words for Home, About and the chosen tag, apple red for the lit number, deep orchard green glass
@@ -647,7 +647,7 @@ function drawTilesPhone(t,time,R,line,d){
       var key2=w+"x"+h; if(tl.w!==key2){ tl.w=key2; tl.cv.style.width=w+"px"; tl.cv.style.height=h+"px"; tl.cv.width=Math.round(w*d); tl.cv.height=Math.round(h*d); }
       var cx=R.x+padX+cw*(ci+0.5);
       if(tl.tg.parentNode!==noteRow){ noteRow.appendChild(tl.tg); }
-      tl.el.style.left=(cx-w/2)+"px"; tl.el.style.bottom=(line-base)+"px"; tl.el.style.zIndex=1; tl.el.style.clipPath="none";
+      tl.el.style.left=(cx-w/2)+"px"; tl.el.style.bottom=(line-base)+"px"; tl.el.style.zIndex=1; tl.el.style.clipPath="none"; tl.cv.style.transform="";
       var r=ease(rng(t,0.50+k*s,0.72+k*s));                          // each one fades and rises in turn
       tl.el.style.opacity=r.toFixed(3); tl.el.style.transform="translateY("+((1-r)*14).toFixed(1)+"px)"; tl.el.style.pointerEvents=t>0.9?"auto":"none";
       tl.tg.style.transform="none"; tl.tg.style.left=(cx-cw/2+4)+"px"; tl.tg.style.top=(base+GAP)+"px"; tl.tg.style.zIndex=2;
@@ -716,12 +716,12 @@ function grpEls(){ if(!GRPL.length||GRPL[0].parentNode!==noteRow){ GRPL=TIERS.ma
 // Per note, in row order: x = centre offset from the group's centre as a share of the group width, y = foot raised above the baseline as a share of the
 // flat picture height (ph0), s = size multiplier on the flat size, z = stacking order (higher is in front).
 var NOTE_PLACE={
-  "timbila-truffle-royale":{top:[{x:-0.28,y:0,s:1.2,z:2}, {x:0,y:0.5,s:1.35,z:1}, {x:0.25,y:0,s:1.5,z:2}], heart:[{x:-0.25,y:0,s:1.3,z:2}, {x:0,y:0.42,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.31,y:0.56,s:1.1,z:1}, {x:-0.11,y:0,s:1.25,z:2}, {x:0.25,y:0,s:1.05,z:2}]},
-  "velvet-zawadi":{top:[{x:-0.25,y:0,s:1.35,z:2}, {x:0,y:0.38,s:1.2,z:1}, {x:0.25,y:0,s:1.35,z:2}], heart:[{x:-0.25,y:0,s:1.35,z:2}, {x:0,y:0.42,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.25,y:0.52,s:1.5,z:1}, {x:-0.13,y:0,s:1.1,z:2}, {x:0.28,y:0,s:1.1,z:2}]},
-  "ruby-oba":{top:[{x:-0.25,y:0,s:1.3,z:2}, {x:0,y:0.4,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.25,y:0.52,s:1.5,z:1}, {x:-0.13,y:0,s:1.1,z:2}, {x:0.28,y:0,s:1.1,z:2}]},
-  "oud-panga":{top:[{x:-0.25,y:0,s:1.3,z:2}, {x:-0.02,y:0.4,s:1.35,z:1}, {x:0.25,y:0,s:1.3,z:2}], base:[{x:-0.3,y:0.56,s:1.15,z:1}, {x:-0.13,y:0,s:1.15,z:2}, {x:0.28,y:0,s:1.15,z:2}]},
-  "tamu-orchard":{top:[{x:-0.25,y:0.5,s:1.1,z:1}, {x:0,y:0,s:1,z:2}, {x:0.333,y:0,s:1,z:2}], heart:[{x:-0.32,y:0,s:1.4,z:2}, {x:-0.08,y:0.45,s:1.15,z:1}, {x:0.31,y:0,s:1,z:2}], base:[{x:-0.27,y:0.56,s:1.25,z:1}, {x:-0.13,y:0,s:1.1,z:2}, {x:0.28,y:0,s:1.05,z:2}]},
-  "sabo-silk":{top:[{x:-0.2,y:0,s:1.15,z:2}, {x:0,y:0.42,s:1.3,z:1}, {x:0.25,y:0,s:1.25,z:2}], base:[{x:-0.34,y:0,s:1.15,z:2}, {x:-0.02,y:0.06,s:1,z:1}, {x:0.3,y:0,s:0.9,z:2}]}
+  "timbila-truffle-royale":{top:[{x:-0.28,y:0,s:1.2,z:2}, {x:0,y:0.64,s:1.35,z:1}, {x:0.25,y:0,s:1.5,z:2}], heart:[{x:-0.25,y:0,s:1.3,z:2}, {x:0,y:0.6,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.36,y:0.44,s:1.1,z:1}, {x:-0.11,y:0,s:1.25,z:2}, {x:0.25,y:0,s:1.05,z:2}]},
+  "velvet-zawadi":{top:[{x:-0.25,y:0,s:1.35,z:2}, {x:0,y:0.38,s:1.2,z:1}, {x:0.25,y:0,s:1.35,z:2}], heart:[{x:-0.25,y:0,s:1.35,z:2}, {x:0,y:0.42,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.317,y:0.292,s:1.5,z:1,r:8.5}, {x:-0.13,y:0,s:1.1,z:2}, {x:0.28,y:0,s:1.1,z:2}]},
+  "ruby-oba":{top:[{x:-0.25,y:0,s:1.3,z:2}, {x:0,y:0.4,s:1.3,z:1}, {x:0.25,y:0,s:1.4,z:2}], base:[{x:-0.317,y:0.311,s:1.54,z:1,r:8.5}, {x:-0.13,y:0,s:1.1,z:2}, {x:0.28,y:0,s:1.1,z:2}]},
+  "oud-panga":{top:[{x:-0.25,y:0,s:1.3,z:2}, {x:-0.02,y:0.4,s:1.35,z:1}, {x:0.25,y:0,s:1.3,z:2}], base:[{x:-0.365,y:0.43,s:1.15,z:1}, {x:-0.13,y:0,s:1.15,z:2}, {x:0.28,y:0,s:1.15,z:2}]},
+  "tamu-orchard":{top:[{x:-0.25,y:0.5,s:1.1,z:1}, {x:0,y:0,s:1,z:2}, {x:0.333,y:0,s:1,z:2}], heart:[{x:-0.263,y:0.438,s:1.016,z:1}, {x:-0.018,y:0,s:1.4,z:2,r:8}, {x:0.31,y:0,s:1,z:2}], base:[{x:-0.312,y:0.404,s:1.25,z:1}, {x:-0.13,y:0,s:1.1,z:2}, {x:0.28,y:0,s:1.05,z:2}]},
+  "sabo-silk":{top:[{x:-0.2,y:0,s:1.15,z:2}, {x:0,y:0.42,s:1.3,z:1}, {x:0.25,y:0,s:1.25,z:2}], base:[{x:-0.29,y:0.42,s:1.2,z:1}, {x:-0.1,y:0,s:1.15,z:2}, {x:0.28,y:0,s:1.05,z:2}]}
 };
 function drawTiles(t,time){
   var R=popRect(), mob=mq.matches, line=R.y+R.h;
@@ -744,6 +744,8 @@ function drawTiles(t,time){
   var ph0=Math.max(90,Math.min(R.h*0.5,400,R.w/M*1.68,base-tb-10));
   var SC=pop.i>=0&&BL[pop.i]?slug(BL[pop.i].name):"", tcount={}, tseen={};
   shown.forEach(function(tl){ tcount[tl.tier]=(tcount[tl.tier]||0)+1; });
+  var topMost=1; shown.forEach(function(tl){ var g=NOTE_PLACE[SC]&&NOTE_PLACE[SC][tl.tier], n=tseen[tl.tier]=(tseen[tl.tier]||0)+1, q=g&&tcount[tl.tier]===3&&g[n-1]; if(q) topMost=Math.max(topMost,q.y+((NOTE_KIND[slug(tl.nm)]||{}).size||1)*q.s); });
+  tseen={}; ph0=Math.min(ph0,Math.max(90,(base-tb-10)/topMost));   // short screens: the highest raised note still stays clear of the text
   shown.forEach(function(tl,i){
     var k=tl.k, kind=NOTE_KIND[slug(tl.nm)]||{}, asp=tl.n.img.naturalWidth/tl.n.img.naturalHeight, h=Math.round(ph0*(kind.size||1)), w=Math.round(h*asp);
     var cx=R.x+cw*(i+0.5), cxName=cx, zi=10-Math.abs(i-4), raise=0;
@@ -753,7 +755,8 @@ function drawTiles(t,time){
     if(tl.w!==w+"x"+h){ tl.w=w+"x"+h; tl.cv.style.width=w+"px"; tl.cv.style.height=h+"px"; tl.cv.width=Math.round(w*d); tl.cv.height=Math.round(h*d); }
     tl.el.style.left=(cx-w/2)+"px"; tl.el.style.bottom=(line-base+Math.round(raise))+"px"; tl.el.style.zIndex=zi;
     var r=ease(rng(t,0.50+k*0.025,0.74+k*0.025));   // each plant grows up out of its baseline in turn
-    tl.el.style.clipPath="inset("+((1-r)*160-60).toFixed(1)+"% -80% "+(raise?"-40%":"0")+" -80%)"; tl.el.style.transform="translateY("+((1-r)*24).toFixed(1)+"px)";
+    tl.el.style.clipPath="inset("+((1-r)*160-60).toFixed(1)+"% -80% "+(raise||(pp&&pp.r)?"-40%":"0")+" -80%)"; tl.cv.style.transform=pp&&pp.r?"rotate("+pp.r+"deg)":"";   // r: tilt in degrees (TJ, 17 Dec)
+    tl.el.style.transform="translateY("+((1-r)*24).toFixed(1)+"px)";
     tl.tg.style.left=(cxName-cw/2+5)+"px"; tl.tg.style.top=(base+DESK_GAP)+"px"; tl.tg.style.zIndex=100;
     tl.tg.style.opacity=ease(rng(t,0.80+k*0.01,0.95+k*0.01)).toFixed(3);   // names arrive once the plants have grown
     tl.hl.style.opacity=0; tl.hd.style.opacity=0;
