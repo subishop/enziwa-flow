@@ -31,9 +31,12 @@ html.menu-open #topbar{background:none;-webkit-backdrop-filter:none;backdrop-fil
 
 /* on the scent pages the bar takes each page's own colours, like the old Home and About words */
 html.pal #topbar{color:#F2EACF}   /* (13 Dec, TJ) the header is cream on every background now; the glass strip keeps it readable */
-html.pal #topbar .tb-word{text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.tb-tel{display:none}   /* (17 Dec 2026, TJ) the phone number, far right, computers only; phones have the WhatsApp button */
+@media (min-width:1000px){ .tb-tel{display:block;margin-left:auto;padding:0 14px;font:500 13px/40px "Jost",system-ui,sans-serif;letter-spacing:.1em;white-space:nowrap;color:inherit;text-decoration:none;transition:text-shadow .5s} }
+@media (hover:hover){ .tb-tel:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px} }
+html.pal #topbar .tb-word,html.pal #topbar .tb-tel{text-shadow:0 1px 3px rgba(0,0,0,.45)}
 html.pal #topbar .tb-logo i,html.pal #topbar .tb-burger i{filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
-html.pal2 #topbar .tb-word{text-shadow:var(--navsh)}
+html.pal2 #topbar .tb-word,html.pal2 #topbar .tb-tel{text-shadow:var(--navsh)}
 html.pal2 #topbar .tb-logo i,html.pal2 #topbar .tb-burger i{filter:drop-shadow(0 1px 2px rgba(0,0,0,.85))}
 /* (16 Dec 2026, TJ) the bar and its menu stay in place while the notes pop-up is open */
 
@@ -108,7 +111,7 @@ html.menu-open #homeLogo{opacity:0}
 /* (13 Dec, TJ) over the off-white grid the header turns dark on light glass so it stays readable */
 html.on-paper #topbar,body[data-page=collection] #topbar{color:#1d2a33;background:rgba(250,247,240,.10);border-bottom-color:transparent;
   -webkit-backdrop-filter:blur(5px) saturate(125%) brightness(1.04);backdrop-filter:blur(5px) saturate(125%) brightness(1.04);box-shadow:none}   /* (14 Dec, TJ) clear frosted glass, like TPS: what is behind shows through, blurred */
-html.on-paper #topbar .tb-word,body[data-page=collection] #topbar .tb-word{text-shadow:none}
+html.on-paper #topbar .tb-word,body[data-page=collection] #topbar .tb-word,html.on-paper #topbar .tb-tel,body[data-page=collection] #topbar .tb-tel{text-shadow:none}
 html.on-paper #topbar .tb-logo i,html.on-paper #topbar .tb-burger i,body[data-page=collection] #topbar .tb-logo i,body[data-page=collection] #topbar .tb-burger i{filter:none}
 html.on-paper #homeLogo,html.logo-dark #homeLogo{color:#1d2a33}
 #homeLogo{transition:color .3s ease}

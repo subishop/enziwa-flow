@@ -17,7 +17,7 @@ import html
 import json
 
 GV = "43"   # cache tag for the grid files (assets/grid.js and grid.css) only
-V = "60"   # cache tag for every file in assets/; bump it whenever one of them changes
+V = "61"   # cache tag for every file in assets/; bump it whenever one of them changes
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
 
@@ -72,6 +72,7 @@ def menu(p, here):
     return f'''<header id="topbar">
   <button type="button" class="tb-menu" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span class="tb-burger" aria-hidden="true"><i></i><i></i><i></i></span><span class="tb-word" aria-hidden="true">Menu</span></button>
   <a class="tb-logo" href="{home}" aria-label="ENZIWA home"><i></i></a>
+  <a class="tb-tel" href="tel:+256773344075" aria-label="Call ENZIWA on +256 773 344 075">+256 773 344 075</a>
 </header>
 <div id="menu" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true" hidden>
   <div class="m-dim" id="menuDim"></div>
@@ -82,7 +83,7 @@ def menu(p, here):
       <div class="m-g m-pages"><a href="{p}find-your-scent/"{cur("quiz")}>Find Your Scent</a></div>
       <div class="m-g m-pages"><a href="{p}about/"{cur("about")}>About</a></div>
       <footer class="m-g m-contact"><h2 class="m-h">Contact</h2>
-        <p class="m-lines"><a href="mailto:contact@houseofenziwa.com">contact@houseofenziwa.com</a><a href="{WA_Q}" target="_blank" rel="noopener">WhatsApp +256 773 344075</a><span>Kampala, Uganda</span></p>
+        <p class="m-lines"><a href="mailto:contact@houseofenziwa.com">contact@houseofenziwa.com</a><a href="{WA_Q}" target="_blank" rel="noopener">WhatsApp +256 773 344 075</a><span>Kampala, Uganda</span></p>
         <p class="m-row m-soc">{soc}</p>
         <p class="m-row m-legal"><a href="{p}privacy/"{cur("privacy")}>Privacy Policy</a><a href="{p}terms/"{cur("terms")}>Terms</a><span>&copy; 2026 ENZIWA</span></p>
       </footer>
