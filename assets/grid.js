@@ -92,8 +92,8 @@
   var sprite=null, mist=[], maskIm=null, warmed=false;
   function warm(){
     if(warmed) return; warmed=true;
-        for(var i=0;i<3;i++){ var im=new Image(); im.decoding="async"; im.src=ROOT+"img/sheet-k8-w"+i+".webp"; mist.push(im); }
-    maskIm=new Image(); maskIm.decoding="async"; maskIm.src=ROOT+"img/sheet-k8-m.webp";
+        for(var i=0;i<3;i++){ var im=new Image(); im.decoding="async"; im.src=ROOT+"img/sheet-k8-w"+i+".webp?v=2"; mist.push(im); }
+    maskIm=new Image(); maskIm.decoding="async"; maskIm.src=ROOT+"img/sheet-k8-m.webp?v=2";
   }
   if("requestIdleCallback" in window) requestIdleCallback(warm,{timeout:3000}); else setTimeout(warm,1500);
   /* the scene pictures of the scent a tile opens: fetched as soon as a finger or pointer is on the tile, and again on the tap */

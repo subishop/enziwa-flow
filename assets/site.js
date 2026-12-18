@@ -125,7 +125,7 @@ if(/(^|\.)(github\.io|workers\.dev)$/.test(location.hostname)){ var nx=document.
      Add ?popup=1 to any address to see it straight away. Words and timing are all here.
      It offers two choices: join the Priority List straight away (the form alone, find-your-scent/?join=1) or take the one minute scent quiz. */
   function offerPop(){
-    var WAIT=20, REST=14, PIC=ROOT+"img/offer-sabo-silk"+(matchMedia("(max-width:700px)").matches?"-phone":"")+".webp?v=3", test=/[?&]popup=1/.test(location.search), mem=function(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } };
+    var WAIT=20, REST=14, PIC=ROOT+"img/offer-sabo-silk"+(matchMedia("(max-width:700px)").matches?"-phone":"")+".webp?v=2", test=/[?&]popup=1/.test(location.search), mem=function(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } };
     if(/\/(find-your-scent|privacy|terms)\//.test(location.pathname)) return;
     if(!test && (mem("enziwa-joined") || Date.now()-(+mem("enziwa-offer")||0) < REST*864e5)) return;
     var seen=0, box=null, back=null;

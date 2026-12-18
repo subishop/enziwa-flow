@@ -69,7 +69,9 @@ class TestOptimizeImages(unittest.TestCase):
         self.assertEqual(classify_image("bergamot.webp"), Bucket.RESIZE_NOTE)
         self.assertEqual(classify_image("bergamot-depth.webp"), Bucket.RESIZE_NOTE)
 
-        self.assertEqual(classify_image("glass-label-omeya-dew.webp"), Bucket.RESIZE_OTHER)
+        self.assertEqual(classify_image("glass-label-omeya-dew.webp"), Bucket.UNTOUCHED)
+        self.assertEqual(classify_image("collection-plaster.webp"), Bucket.UNTOUCHED)
+        self.assertEqual(classify_image("about-box-bottle.webp"), Bucket.UNTOUCHED)
 
     def test_optimize_directory_resizes_archives_and_protects_untouched(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -134,7 +136,7 @@ class TestOptimizeImages(unittest.TestCase):
             self.assertGreater(report.bytes_before, report.bytes_after)
             self.assertEqual(report.archived_unused, 1)
 
-    def test_archive_does_not_overwrite_existing_original_on_rerun(self) -> None:
+    def test_rerun_encodes_from_archived_original_without_overwriting_it(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             img_dir = root / "img"
@@ -143,9 +145,14 @@ class TestOptimizeImages(unittest.TestCase):
 
             orig = _make_noisy_webp(img_dir / "bergamot.webp", (1000, 500), "RGBA")
             optimize_directory(img_dir, archive_dir)
+            first_pass = (img_dir / "bergamot.webp").read_bytes()
+
+            # Corrupt/shrink active copy; re-run must regenerate identically from archive
+            (img_dir / "bergamot.webp").write_bytes(b"stub")
             optimize_directory(img_dir, archive_dir)
 
             self.assertEqual((archive_dir / "bergamot.webp").read_bytes(), orig)
+            self.assertEqual((img_dir / "bergamot.webp").read_bytes(), first_pass)
 
 
 if __name__ == "__main__":

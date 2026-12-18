@@ -1,8 +1,10 @@
 """Phase 1 WebP media optimisation and archiving script for enziwa-flow.
 
-Re-encodes and proportionally resizes active WebP images in-place while
+Re-encodes and proportionally resizes active Phase 1 WebP images in-place while
 protecting shader data, alpha masks, and exact-dimension sprite sheets, and
 archives all originals and unreferenced files under ``archive/img/``.
+Re-runs always read from the archived original when present so quality or size
+tweaks never compound lossy compression.
 """
 
 from __future__ import annotations
@@ -17,16 +19,28 @@ import shutil
 
 from PIL import Image
 
-WIDE_MAX_WIDTH = 2400
-TALL_MAX_HEIGHT = 1600
-HERO_MAX_EDGE = 1600
-NOTE_MAX_EDGE = 800
-OTHER_MAX_EDGE = 1600
 WEBP_QUALITY = 82
 WEBP_ALPHA_QUALITY = 95
 WEBP_METHOD = 6
 
-UNTOUCHED_FILES = frozenset({"glass-bend.webp", "empty-fg.webp"})
+UNTOUCHED_EXACT = frozenset(
+    {
+        "glass-bend.webp",
+        "empty-fg.webp",
+        "collection-cap.webp",
+        "collection-plaster.webp",
+        "collection-plaster-plain.webp",
+        "couple-still.webp",
+        "about-box-bottle.webp",
+        "offer-sabo-silk.webp",
+        "offer-sabo-silk-phone.webp",
+    }
+)
+UNTOUCHED_PREFIXES = (
+    "glass-label-",
+    "scent-bottle-",
+    "collection-bottle-",
+)
 ARCHIVE_EXACT_FILES = frozenset(
     {
         "collection-wall.webp",
@@ -37,22 +51,6 @@ ARCHIVE_EXACT_FILES = frozenset(
 )
 LOSSLESS_SAME_DIM_FILES = frozenset({"sheet-k8-m.webp", "hero-pattern.webp"})
 HERO_FILES = frozenset({"hero-bottle.webp", "hero-sprayer.webp"})
-OTHER_ACTIVE_EXACT = frozenset(
-    {
-        "collection-cap.webp",
-        "collection-plaster.webp",
-        "collection-plaster-plain.webp",
-        "couple-still.webp",
-        "about-box-bottle.webp",
-        "offer-sabo-silk.webp",
-        "offer-sabo-silk-phone.webp",
-    }
-)
-OTHER_ACTIVE_PREFIXES = (
-    "glass-label-",
-    "scent-bottle-",
-    "collection-bottle-",
-)
 
 
 class Bucket(Enum):
@@ -66,7 +64,26 @@ class Bucket(Enum):
     RESIZE_TALL_SCENE = "resize_tall_scene"
     RESIZE_HERO = "resize_hero"
     RESIZE_NOTE = "resize_note"
-    RESIZE_OTHER = "resize_other"
+
+
+@dataclass(frozen=True)
+class _EncodePolicy:
+    """Resize and WebP encoding parameters for an active bucket."""
+
+    max_width: int | None = None
+    max_height: int | None = None
+    max_edge: int | None = None
+    lossless: bool = False
+
+
+ENCODE_POLICIES: dict[Bucket, _EncodePolicy] = {
+    Bucket.LOSSLESS_SAME_DIM: _EncodePolicy(lossless=True),
+    Bucket.REENCODE_SAME_DIM: _EncodePolicy(),
+    Bucket.RESIZE_WIDE_SCENE: _EncodePolicy(max_width=2400),
+    Bucket.RESIZE_TALL_SCENE: _EncodePolicy(max_height=1600),
+    Bucket.RESIZE_HERO: _EncodePolicy(max_edge=1600),
+    Bucket.RESIZE_NOTE: _EncodePolicy(max_edge=800),
+}
 
 
 @dataclass(frozen=True)
@@ -91,10 +108,12 @@ def classify_image(filename: str) -> Bucket:
     Returns:
         The ``Bucket`` governing resize, encoding, and archiving behavior.
     """
-    if not filename.endswith(".webp") or filename in UNTOUCHED_FILES:
-        return Bucket.UNTOUCHED
-    if re.match(r"^sheet-o?b[a-z]\.webp$", filename):
-        # Legacy bottle sprite sheets stay until Phase 2 Commit 2 prunes bset().
+    if (
+        not filename.endswith(".webp")
+        or filename in UNTOUCHED_EXACT
+        or filename.startswith(UNTOUCHED_PREFIXES)
+        or re.match(r"^sheet-o?b[a-z]\.webp$", filename)
+    ):
         return Bucket.UNTOUCHED
     if (
         filename.startswith("tile-")
@@ -113,48 +132,40 @@ def classify_image(filename: str) -> Bucket:
         return Bucket.RESIZE_WIDE_SCENE
     if filename in HERO_FILES:
         return Bucket.RESIZE_HERO
-    if filename in OTHER_ACTIVE_EXACT or filename.startswith(OTHER_ACTIVE_PREFIXES):
-        return Bucket.RESIZE_OTHER
     return Bucket.RESIZE_NOTE
 
 
-def _target_dimensions(width: int, height: int, bucket: Bucket) -> tuple[int, int]:
-    """Compute proportional target dimensions for a given bucket."""
-    if bucket is Bucket.RESIZE_WIDE_SCENE and width > WIDE_MAX_WIDTH:
-        scale = WIDE_MAX_WIDTH / width
-        return WIDE_MAX_WIDTH, max(1, round(height * scale))
-    if bucket is Bucket.RESIZE_TALL_SCENE and height > TALL_MAX_HEIGHT:
-        scale = TALL_MAX_HEIGHT / height
-        return max(1, round(width * scale)), TALL_MAX_HEIGHT
-    if bucket in (Bucket.RESIZE_HERO, Bucket.RESIZE_NOTE, Bucket.RESIZE_OTHER):
-        cap = NOTE_MAX_EDGE if bucket is Bucket.RESIZE_NOTE else (
-            HERO_MAX_EDGE if bucket is Bucket.RESIZE_HERO else OTHER_MAX_EDGE
-        )
-        long_edge = max(width, height)
-        if long_edge > cap:
-            scale = cap / long_edge
-            return max(1, round(width * scale)), max(1, round(height * scale))
-    return width, height
+def _target_dimensions(width: int, height: int, policy: _EncodePolicy) -> tuple[int, int]:
+    """Compute proportional target dimensions for an encoding policy."""
+    scale = 1.0
+    if policy.max_width is not None and width > policy.max_width:
+        scale = min(scale, policy.max_width / width)
+    if policy.max_height is not None and height > policy.max_height:
+        scale = min(scale, policy.max_height / height)
+    if policy.max_edge is not None and max(width, height) > policy.max_edge:
+        scale = min(scale, policy.max_edge / max(width, height))
+    if scale >= 1.0:
+        return width, height
+    return max(1, round(width * scale)), max(1, round(height * scale))
 
 
-def _encode_webp(image: Image.Image, bucket: Bucket) -> bytes:
-    """Encode an in-memory Pillow image to WebP bytes per bucket settings."""
-    target_w, target_h = _target_dimensions(image.width, image.height, bucket)
+def _encode_webp(image: Image.Image, policy: _EncodePolicy) -> bytes:
+    """Encode an in-memory Pillow image to WebP bytes per policy settings."""
+    target_w, target_h = _target_dimensions(image.width, image.height, policy)
     out = image
     if (target_w, target_h) != (image.width, image.height):
         out = image.resize((target_w, target_h), Image.Resampling.LANCZOS)
 
     buf = io.BytesIO()
-    if bucket is Bucket.LOSSLESS_SAME_DIM:
+    if policy.lossless:
         out.save(buf, format="WEBP", lossless=True, method=WEBP_METHOD)
     else:
-        has_alpha = "A" in out.getbands()
         save_kwargs: dict[str, object] = {
             "format": "WEBP",
             "quality": WEBP_QUALITY,
             "method": WEBP_METHOD,
         }
-        if has_alpha:
+        if "A" in out.getbands():
             save_kwargs["alpha_quality"] = WEBP_ALPHA_QUALITY
         out.save(buf, **save_kwargs)
     return buf.getvalue()
@@ -176,6 +187,9 @@ def optimize_directory(
 ) -> OptimizationReport:
     """Optimise active WebP files in ``img_dir`` and archive originals/unused files.
 
+    When an original already exists under ``archive_dir``, encoding reads from
+    that archived original so quality or dimension tweaks can be re-run cleanly.
+
     Args:
         img_dir: Directory containing active image assets.
         archive_dir: Directory where original and unused assets are archived.
@@ -195,9 +209,11 @@ def optimize_directory(
     for path in sorted(img_dir.iterdir()):
         if not path.is_file():
             continue
-        size_before = path.stat().st_size
-        bytes_before += size_before
         bucket = classify_image(path.name)
+        archived_src = archive_dir / path.name
+        source_path = archived_src if archived_src.exists() else path
+        size_before = source_path.stat().st_size
+        bytes_before += size_before
 
         if bucket is Bucket.UNTOUCHED:
             untouched += 1
@@ -208,17 +224,17 @@ def optimize_directory(
             archived_unused += 1
             if not dry_run:
                 archive_dir.mkdir(parents=True, exist_ok=True)
-                dest = archive_dir / path.name
-                if dest.exists():
+                if archived_src.exists():
                     path.unlink()
                 else:
-                    shutil.move(str(path), str(dest))
+                    shutil.move(str(path), str(archived_src))
             continue
 
         processed += 1
-        with Image.open(path) as im:
+        policy = ENCODE_POLICIES[bucket]
+        with Image.open(source_path) as im:
             im.load()
-            encoded = _encode_webp(im, bucket)
+            encoded = _encode_webp(im, policy)
 
         if len(encoded) < size_before:
             modified += 1

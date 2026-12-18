@@ -199,7 +199,7 @@ function qstart(it){ LACT++;
       pump(); };
     it.im.src=A(it.url)+(it.tries?(it.url.indexOf("?")>=0?"&":"?")+"r="+it.tries:""); }
 function pump(){ while(LACT<3 && LQ.length) qstart(LQ.shift()); }
-function sheetSeq(file,n,cols,cw,ch,c,prio){ var im=new Image(); im.decoding="async"; qload(im,"img/"+file+(/^sheet-o?b[sldo]\.webp$/.test(file)?"?v=22":""),prio==null?3:prio); var a=[];
+function sheetSeq(file,n,cols,cw,ch,c,prio){ var im=new Image(); im.decoding="async"; qload(im,"img/"+file+(/^sheet-o?b[sldo]\.webp$/.test(file)?"?v=22":"?v=2"),prio==null?3:prio); var a=[];
   for(var k=0;k<n;k++) a.push({img:im, sx:(k%cols)*cw, sy:Math.floor(k/cols)*ch, sw:cw, sh:ch, c:c}); return a; }
 function drawF(ctx,f,x,y,w,h){ var c=f.c; ctx.drawImage(f.img,f.sx,f.sy,f.sw,f.sh,x+c[0]*w,y+c[1]*h,c[2]*w,c[3]*h); }
 // bottle frame sets: the studio set (b*) on cream and placeholder scenes, and per scene lit sets (for example ob* for Omeya Dew)
@@ -1101,7 +1101,7 @@ void main(){
     var bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
     var al=gl.getAttribLocation(pr,"a");gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
     ["R","T","B","S","F","PF","plu","lo","hi","K","BI","sprR","spr","RISE","ang","rip","rf","uEmb","uGrain","uSmoke","uScale","patA","src","face","pat","uFade"].forEach(function(k){U[k]=gl.getUniformLocation(pr,k)});
-    if(PAGE==="home"){ tex(0,"img/hero-pattern.webp",gl.LUMINANCE); tex(1,"img/hero-sprayer.webp",gl.RGBA); }   // (12 Dec) the hero only shows on Home
+    if(PAGE==="home"){ tex(0,"img/hero-pattern.webp?v=2",gl.LUMINANCE); tex(1,"img/hero-sprayer.webp?v=2",gl.RGBA); }   // (12 Dec) the hero only shows on Home
     sp.style.visibility="hidden";                 // the shader draws the sprayer; the plain image stays only as the fallback
   }catch(e){ ok=false; } }
   function breath(ph){ var e=function(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2};
@@ -1457,7 +1457,7 @@ var LG=(function(){
       T("bend"); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.FLOAT,f); ready++; });
     im("glass-layers.webp?v=2",function(i){ T("lay"); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,i); mip(); ready++; });
   }
-  function label(i){ if(labels[i]===undefined){ labels[i]=0; im("glass-label-"+SLUGS[i]+".webp?v=2",function(m){ labels[i]=T("lab"+i); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,m); mip(); }); } return labels[i]; }
+  function label(i){ if(labels[i]===undefined){ labels[i]=0; im("glass-label-"+SLUGS[i]+".webp?v=1",function(m){ labels[i]=T("lab"+i); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,m); mip(); }); } return labels[i]; }
   function put(n,c){ gl.bindTexture(gl.TEXTURE_2D,tex[n]); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c); }
   function scene(i){                          // the picture behind, sharp and as the frosted panel shows it
     var ps=PS[i]; if(!ps||!SC[i].width||SC[i].width<3) return false; var k=i+"|"+ps.done, veil=getComputedStyle(document.documentElement).getPropertyValue("--veil"); k+=veil; if(k===done) return true;
