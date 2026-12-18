@@ -1,0 +1,30 @@
+import type { APIRoute } from "astro";
+import { getCollection } from "astro:content";
+import { SITE_ORIGIN } from "../data/site";
+
+export const GET: APIRoute = async () => {
+  const scents = (await getCollection("scents"))
+    .map((entry) => entry.data)
+    .sort((a, b) => a.n - b.n);
+
+  const live = `${SITE_ORIGIN}/`;
+  const pages = [
+    "",
+    "find-your-scent/",
+    "collection/",
+    ...scents.map((s) => `scents/${s.slug}/`),
+    "about/",
+    "privacy/",
+    "terms/",
+  ];
+
+  const xml =
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    pages.map((p) => `<url><loc>${live}${p}</loc></url>\n`).join("") +
+    "</urlset>\n";
+
+  return new Response(xml, {
+    headers: { "content-type": "application/xml; charset=utf-8" },
+  });
+};

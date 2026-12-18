@@ -1,0 +1,37 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("scents");
+  return entries.map((entry) => ({
+    params: { slug: entry.data.slug },
+    props: { scent: entry.data },
+  }));
+}
+
+const { scent } = Astro.props;
+
+const notesSummary = `Top notes ${scent.notes.top.join(", ").toLowerCase()}. Heart ${scent.notes.heart.join(", ").toLowerCase()}. Base ${scent.notes.base.join(", ").toLowerCase()}.`;
+const firstSentence = scent.desc.split(/(?<=[.!?])\s+/)[0] ?? scent.desc;
+const title = `${scent.name}, No. ${scent.n} | ENZIWA`;
+const description = `${scent.name}, ENZIWA No. ${scent.n}. ${firstSentence} ${notesSummary}`;
+---
+<BaseLayout
+  title={title}
+  description={description}
+  path={`scents/${scent.slug}/`}
+  shareImage={scent.shareImage}
+  rootPrefix="../../"
+  dataPage="scent"
+  dataScent={scent.slug}
+  current={scent.slug}
+  product={{ name: scent.name, slug: scent.slug, desc: scent.desc }}
+  includeScenes={true}
+  includeGrid={false}
+>
+  <Fragment slot="before-topbar">
+    <h1 class="vh">{scent.name}, ENZIWA No. {scent.n}: {notesSummary}</h1>
+    <p class="vh">{scent.desc}</p>
+  </Fragment>
+</BaseLayout>

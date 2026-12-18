@@ -1,0 +1,79 @@
+---
+import { WHATSAPP_DISPLAY } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+---
+<BaseLayout
+  title="Privacy policy, ENZIWA"
+  description="How ENZIWA, the artisan perfume house in Kampala, uses and looks after your information."
+  path="privacy/"
+  shareImage="share-home.jpg"
+  rootPrefix="../"
+  current="privacy"
+  bodyClass="doc"
+>
+  <style is:inline slot="head-top">
+*{box-sizing:border-box;border-radius:0}
+body{margin:0;background:#116B9E;color:#F2EACF;font-family:"Jost",sans-serif;font-weight:300;font-size:17px;line-height:1.6}
+main{max-width:680px;margin:0 auto;padding:32px 16px 64px}
+a{color:#F2EACF;text-decoration:underline}
+.brand{display:inline-block;font-size:13px;letter-spacing:.3em;text-transform:uppercase;margin-bottom:40px}
+h1,h2{font-family:"Jost",sans-serif;font-weight:300;line-height:1.2}
+h1{font-size:36px;margin:0 0 8px}
+h2{font-size:22px;margin:36px 0 8px}
+p{margin:0 0 14px}
+.updated{opacity:.85;margin-bottom:24px}
+footer{margin-top:48px;display:flex;flex-wrap:wrap;gap:8px 24px}
+main{padding-top:72px}
+  </style>
+
+  <main>
+    <h1>Privacy policy</h1>
+    <p class="updated">Last updated 17 December 2026</p>
+
+    <p>ENZIWA is an artisan perfume house in Kampala, Uganda. This page explains what happens to your information when you use our website, join our list and order from us.</p>
+
+    <h2>What we collect</h2>
+    <p>Our website has no accounts, no checkout and no analytics.</p>
+    <p>When you take the scent quiz and join the Priority List, the form collects your first name, your WhatsApp number, your email, your quiz result, and the code of the friend who invited you, if you came through a friend's link.</p>
+    <p>Your browser also remembers whether you have joined or closed our offer, so we do not keep showing it. That stays on your own device.</p>
+    <p>The quiz also keeps a random mark in your browser, and we store a scrambled mark of your internet connection. We use them only to notice the same person joining more than once, and to let you correct a mistake. They do not tell us who you are or where you are.</p>
+    <p>When you order, you send us what you choose on WhatsApp. That can be your name, your delivery address and your order details.</p>
+
+    <h2>Why we use it</h2>
+    <p>We use your details to message you on WhatsApp and by email about ENZIWA. The first email tells you where to smell all 7 scents for free. A second one, about a day later, tells you how to earn money off by bringing friends.</p>
+    <p>We also use it to work out money off for friends you bring. Each friend who joins through your link counts once.</p>
+    <p>We use your order details to take your order, deliver it and follow up with you about it.</p>
+
+    <h2>Who helps us send messages</h2>
+    <p>Meta runs WhatsApp. Your emails are sent through Resend. Your list details are stored with Cloudflare. They handle your information only to do this work for us, and each has its own privacy policy.</p>
+
+    <h2>Bringing friends</h2>
+    <p>If you bring friends to earn money off, we may check the mobile money name on a number before we give you the money off. We do this to make sure each person is a different real person.</p>
+
+    <h2>How to stop</h2>
+    <p>Every email we send has a stop link. You can also message us on WhatsApp and ask us to stop. We then stop all messages to you, on WhatsApp and by email.</p>
+
+    <h2>What we do not do</h2>
+    <p>We do not sell your information.</p>
+
+    <h2>How long we keep it</h2>
+    <p>We keep it only as long as we need it for the list, orders and our records.</p>
+
+    <h2>Google Fonts</h2>
+    <p>Our pages load the Jost font from Google Fonts. When the font loads, Google receives your IP address and some details about your browser. Google uses this under its own privacy policy.</p>
+
+    <h2>WhatsApp</h2>
+    <p>You order by tapping a button that opens WhatsApp with a message already written. The message goes to our business number, {WHATSAPP_DISPLAY}. WhatsApp is run by Meta. Meta handles your messages under its own privacy policy.</p>
+
+    <h2>Your choices</h2>
+    <p>You can ask us for a copy of the information we hold about you. You can also ask us to delete it. Message us on WhatsApp and we will help.</p>
+
+    <h2>The law</h2>
+    <p>Uganda's Data Protection and Privacy Act 2019 applies.</p>
+
+    <footer>
+      <a href="../">Back to ENZIWA</a>
+      <a href="../terms/">Terms</a>
+    </footer>
+  </main>
+</BaseLayout>

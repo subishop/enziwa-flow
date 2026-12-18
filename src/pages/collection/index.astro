@@ -1,0 +1,27 @@
+---
+import { getCollection } from "astro:content";
+import CollectionGrid from "../../components/CollectionGrid.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const scents = (await getCollection("scents"))
+  .map((entry) => entry.data)
+  .sort((a, b) => a.n - b.n);
+
+const description =
+  "The ENZIWA collection: seven artisan perfumes from Kampala, each with its own number, name and scene. " +
+  scents.map((s) => `${s.name} No. ${s.n}`).join(", ") +
+  ".";
+---
+<BaseLayout
+  title="The Collection | ENZIWA"
+  description={description}
+  path="collection/"
+  shareImage="share-collection.jpg"
+  rootPrefix="../"
+  dataPage="collection"
+  current="collection"
+  includeScenes={false}
+  includeGrid={true}
+>
+  <CollectionGrid rootPrefix="../" headingTag="h1" isPage={true} />
+</BaseLayout>

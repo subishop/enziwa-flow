@@ -3,11 +3,23 @@
     "n": 2,
     "name": "Tamu Orchard",
     "slug": "tamu-orchard",
-    "desc": "Tamu means sweet in Swahili, and this is sweetness that feels like sunshine. The warm air in an orchard, ripe fruit in your hands, and someone close who only has eyes for you. Crisp apple and creamy coconut, over warm vanilla and sandalwood. Sweet, yes, and soft. The kind that brings people in a little closer, and makes them remember how good it felt to stand next to you.",
+    "desc": "Tamu means sweet in Swahili. Wear it, and every room you walk into gets a little sweeter because of your presence. You are the one people are glad to see. The warm hello, the easy laugh, the hand they want to hold. Vanilla with a splash of creamy coconut melts over your skin, with a hint of crisp apple, fresh from a sunlit branch. It is why everyone you meet today takes a little of it with them, and remembers how sweet you were all day.",
     "notes": {
-      "top": ["Crisp apple", "Coconut", "Heliotrope"],
-      "heart": ["Palo santo", "Madagascar vanilla", "Apple blossom"],
-      "base": ["White musk", "Tonka", "Sandalwood"]
+      "top": [
+        "Crisp apple",
+        "Coconut",
+        "Heliotrope"
+      ],
+      "heart": [
+        "Palo santo",
+        "Madagascar vanilla",
+        "Apple blossom"
+      ],
+      "base": [
+        "White musk",
+        "Tonka",
+        "Sandalwood"
+      ]
     },
     "colour": "#C9A46A",
     "ink": "#173244",
@@ -21,9 +33,21 @@
     "slug": "velvet-zawadi",
     "desc": "Zawadi is Swahili for gift, and this one is for you. You are the one who gets spoiled, and never has to ask. The best table. The slow evening. The look from across the room that says you are worth every bit of it. A ripe strawberry dipped in melted chocolate, caramel and honey. But what is all that sweetness without a daring sip of whiskey? You are the treat, and that is why somebody always wants a little more.",
     "notes": {
-      "top": ["Strawberry", "Whiskey", "Cocoa"],
-      "heart": ["Milk chocolate", "Fresh cream", "Caramel"],
-      "base": ["Vanilla", "Tonka", "Musk"]
+      "top": [
+        "Strawberry",
+        "Whiskey",
+        "Cocoa"
+      ],
+      "heart": [
+        "Milk chocolate",
+        "Fresh cream",
+        "Caramel"
+      ],
+      "base": [
+        "Vanilla",
+        "Tonka",
+        "Musk"
+      ]
     },
     "colour": "#5A3222",
     "ink": "#F2EACF",
@@ -37,9 +61,21 @@
     "slug": "ruby-oba",
     "desc": "Oba means king in Yoruba, the one the whole room stands up for. Today, that is you. Every day is a red carpet day and doors are always opened for you. Everyone wants to know your name, and who you came with. Dark black cherry and cherry liqueur, poured slowly over chocolate, with a single red rose. It is why heads turn as you pass, and why they are still talking about you long after you have gone.",
     "notes": {
-      "top": ["Black cherry", "Bitter almond", "Strawberry"],
-      "heart": ["Milk chocolate", "Cherry liqueur", "Rose"],
-      "base": ["Vanilla", "Tonka", "Cinnamon"]
+      "top": [
+        "Black cherry",
+        "Bitter almond",
+        "Strawberry"
+      ],
+      "heart": [
+        "Milk chocolate",
+        "Cherry liqueur",
+        "Rose"
+      ],
+      "base": [
+        "Vanilla",
+        "Tonka",
+        "Cinnamon"
+      ]
     },
     "colour": "#8E1B2B",
     "ink": "#F2EACF",
@@ -53,9 +89,21 @@
     "slug": "oud-panga",
     "desc": "Panga is the word for machete across East Africa. One clean swing, and the path is yours. You do not follow the road. You make your own, and people follow you. Some people enter a room. You arrive, calm and free, like someone with nothing to prove. Soft marshmallow and vanilla over golden oud, rich as a forest after rain. It is why the room makes way for you, and why you are the one they will not forget.",
     "notes": {
-      "top": ["Strawberry", "Candied pear", "Marshmallow"],
-      "heart": ["Caramel", "Jasmine", "Labdanum"],
-      "base": ["Oud", "Sandalwood", "Vanilla"]
+      "top": [
+        "Strawberry",
+        "Candied pear",
+        "Marshmallow"
+      ],
+      "heart": [
+        "Caramel",
+        "Jasmine",
+        "Labdanum"
+      ],
+      "base": [
+        "Oud",
+        "Sandalwood",
+        "Vanilla"
+      ]
     },
     "colour": "#1F5A3A",
     "ink": "#F2EACF",
@@ -69,9 +117,21 @@
     "slug": "omeya-dew",
     "desc": "Omeya means water in Oshiwambo, a language of Namibia. It is the comforting smell of a fresh morning, dew on the grass before the world wakes up. You know this smell. It is your grandmother's village, and the land your people have always called home. You walk it like a lion at ease, calm, free and in no hurry, with the whole day wide open. Juicy blackcurrant and neroli blossom, bright as first light, over clean cedar. No wonder you arrive fresh and glowing, and someone always has to ask what you are wearing.",
     "notes": {
-      "top": ["Blackcurrant", "Neroli", "African marigold"],
-      "heart": ["Violet", "Jasmine", "Cyclamen"],
-      "base": ["Vetiver", "Cedar", "Musk"]
+      "top": [
+        "Blackcurrant",
+        "Neroli",
+        "African marigold"
+      ],
+      "heart": [
+        "Violet",
+        "Jasmine",
+        "Cyclamen"
+      ],
+      "base": [
+        "Vetiver",
+        "Cedar",
+        "Musk"
+      ]
     },
     "colour": "#A5452A",
     "ink": "#F2EACF",
@@ -85,9 +145,21 @@
     "slug": "timbila-truffle-royale",
     "desc": "Timbila is the wooden music of Mozambique, deep, rich and grand. And when you walk in, they play it for you. You are the special occasion. The best seat is already yours, your glass is never empty, and you never ask the price. Opulent, deep and spicy. Golden rum, saffron and cardamom over warm resin and smooth tobacco leaf. It is why you never need to raise your voice, and why someone crosses the whole room just to ask your name.",
     "notes": {
-      "top": ["Rum", "Bitter orange", "Cardamom"],
-      "heart": ["Dried fruits", "White tobacco", "Saffron"],
-      "base": ["Tonka", "Vanilla", "Myrrh"]
+      "top": [
+        "Rum",
+        "Bitter orange",
+        "Cardamom"
+      ],
+      "heart": [
+        "Dried fruits",
+        "White tobacco",
+        "Saffron"
+      ],
+      "base": [
+        "Tonka",
+        "Vanilla",
+        "Myrrh"
+      ]
     },
     "colour": "#3B2A5C",
     "ink": "#F2EACF",
@@ -101,9 +173,21 @@
     "slug": "sabo-silk",
     "desc": "Sabo means new in Hausa, and with you, every day feels brand new. You are on top of the world, and the whole city is yours. You are with the one everybody else was hoping for. Nothing is out of reach, and the best part of the day is still ahead. Fresh and fruity, with bright blueberry and a hint of spice. It is light enough to wear every day. That is why they look at you, and forget the view.",
     "notes": {
-      "top": ["Blueberry", "Grapefruit", "Bergamot"],
-      "heart": ["Magnolia", "Ginger", "Jasmine"],
-      "base": ["Musk", "Cedar", "Amber"]
+      "top": [
+        "Blueberry",
+        "Grapefruit",
+        "Bergamot"
+      ],
+      "heart": [
+        "Magnolia",
+        "Ginger",
+        "Jasmine"
+      ],
+      "base": [
+        "Musk",
+        "Cedar",
+        "Amber"
+      ]
     },
     "colour": "#2F6FB0",
     "ink": "#F2EACF",
