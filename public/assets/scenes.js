@@ -179,7 +179,7 @@ function layerImgs(j,shape,prio){
 }
 function pad(n,k){return ("000"+n).slice(-k)}
 function imgs(pre,n,k,ext){var a=[];for(var j=0;j<n;j++){var im=new Image();im.decoding="async";im.src=ROOT+"img/"+pre+pad(j,k)+ext;a.push(im)}return a}
-// Frames come from sprite sheets (15 Nov 2026): 12 files instead of about 450, because from Kampala each file takes about
+// Frames come from sprite sheets (15 Nov 2026; the 8 bottle sheets were retired 19 Dec 2026, the 4 mist and mask sheets remain), because from Kampala each file takes about
 // a second to start and the page was stalling. A frame is {img, sx, sy, sw, sh, c}: its cell in the sheet, and c = where that
 // cell sits inside the full frame (shares of width and height), so drawF draws it exactly where the full frame would go.
 // Rebuild the mist and mask sheets with tools/make_sheets.py whenever frames change.
@@ -210,14 +210,13 @@ function drawF(ctx,f,x,y,w,h){ var c=f.c; ctx.drawImage(f.img,f.sx,f.sy,f.sw,f.s
 var BSETS={};
 function bset(pre){ if(!BSETS[pre]) BSETS[pre]={s:[], l:[], d:[], o:[]}; return BSETS[pre]; }
 function preFor(j){ return (j>=0 && j<BL.length && BL[j].bot) ? BL[j].bot+"b" : "b"; }
-// load order matters on slow connections (each file takes about a second to start from GitHub in Kampala, and there are
-// hundreds): the first blend's scene goes to the front of the queue, before the hundreds of bottle and spray frames
 /* (19 Dec 2026) scenes load only when they can be reached: a scent page loads its own scene before anything else, then the scents
    either side for the chevrons (wheelPick asks again after every slide). Home loads none: the hero needs only the sizes in BL, and
    the collection grid fetches a tile's scene itself. A blend's notes load with its scene (notesFirst) or when its pop-up opens. */
 var WANT=BL.map(function(){return ""});
-function want(j,prio){ if(j<0 || j>=BL.length || WANT[j]) return; WANT[j]=prio||"high";
-  layerImgs(j, innerWidth/innerHeight<0.9 ? "tall" : "wide", WANT[j]); }
+function want(j,prio){ if(j<0 || j>=BL.length) return; prio=prio||"high";
+  if(WANT[j]){ if(prio==="high") WANT[j]="high"; return; }   // a neighbour that becomes the scent on screen loads any new shape first
+  WANT[j]=prio; layerImgs(j, innerWidth/innerHeight<0.9 ? "tall" : "wide", prio); }
 want(START_J);
 // per blend mist and masks load on demand: the current blend and the next one
 var MIST=BL.map(function(){return []}), MASK=BL.map(function(){return []});
@@ -1334,8 +1333,9 @@ function setEx(ok,pp){   // the explore part slides out of the chosen tag when t
 function notesFirst(i,p){ var b=BL[i]; if(!b||!b.row) return; var mob=innerWidth<=700;   // (6 Dec) a blend's notes load right after its own scene
   TIERS.forEach(function(t){ ((b.row&&b.row[t])||b[t]).forEach(function(nm){ [noteAsset(nm)].forEach(function(a){ if(a){ qpri(a.img,p); qpri(a.dep,p); } }); }); }); }
 function wheelPick(i){ SK.cur=i; pageAddr(i); pillN.classList.toggle("idle",i<0);      // called whenever the page heads for a blend, or for Home
-  if(i>=0){ want(i); want((i+1)%BL.length,"low"); want((i-1+BL.length)%BL.length,"low"); }   // its scene, and the scents either side
-  if(i>=0){ notesFirst(i,2.5); notesFirst((i+1)%BL.length,4.5); notesFirst((i-1+BL.length)%BL.length,4.5); }
+  if(i>=0){ var nx=(i+1)%BL.length, pv=(i-1+BL.length)%BL.length;
+    want(i); want(nx,"low"); want(pv,"low");   // its scene, and the scents either side for the chevrons
+    notesFirst(i,2.5); notesFirst(nx,4.5); notesFirst(pv,4.5); }
   if(CTA.mode==="order"){ pillWa.setAttribute("data-wa",i>=0?BL[i].n+" "+BL[i].name:""); pillWa.setAttribute("aria-label","Order "+(i>=0?BL[i].name+" ":"")+"on WhatsApp"); }
   if(CTA.mode==="order"&&$("scentCta")&&i>=0) $("scentCta").setAttribute("data-wa",BL[i].n+" "+BL[i].name);
   if(NV.hold) NV.palW=i; else applyPal(i);   // (4 Dec) the bar keeps Home colours while Home is still on screen
