@@ -7,12 +7,15 @@
     "build": "node tools/check_sql_sync.mjs && astro build",
     "preview": "astro preview",
     "demo": "node tools/local_demo.mjs",
-    "check:worker": "wrangler deploy --dry-run --config tools/priority-list-wrangler.toml"
+    "check:worker": "wrangler deploy --dry-run --config tools/priority-list-wrangler.toml",
+    "test:parity": "npm run build && node tests/parity/suite.mjs"
   },
   "dependencies": {
     "astro": "^5.16.0"
   },
   "devDependencies": {
+    "playwright": "^1.66.1",
+    "pngjs": "^7.0.0",
     "wrangler": "^4.0.0"
   }
 }
