@@ -78,9 +78,7 @@ function startEmailSink(port) {
   });
 }
 
-async function main() {
-  runSync(npmCmd, ["run", "build"], "Building static Astro site + checking SQL sync");
-
+function execLocalD1File(file, label) {
   runSync(
     npxCmd,
     [
@@ -94,10 +92,16 @@ async function main() {
       "--persist-to",
       persistDir,
       "--file",
-      schemaFile,
+      file,
     ],
-    "Applying local D1 schema"
+    label
   );
+}
+
+async function main() {
+  runSync(npmCmd, ["run", "build"], "Building static Astro site + checking SQL sync");
+
+  execLocalD1File(schemaFile, "Applying local D1 schema");
 
   const seedFile = path.join(repoRoot, persistDir, "seed-desk.sql");
   fs.mkdirSync(path.dirname(seedFile), { recursive: true });
@@ -107,23 +111,7 @@ async function main() {
     "utf8"
   );
 
-  runSync(
-    npxCmd,
-    [
-      "wrangler",
-      "d1",
-      "execute",
-      "DB",
-      "--local",
-      "--config",
-      wranglerConfig,
-      "--persist-to",
-      persistDir,
-      "--file",
-      seedFile,
-    ],
-    `Seeding demo /desk staff email (${demoDeskEmail}) if empty`
-  );
+  execLocalD1File(seedFile, `Seeding demo /desk staff email (${demoDeskEmail}) if empty`);
 
   const sink = await startEmailSink(emailSinkPort);
 
@@ -144,6 +132,8 @@ async function main() {
       "--port",
       String(webPort),
       "--test-scheduled",
+      "--var",
+      `SITE:http://localhost:${webPort}`,
       "--var",
       "RESEND_KEY:local-demo",
       "--var",

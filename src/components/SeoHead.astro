@@ -20,15 +20,15 @@ export interface Props {
   path: string;
   title: string;
   description: string;
-  shareKey: string;
+  shareImage: string;
   product?: ProductMeta;
 }
 
-const { rootPrefix, path, title, description, shareKey, product } = Astro.props;
+const { rootPrefix, path, title, description, shareImage, product } = Astro.props;
 
 const live = `${SITE_ORIGIN}/`;
 const canonicalUrl = `${live}${path}`;
-const shareImageUrl = `${live}assets/share-${shareKey}.jpg`;
+const shareImageUrl = `${live}assets/${shareImage}`;
 
 const org = {
   "@type": "Organization",
