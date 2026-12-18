@@ -1,0 +1,98 @@
+---
+import {
+  CURRENCY_CODE,
+  EMAIL,
+  PRICE,
+  SITE_ORIGIN,
+  SOCIAL,
+  VOLUME_ML,
+  WHATSAPP,
+} from "../data/site";
+
+export interface ProductMeta {
+  name: string;
+  slug: string;
+  desc: string;
+}
+
+export interface Props {
+  rootPrefix: string;
+  path: string;
+  title: string;
+  description: string;
+  shareKey: string;
+  product?: ProductMeta;
+}
+
+const { rootPrefix, path, title, description, shareKey, product } = Astro.props;
+
+const live = `${SITE_ORIGIN}/`;
+const canonicalUrl = `${live}${path}`;
+const shareImageUrl = `${live}assets/share-${shareKey}.jpg`;
+
+const org = {
+  "@type": "Organization",
+  "@id": `${live}#enziwa`,
+  name: "ENZIWA",
+  alternateName: "House of Enziwa",
+  url: live,
+  logo: `${live}assets/icon-512.png`,
+  email: EMAIL,
+  telephone: `+${WHATSAPP}`,
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Kampala",
+    addressCountry: "UG",
+  },
+  sameAs: SOCIAL.map(([, u]) => u),
+};
+
+const graph: Record<string, unknown>[] = [org];
+if (path === "") {
+  graph.push({
+    "@type": "WebSite",
+    name: "ENZIWA",
+    url: live,
+    publisher: { "@id": `${live}#enziwa` },
+  });
+}
+if (product) {
+  graph.push({
+    "@type": "Product",
+    name: `ENZIWA ${product.name}`,
+    description: product.desc,
+    image: [shareImageUrl, `${live}img/scent-bottle-${product.slug}.webp`],
+    category: "Unisex eau de parfum",
+    size: `${VOLUME_ML} ml`,
+    brand: { "@type": "Brand", name: "ENZIWA" },
+    url: canonicalUrl,
+    offers: {
+      "@type": "Offer",
+      price: PRICE,
+      priceCurrency: CURRENCY_CODE,
+      url: canonicalUrl,
+      seller: { "@id": `${live}#enziwa` },
+    },
+  });
+}
+
+const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll(
+  "</",
+  "<\\/"
+);
+---
+<link rel="icon" href={`${rootPrefix}favicon.ico`} sizes="48x48" />
+<link rel="icon" type="image/png" sizes="512x512" href={`${rootPrefix}assets/icon-512.png`} />
+<link rel="apple-touch-icon" href={`${rootPrefix}assets/icon-180.png`} />
+<link rel="canonical" href={canonicalUrl} />
+<meta property="og:type" content={product ? "product" : "website"} />
+<meta property="og:site_name" content="ENZIWA" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonicalUrl} />
+<meta property="og:image" content={shareImageUrl} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={title} />
+<meta name="twitter:card" content="summary_large_image" />
+<script is:inline type="application/ld+json" set:html={jsonLd} />

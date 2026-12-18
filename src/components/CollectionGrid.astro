@@ -1,0 +1,23 @@
+---
+import { getCollection } from "astro:content";
+import { BOTTLE_H, BOTTLE_W, GRID_V } from "../data/site";
+
+export interface Props {
+  rootPrefix: string;
+  headingTag?: "h1" | "h2";
+  isPage?: boolean;
+}
+
+const { rootPrefix, headingTag = "h2", isPage = false } = Astro.props;
+const Heading = headingTag;
+
+const scents = (await getCollection("scents"))
+  .map((entry) => entry.data)
+  .sort((a, b) => a.wallOrder - b.wallOrder);
+---
+<section class={`grid-sec wall${isPage ? " page" : ""}`} id="collection" aria-labelledby="gridH">
+  <Heading class="g-h" id="gridH">The Collection</Heading>
+  <ul class="g-row">{scents.map((s) => (
+    <li><a class="tile" href={`${rootPrefix}scents/${s.slug}/`}><span class="t-b"><img class="t-bottle" src={`${rootPrefix}img/collection-bottle-${s.slug}.webp?v=${GRID_V}`} alt={s.name} width={BOTTLE_W} height={BOTTLE_H} decoding="async" /><img class="t-cap" src={`${rootPrefix}img/collection-cap.webp?v=${GRID_V}`} alt="" aria-hidden="true" width="320" height="414" decoding="async" /></span><span class="t-name">{s.name}</span></a></li>
+  ))}</ul>
+</section>

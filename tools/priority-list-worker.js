@@ -39,13 +39,23 @@
    {{1}}, your next bottle could be 80K Ush, not 100K. For every friend who takes the quiz through your link and joins the list, you get 5K Ush off. 4 friends is 20K off one bottle. Bring more and the rest comes off your next bottle. It counts when you order from us directly on WhatsApp. Your link: {{2}}
    --- */
 
-const SCENTS = {
-  TO: ["Tamu Orchard", "#C9A46A", "#173244"], VZ: ["Velvet Zawadi", "#5A3222", "#F2EACF"], RO: ["Ruby Oba", "#8E1B2B", "#F2EACF"],
-  OP: ["Oud Panga", "#1F5A3A", "#F2EACF"], OD: ["Omeya Dew", "#A5452A", "#F2EACF"], TR: ["Timbila Truffle Royale", "#3B2A5C", "#F2EACF"],
-  SS: ["Sabo Silk", "#2F6FB0", "#F2EACF"]
-};
-const WHATSAPP = "256773344075";
-const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // no 0 O 1 I, the quiz reads exactly four
+import scentsData from "../src/data/scents.json";
+import {
+  BODA_RANGE,
+  CODE_CHARS,
+  CURRENCY_SHORT,
+  FRIEND_OFF,
+  LOCATION,
+  MOST_OFF,
+  PRICE,
+  VOLUME_ML,
+  WHATSAPP,
+  formatK,
+} from "../src/data/site.ts";
+
+const SCENTS = Object.fromEntries(
+  Object.entries(scentsData).map(([code, scent]) => [code, [scent.name, scent.colour, scent.ink]])
+);
 const MAX_TRIES = 5;                                     // how often a failed send is tried again, counted for WhatsApp and email separately
 const YCLOUD = "https://api.ycloud.com/v2";              // overridable with YCLOUD_URL, for tests
 const HOOK_TOLERANCE = 300;                              // seconds a YCloud webhook may differ from our clock
@@ -193,8 +203,8 @@ async function welcome(env, p, site, only = {}) {
       ["h", `You're on the list, ${p.name}.`],
       ["p", `Your match is ${SCENTS[p.scent][0]}. Now find out if we got it right.`],
       ["h2", "Now smell all 7 scents"],
-      ["card", "Come to us", "MoTIV, Bugolobi. Free. Try them on your skin.", "Tell us you're coming", wa(visit(p, "I want to come to MoTIV and smell all 7."))],
-      ["card", "We come to you", "Kampala only. We send 7 scented cloths, not bottles. You pay the boda, 4k to 10k Ush. Buy a bottle and we take it off the price.", "Ask for a boda", wa(visit(p, "Please send me all 7 by boda."))]
+      ["card", "Come to us", `${LOCATION}. Free. Try them on your skin.`, "Tell us you're coming", wa(visit(p, "I want to come to MoTIV and smell all 7."))],
+      ["card", "We come to you", `Kampala only. We send 7 scented cloths, not bottles. You pay the boda, ${BODA_RANGE}. Buy a bottle and we take it off the price.`, "Ask for a boda", wa(visit(p, "Please send me all 7 by boda."))]
     ]);
     await env.DB.prepare("UPDATE people SET welcome_at=CASE WHEN ?1 THEN ?2 ELSE welcome_at END, welcome_tries=welcome_tries+1 WHERE id=?3").bind(ok ? 1 : 0, now(), p.id).run();
   })());
@@ -208,14 +218,14 @@ async function offer(env, p, site, only = {}) {
     if (ok !== null) await env.DB.prepare("UPDATE people SET wa_offer_at=CASE WHEN ?1 THEN ?2 ELSE wa_offer_at END, wa_offer_tries=wa_offer_tries+1 WHERE id=?3").bind(ok ? 1 : 0, now(), p.id).run();
   })());
   if (only.mail !== false) jobs.push((async () => {
-    const ok = await send(env, p, site, "Get up to 20K off your bottle", [
+    const ok = await send(env, p, site, `Get up to ${formatK(MOST_OFF)} off your bottle`, [
       ["h", "Bring your friends. Pay less."],
-      ["p", `${p.name}, this is your own link. For every friend who takes the quiz through it and joins the list, you get 5K Ush off.`],
+      ["p", `${p.name}, this is your own link. For every friend who takes the quiz through it and joins the list, you get ${formatK(FRIEND_OFF)} ${CURRENCY_SHORT} off.`],
       ["b", "Share on WhatsApp", `https://wa.me/?text=${encodeURIComponent(`My ENZIWA scent is ${SCENTS[p.scent][0]}. Which one suits you? ${link}`)}`],
       ["p", `Or copy your link: ${link}`],
       ["h2", "How it works"],
-      ["p", "4 friends is 20K off, so your 50 ml bottle is 80K Ush instead of 100K."],
-      ["p", "20K is the most we take off one bottle. Bring more friends and the rest comes off your next bottle."],
+      ["p", `${Math.round(MOST_OFF / FRIEND_OFF)} friends is ${formatK(MOST_OFF)} off, so your ${VOLUME_ML} ml bottle is ${formatK(PRICE - MOST_OFF)} ${CURRENCY_SHORT} instead of ${formatK(PRICE)}.`],
+      ["p", `${formatK(MOST_OFF)} is the most we take off one bottle. Bring more friends and the rest comes off your next bottle.`],
       ["p", "It works when you order from us directly on WhatsApp. Each friend counts once."]
     ]);
     await env.DB.prepare("UPDATE people SET offer_at=CASE WHEN ?1 THEN ?2 ELSE offer_at END, offer_tries=offer_tries+1 WHERE id=?3").bind(ok ? 1 : 0, now(), p.id).run();
@@ -288,7 +298,7 @@ const mailText = (parts, stop) => parts.map(([k, a, b, c, d]) => k === "b" ? `${
 
 /* ---------- the desk: TJ's page for the point of sale ---------- */
 const HOW = { website: "Website, no quiz", quiz: "Did the quiz", friend: "Quiz, through a friend", "launch page": "Old launch page", whatsapp: "Messaged on WhatsApp", "in person": "Met in person", other: "Other" };
-const COOKIE = "enziwa_desk", FRIEND = 5000, MOST = 20000;
+const COOKIE = "enziwa_desk", FRIEND = FRIEND_OFF, MOST = MOST_OFF;
 async function desk(req, env, url) {
   const post_ = req.method === "POST";
   if (!post_ && req.method !== "GET") return new Response(null, { status: 405 });

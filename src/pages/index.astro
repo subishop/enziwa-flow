@@ -1,0 +1,26 @@
+---
+import { getCollection } from "astro:content";
+import CollectionGrid from "../components/CollectionGrid.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const scents = (await getCollection("scents")).map((entry) => entry.data);
+const hashMap = Object.fromEntries(scents.map((s) => [s.n, s.slug]));
+const hashRedirectScript = `(function(){var m=(location.hash||"").match(/^#(\\d+)/),S=${JSON.stringify(hashMap)};if(m&&S[m[1]])location.replace("scents/"+S[m[1]]+"/");})();`;
+---
+<BaseLayout
+  title="ENZIWA | African Artisan Perfume, Kampala"
+  description="ENZIWA is an artisan perfume house in Kampala, Uganda. Seven scents, each mixed by hand, given a number and a name, and made to smell expensive all day."
+  path=""
+  shareKey="home"
+  rootPrefix=""
+  dataPage="home"
+  includeScenes={true}
+  includeGrid={true}
+>
+  <script is:inline slot="head-top" set:html={hashRedirectScript} />
+  <Fragment slot="before-topbar">
+    <h1 class="vh">ENZIWA, African artisan perfume from Kampala</h1>
+    <p class="vh">Smell expensive all day. Seven hand mixed scents, unisex eau de parfum.</p>
+  </Fragment>
+  <CollectionGrid rootPrefix="" headingTag="h2" />
+</BaseLayout>

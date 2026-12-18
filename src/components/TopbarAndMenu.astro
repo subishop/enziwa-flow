@@ -1,0 +1,46 @@
+---
+import { getCollection } from "astro:content";
+import {
+  EMAIL,
+  SOCIAL,
+  WHATSAPP,
+  WHATSAPP_DISPLAY,
+  WHATSAPP_QUESTION_URL,
+} from "../data/site";
+
+export interface Props {
+  rootPrefix: string;
+  current?: string;
+}
+
+const { rootPrefix, current } = Astro.props;
+const homeHref = rootPrefix || "./";
+const scents = (await getCollection("scents"))
+  .map((entry) => entry.data)
+  .sort((a, b) => a.n - b.n);
+---
+<header id="topbar">
+  <button type="button" class="tb-menu" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span class="tb-burger" aria-hidden="true"><i></i><i></i><i></i></span><span class="tb-word" aria-hidden="true">Menu</span></button>
+  <a class="tb-logo" href={homeHref} aria-label="ENZIWA home"><i></i></a>
+  <a class="tb-tel" href={`tel:+${WHATSAPP}`} aria-label={`Call ENZIWA on ${WHATSAPP_DISPLAY}`}>{WHATSAPP_DISPLAY}</a>
+</header>
+<div id="menu" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true" hidden>
+  <div class="m-dim" id="menuDim"></div>
+  <div class="m-panel">
+    <div class="m-top"><a class="m-logo" href={homeHref} aria-label="ENZIWA home"><i></i></a><button type="button" class="m-x" id="menuX" aria-label="Close menu"><i></i><i></i></button></div>
+    <nav class="m-body" aria-label="Pages">
+      <div class="m-g m-col"><h2 class="m-h">The Collection</h2><ul class="m-scents">{scents.map((s) => (
+        <li><a href={`${rootPrefix}scents/${s.slug}/`} aria-current={current === s.slug ? "page" : undefined}><span class="m-n">{s.n}</span><span class="m-nm">{s.name}</span></a></li>
+      ))}</ul></div>
+      <div class="m-g m-pages"><a href={`${rootPrefix}find-your-scent/`} aria-current={current === "quiz" ? "page" : undefined}>Find Your Scent</a></div>
+      <div class="m-g m-pages"><a href={`${rootPrefix}about/`} aria-current={current === "about" ? "page" : undefined}>About</a></div>
+      <footer class="m-g m-contact"><h2 class="m-h">Contact</h2>
+        <p class="m-lines"><a href={`mailto:${EMAIL}`}>{EMAIL}</a><a href={WHATSAPP_QUESTION_URL} target="_blank" rel="noopener">WhatsApp {WHATSAPP_DISPLAY}</a><span>Kampala, Uganda</span></p>
+        <p class="m-row m-soc">{SOCIAL.map(([label, url]) => (
+          <a href={url} target="_blank" rel="noopener">{label}</a>
+        ))}</p>
+        <p class="m-row m-legal"><a href={`${rootPrefix}privacy/`} aria-current={current === "privacy" ? "page" : undefined}>Privacy Policy</a><a href={`${rootPrefix}terms/`} aria-current={current === "terms" ? "page" : undefined}>Terms</a><span>&copy; 2026 ENZIWA</span></p>
+      </footer>
+    </nav>
+  </div>
+</div>
