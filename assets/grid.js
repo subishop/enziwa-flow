@@ -63,26 +63,26 @@
      a: name width / height, wide and tall. sky/fg: picture files; fg "" is the empty placeholder. */
   var SC={
    "tamu-orchard":{a:[7313,712],
-     wide:{w:3840,h:2143,headW:0.329,keepR:0.875,fgd:0.15,sky:"img/tamu-orchard-sky.webp?v=orchard1",fg:"img/tamu-orchard-fg.webp?v=orchard1"},
-     tall:{w:1440,h:2560,head:0.400,sky:"img/tamu-orchard-sky-tall.webp?v=orchard1",fg:""}},
+     wide:{w:3840,h:2143,headW:0.329,keepR:0.875,fgd:0.15,sky:"img/tamu-orchard-sky.webp?v=orchard2",fg:"img/tamu-orchard-fg.webp?v=orchard2"},
+     tall:{w:1440,h:2560,head:0.400,sky:"img/tamu-orchard-sky-tall.webp?v=orchard2",fg:""}},
    "velvet-zawadi":{a:[7347,717],
-     wide:{w:3455,h:1846,headW:0.232,sky:"img/velvet-zawadi-sky.webp?v=velvet2",fg:""},
-     tall:{w:1880,h:3368,head:0.451,zoom:1.0,midX:0.53,sky:"img/velvet-zawadi-sky-tall.webp?v=velvet2",fg:""}},
+     wide:{w:3455,h:1846,headW:0.232,sky:"img/velvet-zawadi-sky.webp?v=velvet3",fg:""},
+     tall:{w:1880,h:3368,head:0.451,zoom:1.0,midX:0.53,sky:"img/velvet-zawadi-sky-tall.webp?v=velvet3",fg:""}},
    "ruby-oba":{a:[4374,712],
-     wide:{w:4140,h:2343,headW:0.36,fgd:0.15,sky:"img/ruby-oba-sky.webp?v=carpet3",fg:"img/ruby-oba-fg.webp?v=carpet3"},
-     tall:{w:1800,h:3400,head:0.412,sky:"img/ruby-oba-sky-tall.webp?v=carpet4",fg:""}},
+     wide:{w:4140,h:2343,headW:0.36,fgd:0.15,sky:"img/ruby-oba-sky.webp?v=carpet4",fg:"img/ruby-oba-fg.webp?v=carpet4"},
+     tall:{w:1800,h:3400,head:0.412,sky:"img/ruby-oba-sky-tall.webp?v=carpet5",fg:""}},
    "oud-panga":{a:[5163,717],
-     wide:{w:2048,h:1143,keepR:0.955,sky:"img/oud-panga-sky.webp?v=scarf3",fg:""},
-     tall:{w:1080,h:2160,head:0.44,sky:"img/oud-panga-sky-tall.webp?v=scarf3",fg:""}},
+     wide:{w:2048,h:1143,keepR:0.955,sky:"img/oud-panga-sky.webp?v=scarf4",fg:""},
+     tall:{w:1080,h:2160,head:0.44,sky:"img/oud-panga-sky-tall.webp?v=scarf4",fg:""}},
    "omeya-dew":{a:[5525,717],
-     wide:{w:2752,h:1536,sky:"img/omeya-dew-sky.webp",fg:"img/omeya-dew-fg.webp"},
-     tall:{w:1536,h:2752,sky:"img/omeya-dew-sky-tall.webp",fg:"img/omeya-dew-fg-tall.webp"}},
+     wide:{w:2752,h:1536,sky:"img/omeya-dew-sky.webp?v=opt1",fg:"img/omeya-dew-fg.webp?v=opt1"},
+     tall:{w:1536,h:2752,sky:"img/omeya-dew-sky-tall.webp?v=opt1",fg:"img/omeya-dew-fg-tall.webp?v=opt1"}},
    "timbila-truffle-royale":{a:[11710,712],at:[7595,1654],
-     wide:{w:3584,h:2016,headW:0.30,zoomW:1.15,headGap:16,sky:"img/timbila-royale-sky.webp?v=royale1",fg:""},
-     tall:{w:2178,h:4852,head:0.452,zoom:0.94,midX:0.4875,sky:"img/timbila-royale-sky-tall.webp?v=royale2",fg:""}},
+     wide:{w:3584,h:2016,headW:0.30,zoomW:1.15,headGap:16,sky:"img/timbila-royale-sky.webp?v=royale2",fg:""},
+     tall:{w:2178,h:4852,head:0.452,zoom:0.94,midX:0.4875,sky:"img/timbila-royale-sky-tall.webp?v=royale3",fg:""}},
    "sabo-silk":{a:[4499,725],
-     wide:{w:3615,h:2067,headW:0.9,fgd:0.15,sky:"img/sabo-silk-sky.webp?v=wide2",fg:"img/sabo-silk-fg.webp?v=cut1"},
-     tall:{w:2144,h:3072,head:0.421,zoom:1.0,midX:0.541,sky:"img/sabo-silk-sky-tall.webp?v=centre1",fg:""}}
+     wide:{w:3615,h:2067,headW:0.9,fgd:0.15,sky:"img/sabo-silk-sky.webp?v=wide3",fg:"img/sabo-silk-fg.webp?v=cut2"},
+     tall:{w:2144,h:3072,head:0.421,zoom:1.0,midX:0.541,sky:"img/sabo-silk-sky-tall.webp?v=centre2",fg:""}}
   };
 
   function ease(x){ x=x<0?0:x>1?1:x; return x*x*(3-2*x); }

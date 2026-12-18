@@ -49,8 +49,8 @@ var BL = [
    // headW (TJ, 3 Dec, lighter after seeing it at 1280 x 800): his hat crown and her curls only touch the foot of the letters, as on Ruby Oba,
    // so every letter reads, the last D included. No zoom needed for that (zoomW 1.12 was tried first and covered half the letters). keepR: the man and dog end at 0.859.
    // Sources and work files: Downloads tamu-orchard-scene (scene-final-mist.png, scene-tall-extend.png). head: the man's hat top in the tall picture.
-   layers:{wide:{w:3840,h:2143,headW:0.329,keepR:0.875,sky:"img/tamu-orchard-sky.webp?v=orchard1",fg:"img/tamu-orchard-fg.webp?v=orchard1",fgd:0.15},
-           tall:{w:1440,h:2560,head:0.400,sky:"img/tamu-orchard-sky-tall.webp?v=orchard1",fg:"img/empty-fg.webp"}}},
+   layers:{wide:{w:3840,h:2143,headW:0.329,keepR:0.875,sky:"img/tamu-orchard-sky.webp?v=orchard2",fg:"img/tamu-orchard-fg.webp?v=orchard2",fgd:0.15},
+           tall:{w:1440,h:2560,head:0.400,sky:"img/tamu-orchard-sky-tall.webp?v=orchard2",fg:"img/empty-fg.webp"}}},
   {n:3,name:"Velvet Zawadi",top:["Strawberry","Whiskey","Cocoa"],heart:["Milk chocolate","Fresh cream","Caramel"],base:["Vanilla","Tonka","Musk"],
    desc:"Zawadi is Swahili for gift, and this one is for you. You are the one who gets spoiled, and never has to ask. The best table. The slow evening. The look from across the room that says you are worth every bit of it. A ripe strawberry dipped in melted chocolate, caramel and honey. But what is all that sweetness without a daring sip of whiskey? You are the treat, and that is why somebody always wants a little more.",
    col:["#e0606e","#7a4a32","#b87a3a"], sc:["#e58a95","#8a3a3f","#3a1a17"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
@@ -61,8 +61,8 @@ var BL = [
    // a chocolate dipped strawberry; desktop: couple on the left, bottle in the middle, chocolate fountain and a bowl of strawberries on a plinth
    // on the right. Phone: the couple only, the real zigzag motif centred above. Nothing cut out, so the front layer is the empty placeholder.
    // headW: her hat top in the wide picture. head: her hat top in the tall picture. Sources: lab/scene-options velvet-zawadi-scene-wide-master.jpg and -tall.jpg
-   layers:{wide:{w:3455,h:1846,headW:0.232,sky:"img/velvet-zawadi-sky.webp?v=velvet2",fg:"img/empty-fg.webp"},
-           tall:{w:1880,h:3368,head:0.451,zoom:1.0,midX:0.53,sky:"img/velvet-zawadi-sky-tall.webp?v=velvet2",fg:"img/empty-fg.webp"}}},
+   layers:{wide:{w:3455,h:1846,headW:0.232,sky:"img/velvet-zawadi-sky.webp?v=velvet3",fg:"img/empty-fg.webp"},
+           tall:{w:1880,h:3368,head:0.451,zoom:1.0,midX:0.53,sky:"img/velvet-zawadi-sky-tall.webp?v=velvet3",fg:"img/empty-fg.webp"}}},
   {n:13,name:"Ruby Oba",top:["Black cherry","Bitter almond","Strawberry"],heart:["Milk chocolate","Cherry liqueur","Rose"],base:["Vanilla","Tonka","Cinnamon"],
    desc:"Oba means king in Yoruba, the one the whole room stands up for. Today, that is you. Every day is a red carpet day and doors are always opened for you. Everyone wants to know your name, and who you came with. Dark black cherry and cherry liqueur, poured slowly over chocolate, with a single red rose. It is why heads turn as you pass, and why they are still talking about you long after you have gone.",
    col:["#b0243c","#9a3050","#8a5a3a"], sc:["#c2425a","#7a1530","#2e0612"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
@@ -75,8 +75,8 @@ var BL = [
    // scene (TJ, 26 Nov): red carpet staircase, she on the left, he on the right, three photographers along the bottom edge.
    // Desktop only: the whole picture is the sky and a cut out of the two standing people is the front layer, so the name sits behind their heads.
    // The picture is the original widened by mirrored curtain on both sides and a darkened extension on top, so the people sit smaller with more room above. The picture is the empty staircase plate with the two people cut out and set back in, moved sideways so their heads cross solid strokes of the name, with a soft light haze on the drape behind it. Sources: Downloads ruby-oba-red-carpet-scene.jpg (Gemini, free). The phone picture (27 Nov) is built from the empty tall staircase plate (Gemini, free) with the same two cut out people scaled to 0.80 (her) and 0.76 (him), her in front on the floor, him behind her right shoulder with his raised foot on the first step, contact shadows painted in, the top extended with darkened drape and a warm blurred light haze behind the name. Work files: Downloads ruby-oba-red-carpet.
-   layers:{wide:{w:4140,h:2343,headW:0.36,sky:"img/ruby-oba-sky.webp?v=carpet3",fg:"img/ruby-oba-fg.webp?v=carpet3",fgd:0.15},
-           tall:{w:1800,h:3400,head:0.412,sky:"img/ruby-oba-sky-tall.webp?v=carpet4",fg:"img/empty-fg.webp"}}},
+   layers:{wide:{w:4140,h:2343,headW:0.36,sky:"img/ruby-oba-sky.webp?v=carpet4",fg:"img/ruby-oba-fg.webp?v=carpet4",fgd:0.15},
+           tall:{w:1800,h:3400,head:0.412,sky:"img/ruby-oba-sky-tall.webp?v=carpet5",fg:"img/empty-fg.webp"}}},
   {n:31,name:"Oud Panga",top:["Strawberry","Candied pear","Marshmallow"],heart:["Caramel","Jasmine","Labdanum"],base:["Oud","Sandalwood","Vanilla"],
    desc:"Panga is the word for machete across East Africa. One clean swing, and the path is yours. You do not follow the road. You make your own, and people follow you. Some people enter a room. You arrive, calm and free, like someone with nothing to prove. Soft marshmallow and vanilla over golden oud, rich as a forest after rain. It is why the room makes way for you, and why you are the one they will not forget.",
    col:["#d98a7a","#c0745c","#8a5640"], sc:["#d9894a","#a8452a","#5c1f14"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
@@ -89,8 +89,8 @@ var BL = [
    // test scene (21 Nov): Congo rainforest couple. Whole photo as one layer for now; the people are not cut out yet, so the
    // front layer is an empty placeholder (their heads sit well below the name). Sources: scene/oud-panga-scene*.jpg
    // keepR (TJ, 21 Nov): the man's right edge sits at 94 percent of the wide picture; the picture slides left so he is never cut off
-   layers:{wide:{w:2048,h:1143,keepR:0.955,sky:"img/oud-panga-sky.webp?v=scarf3",fg:"img/empty-fg.webp"},
-           tall:{w:1080,h:2160,head:0.44,sky:"img/oud-panga-sky-tall.webp?v=scarf3",fg:"img/empty-fg.webp"}}},   // head: the man's head top, 44 percent down
+   layers:{wide:{w:2048,h:1143,keepR:0.955,sky:"img/oud-panga-sky.webp?v=scarf4",fg:"img/empty-fg.webp"},
+           tall:{w:1080,h:2160,head:0.44,sky:"img/oud-panga-sky-tall.webp?v=scarf4",fg:"img/empty-fg.webp"}}},   // head: the man's head top, 44 percent down
   {n:34,name:"Omeya Dew",top:["Blackcurrant","Neroli","African marigold"],heart:["Violet","Jasmine","Cyclamen"],base:["Vetiver","Cedar","Musk"],
    desc:"Omeya means water in Oshiwambo, a language of Namibia. It is the comforting smell of a fresh morning, dew on the grass before the world wakes up. You know this smell. It is your grandmother's village, and the land your people have always called home. You walk it like a lion at ease, calm, free and in no hurry, with the whole day wide open. Juicy blackcurrant and neroli blossom, bright as first light, over clean cedar. No wonder you arrive fresh and glowing, and someone always has to ask what you are wearing.",
    col:["#e3b54a","#8fa35a","#5f6b45"], sc:["#f1d58a","#c9a14a","#6b5a2a"], hover:true,
@@ -102,8 +102,8 @@ var BL = [
    // order of the note pictures in the pop-up, tall and low alternating (the note data above keeps its own order)
    row:{top:["Blackcurrant","Neroli","African marigold"], heart:["Violet","Jasmine","Cyclamen"], base:["Vetiver","Cedar","Musk"]},
    // three layer scene: sky with the people and tree taken out, then the glass name, then people, lion, tree and land in front
-   layers:{wide:{w:2752,h:1536,sky:"img/omeya-dew-sky.webp",fg:"img/omeya-dew-fg.webp"},
-           tall:{w:1536,h:2752,sky:"img/omeya-dew-sky-tall.webp",fg:"img/omeya-dew-fg-tall.webp"}}},
+   layers:{wide:{w:2752,h:1536,sky:"img/omeya-dew-sky.webp?v=opt1",fg:"img/omeya-dew-fg.webp?v=opt1"},
+           tall:{w:1536,h:2752,sky:"img/omeya-dew-sky-tall.webp?v=opt1",fg:"img/omeya-dew-fg-tall.webp?v=opt1"}}},
   {n:36,name:"Timbila Truffle Royale",top:["Rum","Bitter orange","Cardamom"],heart:["Dried fruits","White tobacco","Saffron"],base:["Tonka","Vanilla","Myrrh"],
    desc:"Timbila is the wooden music of Mozambique, deep, rich and grand. And when you walk in, they play it for you. You are the special occasion. The best seat is already yours, your glass is never empty, and you never ask the price. Opulent, deep and spicy. Golden rum, saffron and cardamom over warm resin and smooth tobacco leaf. It is why you never need to raise your voice, and why someone crosses the whole room just to ask your name.",
    col:["#c88a3a","#a07a50","#6a4a2a"], sc:["#d9a35a","#8a5a28","#3a2410"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
@@ -122,8 +122,8 @@ var BL = [
    // head (phones): her hair top, 14px under the bottle's base as on the other pages. midX: the middle of the two people in the tall picture.
    // Sources: lab/scene-options timbila-royale-black-gold-room-wide.jpg and -tall.jpg
    // zoomW and headGap (TJ, 4 Dec: her head "much closer" to the name): the picture enlarged so her hair top can sit headGap px under the foot of the letters on every computer screen
-   layers:{wide:{w:3584,h:2016,headW:0.30,zoomW:1.15,headGap:16,sky:"img/timbila-royale-sky.webp?v=royale1",fg:"img/empty-fg.webp"},
-           tall:{w:2178,h:4852,head:0.452,zoom:0.94,midX:0.4875,sky:"img/timbila-royale-sky-tall.webp?v=royale2",fg:"img/empty-fg.webp"}}},
+   layers:{wide:{w:3584,h:2016,headW:0.30,zoomW:1.15,headGap:16,sky:"img/timbila-royale-sky.webp?v=royale2",fg:"img/empty-fg.webp"},
+           tall:{w:2178,h:4852,head:0.452,zoom:0.94,midX:0.4875,sky:"img/timbila-royale-sky-tall.webp?v=royale3",fg:"img/empty-fg.webp"}}},
    // phone (4 Dec): the tall picture has plain darkness added above (450px) and a dark floor below (530px), so it is fitted by the
    // screen width; zoom 0.94 trims the spare edge so his shoe (0.009) and her fingertips (0.966) both stay on screen; midX centres that span
   {n:37,name:"Sabo Silk",top:["Blueberry","Grapefruit","Bergamot"],heart:["Magnolia","Ginger","Jasmine"],base:["Musk","Cedar","Amber"],
@@ -138,8 +138,8 @@ var BL = [
    // right, her sheer silk streaming across the centre to him. Phone: both on the right, the silk lifting up and to the left.
    // Sources: Downloads sabo-silk-scene-desktop.jpg and sabo-silk-scene-phone.jpg (Gemini, free). The tall picture has 225px of
    // sky added on top; head: the man's head top (TJ, 22 Nov: his head under the bottle, not his hand; zoom back to 1.0 later the same day so their feet and the pool show on most phones). headW: the man's head top in the wide picture.
-   layers:{wide:{w:3615,h:2067,headW:0.9,sky:"img/sabo-silk-sky.webp?v=wide2",fg:"img/sabo-silk-fg.webp?v=cut1",fgd:0.15},
-           tall:{w:2144,h:3072,head:0.421,zoom:1.0,midX:0.541,sky:"img/sabo-silk-sky-tall.webp?v=centre1",fg:"img/empty-fg.webp"}}},
+   layers:{wide:{w:3615,h:2067,headW:0.9,sky:"img/sabo-silk-sky.webp?v=wide3",fg:"img/sabo-silk-fg.webp?v=cut2",fgd:0.15},
+           tall:{w:2144,h:3072,head:0.421,zoom:1.0,midX:0.541,sky:"img/sabo-silk-sky-tall.webp?v=centre2",fg:"img/empty-fg.webp"}}},
 ];
 var TIERS=["top","heart","base"], TL={top:"Top",heart:"Heart",base:"Base"};
 var CREAM="#F2EACF";
@@ -569,7 +569,7 @@ function noteAsset(nm,wide){        // wide: the lying-down version made for the
   var k=slug(nm)+(wide?"-wide":""); if(NOTES[k]) return NOTES[k];
   var n=NOTES[k]={img:new Image(), dep:new Image(), ok:0, tex:null};
   n.img.onload=function(){n.ok|=1}; n.dep.onload=function(){n.ok|=2}; n.img.onerror=n.dep.onerror=function(){n.ok=-1};
-  qload(n.img,"img/"+k+".webp?v=2",6); qload(n.dep,"img/"+k+"-depth.webp?v=2",6); return n;   // notes come last unless the pop-up is opened
+  qload(n.img,"img/"+k+".webp?v=3",6); qload(n.dep,"img/"+k+"-depth.webp?v=3",6); return n;   // notes come last unless the pop-up is opened
 }
 function fillPop(j){
   readMore(0); var b=BL[j]; $("pNum").textContent="No. "+b.n; $("pName").textContent=b.name; $("pDesc").textContent=b.desc; pTx.textContent=(TEASE[slug(b.name)]||b.name)+"..."; voSet(j);
@@ -613,7 +613,7 @@ function voDraw(){ var d=VO&&isFinite(VO.duration)&&VO.duration?VO.duration:(VLE
 function voStop(){ var a=VO; VO=null; if(a){ a.pause(); a.removeAttribute("src"); a.load(); } lsn.classList.remove("on"); }
 function voSet(j){ voStop(); voK=slug(BL[j].name); lsn.style.display=VLEN[voK]?"":"none"; voSay("Listen"); voDraw(); }
 lsn.onclick=function(e){ e.stopPropagation();
-  if(!VO){ var a=VO=new Audio(ROOT+"assets/voice-"+voK+".mp3?v=1"), mine=function(f){ return function(){ if(VO===a) f(); }; };
+  if(!VO){ var a=VO=new Audio(ROOT+"assets/voice-"+voK+".mp3?v=2"), mine=function(f){ return function(){ if(VO===a) f(); }; };
     a.addEventListener("playing",mine(function(){ lsn.classList.add("on"); voSay("Pause"); voDraw(); }));
     a.addEventListener("pause",mine(function(){ lsn.classList.remove("on"); if(!a.ended) voSay("Keep listening"); }));
     a.addEventListener("ended",mine(function(){ a.currentTime=0; lsn.classList.remove("on"); voSay("Listen again"); voDraw(); }));
@@ -1455,9 +1455,9 @@ var LG=(function(){
       var w=i.naturalWidth/2, h=i.naturalHeight, c=mk(w*2,h), x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(i,0,0); var d=x.getImageData(0,0,w*2,h).data, f=new Float32Array(w*h*4);
       for(var r=0;r<h;r++) for(var k=0;k<w;k++){ var A=(r*w*2+k)*4, B=A+w*4, o=(r*w+k)*4; f[o]=(d[A]*16+d[B]/16)/4095; f[o+1]=(d[A+1]*16+d[B+1]/16)/4095; f[o+3]=1; }
       T("bend"); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.FLOAT,f); ready++; });
-    im("glass-layers.webp?v=1",function(i){ T("lay"); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,i); mip(); ready++; });
+    im("glass-layers.webp?v=2",function(i){ T("lay"); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,i); mip(); ready++; });
   }
-  function label(i){ if(labels[i]===undefined){ labels[i]=0; im("glass-label-"+SLUGS[i]+".webp?v=1",function(m){ labels[i]=T("lab"+i); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,m); mip(); }); } return labels[i]; }
+  function label(i){ if(labels[i]===undefined){ labels[i]=0; im("glass-label-"+SLUGS[i]+".webp?v=2",function(m){ labels[i]=T("lab"+i); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,m); mip(); }); } return labels[i]; }
   function put(n,c){ gl.bindTexture(gl.TEXTURE_2D,tex[n]); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c); }
   function scene(i){                          // the picture behind, sharp and as the frosted panel shows it
     var ps=PS[i]; if(!ps||!SC[i].width||SC[i].width<3) return false; var k=i+"|"+ps.done, veil=getComputedStyle(document.documentElement).getPropertyValue("--veil"); k+=veil; if(k===done) return true;
