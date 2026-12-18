@@ -1,8 +1,579 @@
-# ENZIWA flow tests
+# ENZIWA website: developer handover
 
-Working copy lives in Google Drive at fragrance-project/website/flow-test. This repo holds published snapshots.
+Written 18 December 2026 for Rannie, who has been asked to look the code over and tidy it. This is a review job, not a rewrite. A lot of the front end is placed by hand (see section 8), so please read that part before you change anything visual.
 
-Root: current version. Scene to scene, spray filmed on a black background laid over each colour, bottle rendered with a see through background.
-Earlier root versions are in the commit history.
+Everything below comes from reading the code in this repo. Where I could not confirm something from the code, it is marked **To confirm**.
 
-All site pictures live in one folder, img/, all in WebP (the couple breath clip is WebM video). New pictures are made in Downloads and moved into img/ only once TJ says put it on the site.
+## Contents
+
+1. What this is
+2. Quick facts
+3. Folder and file map
+4. How a change is made and published
+5. The customer journeys
+6. The Worker in detail
+7. The database
+8. Delicate and hand placed things
+9. Known issues and open items
+10. Rules from the owner
+11. Other repos you may see
+
+---
+
+## 1. What this is
+
+ENZIWA is an artisan perfume house in Kampala, Uganda. It sells seven unisex scents, one bottle size (50 ml) at 100K UGX (shown to visitors as "Ush"). The brand's own name for the scents is a number plus a name, for example No. 37 Sabo Silk.
+
+The site does four jobs for the business:
+
+1. It shows the seven scents, each with its own full screen scene, notes and a spoken description.
+2. A short quiz matches a visitor to one of the seven scents.
+3. The visitor joins the **Priority List** (name, WhatsApp number, email). A visitor can also join straight from the pop-up without the quiz.
+4. The thank you screen sends them to WhatsApp to book a free smelling session, either at MoTIV in Bugolobi, or by boda in Kampala (they pay the boda).
+
+Behind it there is one small Cloudflare Worker that saves the list, sends the welcome email and a "money off" email a day later, and serves TJ's private sales page at `/desk`. There is no shop and no payments on the site. Orders are taken on WhatsApp.
+
+The front end is plain HTML, CSS and JavaScript. No framework, no bundler, no npm, no automated tests.
+
+---
+
+## 2. Quick facts
+
+| Thing | Value |
+|---|---|
+| Live site | https://houseofenziwa.com |
+| Test site | https://subishop.github.io/enziwa-flow/ (GitHub Pages, noindexed, the join form never sends) |
+| Repo | `subishop/enziwa-flow` on GitHub |
+| Branch `main` | Feeds the test site. Anyone may push to it. |
+| Branch `live` | Feeds the real site. Only TJ decides when `main` goes to `live`. |
+| Hosting (live) | One Cloudflare Worker named `enziwa`. It serves this whole folder as static assets and runs the worker code first only for `/api/*`, `/stop`, `/desk` and `/desk/*`. |
+| Deploys | Cloudflare's own build, connected to the GitHub repo, publishes from `live`. Static files and Worker code go out together in one deploy. Nobody deploys from a laptop (the laptop is not logged in to wrangler). |
+| Domain | houseofenziwa.com. Registered at Namecheap. DNS has been on Cloudflare since 17 Dec 2026. |
+| Email in | `contact@` and `accounts@` are forwarded by Cloudflare Email Routing to TJ's Gmail. |
+| Email out | Resend, free plan (100 a day, 3,000 a month). The Worker sends over Resend's HTTP API. From address: `ENZIWA <contact@houseofenziwa.com>`. |
+| Database | Cloudflare D1 `enziwa-priority-list`, id `559abbeb-b257-4b83-9920-2d0fcd1e4838`. Binding name `DB`. |
+| Rate limit | Worker binding `JOIN_LIMIT`: 10 requests per 60 seconds per visitor IP, on `/api/join`. |
+| Timer | Cron `*/15 * * * *` (every 15 minutes). |
+| Secrets | Only `RESEND_KEY` is set (a Worker secret, never in the repo). `YCLOUD_KEY` and `YCLOUD_WEBHOOK_SECRET` are planned for WhatsApp and not set. |
+| WhatsApp | WhatsApp Business number +256 773 344 075 (`wa.me/256773344075`). Customers reach TJ there. |
+| Who owns what | TJ owns the GitHub account `subishop`, the Cloudflare account, Namecheap, Resend and the WhatsApp number. Rannie has write access to the repo and is an Administrator on the Cloudflare account. |
+
+**To confirm (Cloudflare dashboard):** open Workers and Pages, then `enziwa`, then Settings, then Build. Note down the connected repo, the production branch (should be `live`), the root directory, and the build and deploy commands. There is no wrangler config at the repo root. The only one is `tools/priority-list-wrangler.toml`, and its `directory = ".."` points up to the site folder, so the build must point at that file (probably something like `npx wrangler deploy -c tools/priority-list-wrangler.toml`). I could not read the dashboard from here, so the exact settings are unconfirmed. Please write what you find into this section.
+
+**To confirm:** that the production D1 schema matches `tools/priority-list-table.sql`. The file uses `CREATE ... IF NOT EXISTS`, and there is no migration system, so columns added over time would have been applied by hand.
+
+---
+
+## 3. Folder and file map
+
+Diagram A (at the start of section 4) shows how the services connect. This section is the file by file map.
+
+### Generated versus hand edited
+
+`tools/build_pages.py` is the one build script. It does two different things:
+
+* **Writes whole files** (do not edit these by hand, your edits will be overwritten): `index.html` (Home), `collection/index.html`, `scents/<slug>/index.html` (seven pages), `quiz/index.html`, `privacy.html`, `terms.html` (the last three are small redirect pages), `sitemap.xml`, `robots.txt`.
+* **Refreshes only marked blocks** inside pages that have their own hand written content: `about/index.html`, `find-your-scent/index.html`, `privacy/index.html`, `terms/index.html`. The blocks are `<!--site:head-->...<!--/site:head-->`, `<!--site:menu-->...<!--/site:menu-->` and `<!--site:js-->...<!--/site:js-->`. Everything outside those markers is hand edited. The script asserts that each marker appears exactly once.
+
+The seven scents' names, numbers, notes and descriptions are **not** in `build_pages.py`. The script reads them out of `assets/scenes.js` with a regex (the `BL` list), so `scenes.js` is the single source. If you reformat the `{n:..,name:"..",top:[..],heart:[..],base:[..], desc:".."` lines in `scenes.js`, the regex will stop matching and the script will fail its assertion that it found seven scents.
+
+### Top level
+
+| Path | What it is |
+|---|---|
+| `index.html` | Home. **Generated.** Hero scene plus the Collection grid. |
+| `collection/index.html` | The Collection page (grid of seven bottles). **Generated.** |
+| `scents/<slug>/index.html` | One page per scent. **Generated.** Slugs: `tamu-orchard`, `velvet-zawadi`, `ruby-oba`, `oud-panga`, `omeya-dew`, `timbila-truffle-royale`, `sabo-silk`. |
+| `about/index.html` | About page ("Our Own Story", with a Listen button). Hand edited, marked blocks refreshed. |
+| `find-your-scent/index.html` | The quiz and the join form, one large file (about 860 KB, mostly base64 images). Hand edited, marked blocks refreshed. |
+| `quiz/index.html` | Redirect to `find-your-scent/`. **Generated.** Kept because the address `houseofenziwa.com/quiz` has been given out. |
+| `privacy/index.html`, `terms/index.html` | Legal pages. Hand edited, marked blocks refreshed. |
+| `privacy.html`, `terms.html` | Redirects to the folders above. **Generated.** |
+| `sitemap.xml`, `robots.txt` | **Generated.** `robots.txt` disallows `/desk`, `/api/` and `/stop`. |
+| `favicon.ico` | Browser icon. |
+| `.assetsignore` | Tells Cloudflare which files not to publish: `.git`, `.nojekyll`, `.assetsignore`, `README.md`, `tools`. So this guide and the tools folder are not public on the live site. |
+| `.nojekyll` | Stops GitHub Pages from running Jekyll on the test site. |
+| `README.md` | This file. |
+
+### `assets/`
+
+| File | What it does |
+|---|---|
+| `site.js` | Shared by every page: the side menu, the one call to action setting (`CTA`), the WhatsApp round button on phones, the Home logo that shrinks into the header, the offer pop-up (`offerPop`), and a script that adds `noindex` when the host is `github.io` or `workers.dev`. |
+| `site.css` | Shared styles: top bar, menu, offer pop-up, WhatsApp button, small pages. |
+| `scenes.js`, `scenes.css` | The scene engine: Home hero, the scent pages, the About scene. About 1,700 lines. It holds the seven scents' data, the layered scene pictures, the sprite sheet loader, the spray and glass effects (canvas and WebGL), the notes pop-up and the Listen buttons. |
+| `grid.js`, `grid.css` | The Collection grid, the Home "frame dive" scroll effect, and the tap on a bottle (cap lifts, spray, scene reveal, then the scent page opens). |
+| `logo.svg`, `icon-180.png`, `icon-512.png` | Brand logo and icons. |
+| `email-logo-cream.png`, `email-logo-dark.png` | Logos used inside emails and on the Worker's small pages. Chosen by the scent's ink colour. |
+| `share-*.jpg` | Link preview pictures (one per page). They are jpg on purpose: WhatsApp and Facebook do not reliably show webp. |
+| `voice-<slug>.mp3` (seven), `our-own-story.mp3` | The spoken text behind the Listen buttons. Only fetched when pressed. |
+
+### `img/`
+
+One flat folder, all WebP except `couple-breath.webm`. Rule from the owner: new pictures are made elsewhere and moved here only when TJ says put it on the site; unused ones are archived, not deleted. Groups you will see:
+
+* `<slug>-sky.webp`, `<slug>-sky-tall.webp`, `<slug>-fg.webp`: scene layers (see section 8). "Tall" is for portrait phones.
+* `<note>.webp` and `<note>-depth.webp` (and `-wide` variants): the ingredient pictures in each scent's notes pop-up, with a depth map for the parallax effect.
+* `sheet-*.webp`: sprite sheets (bottle spin, spray mist, reveal masks). See section 8.
+* `collection-*.webp`, `tile-*.webp`, `scent-bottle-*.webp`, `glass-*.webp`: the Collection grid, tap animation and the glass bottle effects.
+* `offer-sabo-silk.webp`, `offer-sabo-silk-phone.webp`: the pop-up pictures.
+* `couple-breath.webm`, `couple-still.webp`: the Home hero clip and its still.
+
+### `tools/`
+
+| File | What it is |
+|---|---|
+| `build_pages.py` | The build script (see above). Needs only Python 3, no packages. |
+| `priority-list-worker.js` | The Cloudflare Worker (section 6). |
+| `priority-list-table.sql` | The D1 schema (section 7). |
+| `priority-list-wrangler.toml` | Worker config: name, assets folder, run-first routes, D1 binding, rate limit, cron, variables. |
+| `make_sheets.py`, `render_server.py`, `cut_note.py` | **Picture pipeline helpers, not part of the site build.** `make_sheets.py` packs animation frames into the `sheet-*.webp` files (needs Pillow and the original frames, which are not in this repo). `render_server.py` is a small Blender render server for a RunPod GPU. `cut_note.py` cuts an ingredient photo out of its background (needs OpenCV, NumPy, Pillow and a background removal model). You can ignore all three for a code review. |
+
+---
+
+## 4. How a change is made and published
+
+### Diagram A: how the pieces connect
+
+```mermaid
+flowchart LR
+  V["Visitor"] --> DNS["Cloudflare DNS<br/>houseofenziwa.com"]
+  NC["Namecheap<br/>registrar only"] -. "nameservers point to Cloudflare" .-> DNS
+  subgraph CF["Cloudflare account"]
+    DNS --> W["Worker enziwa<br/>static files + API"]
+    W --> D1[("D1 database<br/>enziwa-priority-list")]
+    ER["Email Routing<br/>contact@ and accounts@"]
+    BLD["Cloudflare build<br/>from branch live"]
+  end
+  DNS -. "mail for the domain" .-> ER
+  ER --> GM["TJ's Gmail"]
+  W -->|"HTTP API"| RS["Resend<br/>email out"]
+  RS --> IN["Customer inbox"]
+  subgraph GH["GitHub repo subishop/enziwa-flow"]
+    MAIN["branch main"]
+    LIVE["branch live"]
+  end
+  MAIN --> GP["GitHub Pages<br/>test site"]
+  LIVE --> BLD
+  BLD -->|"deploys files and worker together"| W
+  V -->|"wa.me links"| WA["WhatsApp Business<br/>+256 773 344 075"]
+  W -. "asleep, no key set" .-> YC["YCloud"]
+  YC -.-> WA
+```
+
+*Caption: every service the site touches and how they connect. Dashed lines are either DNS wiring or the WhatsApp automation that is built but switched off.*
+
+### The steps
+
+1. **Edit** files in the repo. Hand edited pages and `assets/` can be edited directly. Never hand edit the generated files listed in section 3.
+2. **Raise `V`** in `tools/build_pages.py` if you changed anything inside `assets/`. See the cache tag rule below.
+3. **Run the build:** `python tools/build_pages.py` from the repo root. It rewrites the generated pages, the marked blocks, `sitemap.xml` and `robots.txt`. Check `git diff` afterwards. Changes you did not expect usually mean the regex on `scenes.js` or a marker moved.
+4. **Push `main`:** `git push origin main`. GitHub Pages rebuilds the test site in about a minute (legacy build from `main`). Anyone with write access may do this without asking.
+5. **Check the test page** at https://subishop.github.io/enziwa-flow/ on a phone and a computer. Remember the test page's join form never sends anything (`TEST_SITE` in `find-your-scent/index.html`), so you cannot test sign ups there. Add `?popup=1` to any address to see the pop-up at once.
+6. **TJ says go.** Only TJ decides when `main` goes live.
+7. **Publish:** `git push origin main:live`. Cloudflare's build sees the push to `live` and deploys the static files and the Worker code together.
+8. **Check the live site** after a few minutes: https://houseofenziwa.com. Look at Home, a scent page, the quiz, and the menu. A real sign up has to be tested on the live site, with a real email address, because the test site does not send.
+
+### Diagram B: publishing flow
+
+```mermaid
+flowchart TD
+  A["Edit files"] --> B{"Changed anything<br/>in assets?"}
+  B -- "yes" --> C["Raise V in build_pages.py"]
+  B -- "no" --> D["Run build_pages.py"]
+  C --> D
+  D --> E["git push origin main"]
+  E --> F["GitHub Pages rebuilds<br/>the test site"]
+  F --> G["Check the test page"]
+  G --> H{"TJ says go?"}
+  H -- "no" --> A
+  H -- "yes" --> I["git push origin main:live"]
+  I --> J["Cloudflare build runs<br/>from branch live"]
+  J --> K["Worker enziwa deployed<br/>files and code together"]
+  K --> L["Check houseofenziwa.com"]
+```
+
+*Caption: the path from an edit to the live site, with TJ's approval as the only gate.*
+
+### The cache tag rule
+
+* `V` in `build_pages.py` is the cache tag for every file in `assets/` (`site.js`, `site.css`, `scenes.js`, `scenes.css`). The script writes it into each page as `?v=<V>` (currently 68). Raise it whenever any of those files change, otherwise returning visitors keep the old files.
+* `GV` is a separate tag for only `assets/grid.js` and `assets/grid.css`, and for the Collection bottle pictures that the grid markup loads. Raise it when you change those. (Currently 43.)
+* Pictures in `img/` are **not** covered by `V`. Where a picture is replaced, the code carries its own tag on the file name, for example `?v=orchard1`, `?v=22` or `?v=2` inside `scenes.js` and `site.js`. If you replace a picture without changing the file name, change its tag in the code too.
+
+---
+
+## 5. The customer journeys
+
+### Diagram C: visitor journey
+
+```mermaid
+flowchart TD
+  A["Visitor arrives<br/>Home, scent page or a friend link"] --> B{"Pop-up shown?"}
+  B -- "after 20 s, rules in 5.1" --> C["Pop-up with two choices"]
+  B -- "no" --> Q0
+  C -- "Join the list" --> J["Form alone<br/>find-your-scent/?join=1"]
+  C -- "Take the quiz" --> Q0["Quiz start screen"]
+  Q0 --> Q1["Five steps<br/>style, dislikes, presence,<br/>random question, duel"]
+  Q1 --> R["Result: matched scent"]
+  R -- "Join" --> F["Form<br/>name, WhatsApp, email"]
+  J --> F
+  F --> P["POST /api/join"]
+  P -- "saved" --> T["Thank you screen"]
+  P -- "phone already used" --> F
+  T --> W["Book on WhatsApp<br/>message written for them"]
+  P -. "quiz joiners only" .-> E1["Welcome email at once"]
+  E1 -. "24 hours later" .-> E2["Money off email<br/>with their own share link"]
+  E2 -. "friend opens the link" .-> A
+```
+
+*Caption: what a visitor sees from arrival to booking, and which emails follow. Joiners without the quiz skip both emails.*
+
+### 5.1 The pop-up (`offerPop` in `assets/site.js`)
+
+* Shows once, after **20 seconds** (`WAIT`) of the visitor looking around, then not again for **14 days** (`REST`). The time of the last showing is kept in `localStorage` under `enziwa-offer`.
+* Never shown on `/find-your-scent/`, `/privacy/` or `/terms/`. Never shown if `localStorage` has `enziwa-joined` (set after a successful join).
+* The 20 second timer waits (does not count) while the page is still loading, the tab is hidden, the menu is open, or another overlay is open (`busy()` checks the menu, a "popgoal" state, and the `.tale-open`, `.lsn.on` and `#shop button.on` elements).
+* `?popup=1` on any address shows it after one second and ignores the 14 day rule, for testing.
+* Two choices: **Join the list** goes to `find-your-scent/?join=1` (the form alone, no quiz). **Take the quiz** goes to `CTA.url` (`find-your-scent/`). No "no thanks" button. The X, the dimmed background or Escape closes it. Phones get the `-phone` picture (`max-width: 700px`).
+* All the words and timing are in that one function.
+
+### 5.2 The quiz (`find-your-scent/index.html`)
+
+* Every person sees five steps, in the order set by `ORDER` near the top of the script: style photos (sets a "lane" A to D), "Is there a smell you don't like?" (a checklist that takes `DISLIKE_PENALTY`, 2 points, off each scent a ticked box covers), a presence question depending on the lane, one random question (lane scene question or one of two other versions; `?q4=1`, `?q4=2`, `?q4=3` force it for testing), and a final "duel" between the two highest scents (`DUEL_POINTS`, 3).
+* The winner is shown as the result, with a turning bottle and the scent's scene.
+* `?map=1` renders a read only map of the whole quiz tree, with every answer and its points. Useful for review.
+* Quiz data (`QUIZ`, `STATEMENTS`, `TXT`) is plain objects near the top of the script, marked "end of editable data".
+
+### 5.3 The join form
+
+* Fields: first name (required, 60 characters), WhatsApp number (country picker plus number box), email (required, 120 characters). A line says they agree to get messages on WhatsApp and email; that exact line is sent as `agreed`.
+* **Phone normalising:** `readPhone` and `tidyPhone` turn whatever was typed into one `+<country code><number>` string. A pasted number with its own code (`+44...`, `0044...`) switches the country by itself; leading zeros are dropped except in the few countries in `KEEP_ZERO`; the length is checked against `PHONE_LEN` where known (Uganda is 9 digits after 256). So `0773...`, `773...` and `+256 773...` all save as the same value. The Worker checks the result again with `^\+[1-9]\d{7,14}$`.
+* **Direct join:** `?join=1` makes the form the first screen (`state.step` starts at `"form"` instead of `"start"`) and sends `direct: true`. No scent, no ranking, no dislikes, no Back link.
+* **Friend link:** `?from=<SCENT CODE>&by=<CODE>`. `from` (a scent code such as `SS`) shows a line on the start and result screens ("Sabo Silk sent you this"). `by` is cleaned to four characters from the allowed alphabet and sent as `invitedBy`. A direct join ignores `by`.
+* **Device mark:** a random 32 hex string stored in `localStorage` as `enziwa-device` and sent with every join. The Worker uses it to allow a person to correct a typo (section 6) and to flag friends who joined from the same phone.
+* **On the test site** (`github.io`, `localhost`, `127.*`) `sendLead` returns success without sending anything.
+* A 409 from the Worker is shown as "This WhatsApp number is already on the list. Use the email you joined with." Any other failure shows "That did not go through...".
+
+### 5.4 Thank you screen
+
+"You're on the list, NAME. Now smell all 7 scents for free. Come to us at MoTIV, Bugolobi. Or we send them to you by boda in Kampala, and you only pay the boda." One button, **Book on WhatsApp**, opens `wa.me/256773344075` with a message already written. With a quiz match the message names their scent; for a direct join it does not. Quiz joiners also see "We've also emailed you the details." A small "Wrong number or email? Change it" button goes back to the form (the Worker's typo fix rules apply).
+
+### 5.5 Friend referral and the money off rule
+
+* Each quiz joiner gets a four character share code (alphabet `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, no 0, O, 1 or I). Their link is `https://houseofenziwa.com/find-your-scent/?from=<their scent code>&by=<their code>`. It is sent in the money off email, a day after joining. There is no share button on the site itself.
+* **5K Ush off per friend** who takes the quiz through the link and joins. **At most 20K off one bottle** (so never below 80K). No limit on friends: anything above 20K carries over to the next bottle. It only applies to orders placed directly with TJ on WhatsApp. The friend gets nothing for joining.
+* The calculation lives in the SQL view `money_off`. Nothing is taken off automatically: TJ marks a use at the sale on `/desk`.
+* Friends are flagged (not blocked) when they joined on the same phone as the sharer, on the same phone as another friend of that sharer, or on the same internet connection. TJ decides on `/desk` whether to count them.
+
+---
+
+## 6. The Worker in detail
+
+All of it is in `tools/priority-list-worker.js` (about 400 lines, one file). Config is in `tools/priority-list-wrangler.toml`. Its header comment holds the WhatsApp template wording.
+
+### Routing
+
+`fetch` handles four paths and sends everything else to `env.ASSETS.fetch(req)`, which serves the static files. Any exception is caught: `/api/*` gets `{"error":"server"}` with status 500, other paths get a small "Something went wrong" page. The config's `run_worker_first` means only these paths reach the Worker at all; every other request is served straight from the static assets.
+
+| Route | Method | What it does |
+|---|---|---|
+| `/api/join` | POST | Saves a person (section 6.1). |
+| `/api/wa-status` | POST | YCloud's delivery webhook. Needs a valid signature. Asleep. |
+| `/stop?t=<token>` | GET, POST | Unsubscribe page. GET shows a button, POST stops all messages. |
+| `/desk`, `/desk/*` | GET, POST | TJ's private point of sale page. |
+| anything else | any | Static files. |
+
+### 6.1 `POST /api/join`
+
+**Checks, in order:**
+
+1. `Origin` header must equal the site's own origin, else 403 `origin`. Only the site's own form can post.
+2. Rate limit: `JOIN_LIMIT` allows 10 per 60 seconds per `CF-Connecting-IP`, else 429 `busy`.
+3. Body at most 4,000 characters (413 `size`), valid JSON object (400 `data`).
+4. Validation, any failure is 400 `data`: name non empty (control characters and `<` `>` replaced by spaces, cut to 60); phone matches `^\+[1-9]\d{7,14}$`; email matches a simple pattern (lower cased, 120 characters); `agreed` text non empty (300 characters); and unless `direct` is true, `resultScent` must be one of the seven codes (`TO`, `VZ`, `RO`, `OP`, `OD`, `TR`, `SS`).
+5. `invitedBy` is dropped if empty, if the join is direct, or if no person has that code.
+6. Two helper marks: `device` (kept only if 32 hex characters) and `net` (a salted hash of the IP, first 16 characters, the salt is stored in `settings`; the address itself is never stored).
+7. `email_key` is the email with Gmail's quirks removed (dots, `+tag`, `googlemail.com` becomes `gmail.com`), so one inbox is one person.
+
+Then it looks up existing rows with `email_key = ? OR phone = ?` and takes one of these cases. In all of them a typo can be fixed only by the same browser (`device` match) within 24 hours of the person's quiz or sign up time (`mine`), so nobody can change someone else's details.
+
+| Case | What happens |
+|---|---|
+| **A. Known row with no scent, now doing the quiz** (for example the six people copied from the old launch page, or someone added by hand) | If the phone and the email belong to two different rows, 409 `phone_used`. Otherwise that row is filled in: name, phone, country, email, scent, ranking, dislikes, agreement, `quiz_at`, `device`, `net`; `invited_by` is set only if it was empty and is not their own code; `stopped_at`, `welcome_at` and `welcome_tries` are reset. The original `source` is kept. Then the welcome goes out (WhatsApp if configured, and email). |
+| **B. Email already on the list** | If they had stopped messages, that is cleared and the new agreement is stored. If the phone differs and it is the same device within a day: 409 if the new phone belongs to someone else, otherwise it is a phone typo fix (name, phone, country updated, WhatsApp send state reset, WhatsApp welcome sent, no new email). If the phone differs and it is not the same device, the new phone is ignored. If the phone is the same, the welcome email is sent again, but only if the last welcome was at least 2 minutes ago (same device) or 60 minutes ago (otherwise). Always answers `{ok:true}`. |
+| **C. Phone already on the list, email is new** | Not the same device within a day: 409 `phone_used` ("one phone, one place": no second sign up to earn money off). Same device: an email typo fix. Name, email, `email_key` and a new stop `token` are saved, send state reset, and the welcome email is sent. |
+| **D. New person** | Inserts a row with a random four character `code` and a random 32 hex `token` (`INSERT OR IGNORE`, up to 6 tries if the code is taken). `source` is `friend` if a valid `invitedBy` was given, otherwise `website` for a direct join, otherwise `quiz`. `quiz_at` is empty for a direct join. Then the welcome goes out. If the insert saved nothing because the same person tapped twice, it answers `{ok:true}`. |
+
+A direct join never sends anything: `welcome()` and `offer()` both return at once when the person has no scent.
+
+### 6.2 The timer (cron, every 15 minutes)
+
+`scheduled` calls `sendWaiting`. Each list below handles at most 5 people per run, to stay inside the free plan's limit on calls.
+
+1. Welcome retries (WhatsApp only if `YCLOUD_KEY` is set, email only if `RESEND_KEY` is set): people with a scent, not stopped, welcome not yet sent, fewer than 5 tries (`MAX_TRIES`), and for email, an email address.
+2. Money off message, only if the variable `OFFER_MESSAGES` is `"on"` (it is): the same people, once `COALESCE(quiz_at, created_at)` is older than `OFFER_AFTER_HOURS` (24), with the offer not yet sent and fewer than 5 tries. For WhatsApp, the welcome must also have been accepted.
+
+Each send updates `*_at` on success and always adds one to `*_tries`. People without a scent never get automatic messages.
+
+### 6.3 The emails
+
+* `send()` wraps `post()`, which calls `https://api.resend.com/emails` (overridable with `RESEND_URL`, for tests). It sets `from` (`MAIL_FROM`), `reply_to` (`MAIL_REPLY`) and `List-Unsubscribe` headers pointing to `/stop?t=<token>`.
+* Three emails exist: the **welcome** (subject "You're on the list. Now smell all 7 for free", two cards: come to MoTIV, or we come to you), the **money off** email (subject "Get up to 20K off your bottle", with their share link and a Share on WhatsApp button), and the **desk sign in link** (plain).
+* The email builder is `mailHtml(p, site, subject, parts, stop)`. A message is a list of parts, each an array whose first item is the kind: `h` (heading), `h2`, `p`, `b` (solid button), `card` (title, text, button label, link). Each kind has a drawing function with inline styles, so adding a paragraph is one more array line. Colours come from the person's scent (`SCENTS[code]`: name, background, ink), and the logo image is the dark or cream one depending on that ink. `mailText` makes the plain text version from the same parts.
+* All text is passed through `esc()` before it goes into HTML.
+* If `RESEND_KEY` is missing, `post()` logs a warning and returns false, so tries still count up.
+
+### 6.4 `/stop`
+
+The token (32 hex) identifies the person. A GET only shows a "Stop ENZIWA messages?" page with a button, because mail programs open links to check them. Only the POST sets `stopped_at`. An unknown token shows an expired page with a WhatsApp button. Stopping covers email and WhatsApp.
+
+### 6.5 `/desk` (TJ's sales page)
+
+* **Sign in, no password.** `/desk/login` takes an email. If it is in `desk_people` (and no link was mailed to it in the last minute), a single use link (stored as a SHA-256 hash in `desk_keys`, kind `link`, 20 minutes) is emailed. The page always answers the same, so it never reveals who may sign in. `/desk/in` shows a button (a GET must not use up the link), and the POST swaps the link for a cookie `enziwa_desk` (kind `phone`, 90 days, `HttpOnly`, `SameSite=Lax`, `Path=/desk`, `Secure` on https).
+* **Look up** by phone (0773..., +256 773... and 773... all match), name, share code or email. One match shows the person: phone, scent, how they joined, friends who joined, earned, used and left, and the money off for this bottle.
+* **Mark as used** (`/desk/use`): one SQL statement inserts into `uses` only if the amount is a whole number from 1 to `MOST` (20,000), is at most what is left over, and no use was recorded for that person in the last 15 seconds (so a double tap cannot take off twice). **Undo** deletes the person's latest use if it is less than 24 hours old. **Don't count / Count** toggles `not_counted` on a friend.
+* The home screen of the desk shows the total on the list, the number in the last 7 days, the number that came through a friend, and a count per `source`.
+* All POSTs check the `Origin` header.
+* `desk_people` has no code that writes to it. Allowed emails are added by hand in the D1 console.
+
+### 6.6 WhatsApp hooks that are asleep
+
+The WhatsApp automation is built but switched off, because the business is not registered yet and connecting the number could get it restricted.
+
+* `sendWA()` posts a template message to YCloud (`/whatsapp/messages/sendDirectly`) using `YCLOUD_KEY`, `WA_FROM`, `WA_LANG` and the template names `WA_WELCOME_TEMPLATE` (`enziwa_welcome`) and `WA_OFFER_TEMPLATE` (`enziwa_money_off`). The message `externalId` is `w<id>` for a welcome and `o<id>` for a money off message. With no `YCLOUD_KEY` it logs a warning and returns `null`, and nothing is counted.
+* `/api/wa-status` receives YCloud's delivery updates. It checks the `YCloud-Signature` header (HMAC SHA-256 of `t + "." + body`, with a 300 second clock tolerance) against `YCLOUD_WEBHOOK_SECRET`; with no secret every request gets 401. It then fills `wa_delivered_at`, or `wa_failed_at` and `wa_error`.
+* The wording of the two WhatsApp templates is in the big comment at the top of the Worker file. They would need registering with Meta first.
+
+---
+
+### Diagram D: join and the timer
+
+```mermaid
+sequenceDiagram
+  participant B as Browser form
+  participant W as Worker enziwa
+  participant D as D1 database
+  participant R as Resend
+  participant M as Customer inbox
+  participant C as Cron every 15 min
+  B->>W: POST /api/join with Origin header
+  W->>W: check origin, rate limit, size, fields
+  W->>D: look up email_key or phone
+  alt new person
+    W->>D: insert row with code and token
+  else already known
+    W->>D: update row or fix typo on same device
+  end
+  alt person has a scent
+    W->>R: send welcome email
+    R->>M: deliver
+    W->>D: set welcome_at, add one to welcome_tries
+  else direct join, no scent
+    Note over W,D: nothing is sent
+  end
+  W-->>B: ok true
+  Note over C,D: later, every 15 minutes
+  C->>W: scheduled event
+  W->>D: find welcomes not yet sent, 5 at most
+  W->>R: retry welcome emails
+  W->>D: find joins older than 24 hours with no offer
+  W->>R: send money off email
+  R->>M: deliver
+  W->>D: set offer_at, add one to offer_tries
+```
+
+*Caption: what happens when the form posts, and what the timer sends afterwards. A direct join stops after the database step.*
+
+---
+
+## 7. The database
+
+Cloudflare D1 (SQLite). Schema in `tools/priority-list-table.sql`. One list for everyone: `people.source` says how someone joined. Code sets `quiz`, `friend` and `website`. The other values (`launch page`, `whatsapp`, `in person`, `other`) are for rows added by hand or by Claude through the Cloudflare connector, because no code path writes them.
+
+### Diagram E: tables
+
+```mermaid
+erDiagram
+  people {
+    integer id PK
+    text name
+    text phone UK
+    text country
+    text source
+    text quiz_at
+    text email
+    text email_key UK
+    text scent
+    text ranked
+    text dislikes
+    text code UK
+    text invited_by FK
+    text token UK
+    text agreed
+    text agreed_at
+    text created_at
+    text stopped_at
+    text wa_welcome_at
+    integer wa_welcome_tries
+    text wa_delivered_at
+    text wa_failed_at
+    text wa_error
+    text wa_offer_at
+    integer wa_offer_tries
+    text welcome_at
+    integer welcome_tries
+    text offer_at
+    integer offer_tries
+    text device
+    text net
+    integer not_counted
+  }
+  uses {
+    integer id PK
+    integer person_id FK
+    integer amount
+    text used_at
+    text by_email
+  }
+  desk_people {
+    text email PK
+    text mailed_at
+  }
+  desk_keys {
+    text hash PK
+    text kind
+    text email
+    text expires_at
+  }
+  settings {
+    text k PK
+    text v
+  }
+  people ||--o{ people : "invited_by is the sharer code"
+  people ||--o{ uses : "person_id"
+  desk_people ||--o{ desk_keys : "email"
+```
+
+*Caption: the five tables and how they relate. `invited_by` points at another person's `code`, and `desk_keys.email` matches `desk_people.email`; neither is a declared foreign key in the SQL.*
+
+### `people`
+
+One row per person. `phone`, `email_key`, `code` and `token` are each unique.
+
+| Column | Meaning | Written by |
+|---|---|---|
+| `id` | Row number. | Database. |
+| `name` | First name. | `/api/join`. |
+| `phone` | Always `+256773344075` style. | `/api/join`. |
+| `country` | Two letter country from the picker. | `/api/join`. |
+| `source` | How they joined: `quiz`, `friend`, `website`, `launch page`, `whatsapp`, `in person`, `other`. Default `quiz`. | `/api/join` for the first three; by hand for the rest. |
+| `quiz_at` | When they did the quiz; empty for direct joins. | `/api/join`. |
+| `email` | As typed, lower cased. | `/api/join`. |
+| `email_key` | Normalised inbox (see 6.1). Unique. | `/api/join`. |
+| `scent` | Matched scent code (`TO`, `VZ`, `RO`, `OP`, `OD`, `TR`, `SS`), empty if no quiz. | `/api/join`. |
+| `ranked` | Comma separated scent codes, best first. | `/api/join`. |
+| `dislikes` | Comma separated dislike codes. | `/api/join`. |
+| `code` | Their own four character share code. Unique. | `/api/join` (new rows). |
+| `invited_by` | The `code` of the friend whose link they used. | `/api/join`. |
+| `token` | Secret in the stop link. Unique. | `/api/join`; replaced on an email typo fix. |
+| `agreed`, `agreed_at` | The exact consent words and when. | `/api/join`, also on re-joining after stopping. |
+| `created_at` | When the row was made. | `/api/join`. |
+| `stopped_at` | When they unsubscribed. | `/stop` (POST). Cleared by `/api/join`. |
+| `wa_welcome_at`, `wa_welcome_tries` | WhatsApp welcome accepted by YCloud, and tries. | `welcome()`. Asleep. |
+| `wa_delivered_at` | YCloud says it reached the phone. | `/api/wa-status`. Asleep. |
+| `wa_failed_at`, `wa_error` | YCloud says it failed, and why. | `/api/wa-status`. Asleep. |
+| `wa_offer_at`, `wa_offer_tries` | WhatsApp money off message and tries. | `offer()`. Asleep. |
+| `welcome_at`, `welcome_tries` | Welcome email sent, and tries. | `welcome()`. |
+| `offer_at`, `offer_tries` | Money off email sent, and tries. | `offer()`. |
+| `device` | Random mark from the browser. | `/api/join`. |
+| `net` | Scrambled mark of the internet connection. | `/api/join`. |
+| `not_counted` | 1 means TJ decided this friend does not count for the sharer. | `/desk/friend`. |
+
+### The other tables
+
+| Table | Columns | Written by |
+|---|---|---|
+| `uses` | `id`, `person_id`, `amount`, `used_at`, `by_email`. One row per bottle sold with money off. | `/desk/use` inserts, `/desk/undo` deletes the latest. |
+| `desk_people` | `email` (primary key), `mailed_at`. Who may open `/desk`. | `mailed_at` by `/desk/login`. Rows are added by hand. |
+| `desk_keys` | `hash` (primary key), `kind` (`link` or `phone`), `email`, `expires_at`. Stores only hashes. | `/desk/login`, `/desk/in`. Expired rows are deleted when a new link is made. |
+| `settings` | `k`, `v`. Holds one row: `salt`, used to scramble IPs. | `netMark()`, created on the first join. |
+
+### Views
+
+* `friends`: every person who came through a link, joined to the sharer, with a `mark` column: same phone as the sharer, same phone as another friend, or same internet connection ("can be innocent").
+* `money_off`: per person, `friends` (not counted ones left out), `earned` (5,000 each), `used` (sum of `uses`), `left_over`, and `off_next_bottle` = the larger of 0 and the smaller of 20,000 and (earned minus used).
+
+---
+
+## 8. Delicate and hand placed things
+
+Please do not "clean these up" blindly. Most were tuned by eye against phone and desktop screenshots with TJ, over many rounds. The code comments carry the history; read them first.
+
+* **Scene layers (`BL` in `scenes.js`).** Each scent page is a stack, back to front: a sky picture, the scent name drawn as frosted glass, and a foreground picture. On desktop, `layers.wide` holds `sky` and `fg` (a cut out of the people, so the name passes behind their heads) and numbers such as `headW`, `keepR`, `midX`, `zoomW`, `headGap`, `fgd`. These say where the heads are, which edge of the picture must stay in frame, and how far the foreground moves. `layers.tall` is the portrait phone version. Where there is no cut out, `fg` is `empty-fg.webp`. The numbers match the pictures exactly, so changing a picture's size or crop breaks the framing. Most entries carry a dated comment from TJ explaining the choice.
+* **Parallax depths.** `DEPTH = {sky:0.15, word:0.4, fg:1}`, and `NAMEBOX` (where the name sits as a share of the scene). The Collection tap reveal in `grid.js` recomputes the same framing (`framePicture` copies `buildScene`, `fitName` and `layerOff`) and says "change them together".
+* **Name outlines (`WORDS`).** The scent names are not live text. They are SVG outlines drawn from TJ's own font (made with fontTools, with extra tracking), so no font file loads. Changing a scent's name means producing a new outline. (I also saw an entry for "MAWIMBI NIGHTS" that no current scent uses.)
+* **Sprite sheets (`img/sheet-*.webp`).** About 450 single frames were packed into 12 sheets on 15 Nov 2026 because each file from Kampala took around a second to start. `BOTC` (the strip a bottle occupies in the full frame), the cell sizes (204 x 784 for bottles, 427 x 240 for mist, 214 x 240 for masks), the columns per row and the frame counts (`SQ`) are all hard coded and must match how the sheets were cut. `tools/make_sheets.py` makes them, but the single source frames are not in this repo. The mist and reveal sheets are one shared test clip (`CLIPK` is `k8` for every scent). Bottle sheets carry a `?v=22` tag in the loader.
+* **Load queue.** `qload` fetches pictures three at a time, lowest priority number first, with one retry. The numbers are tuned so the first screen arrives before the rest. Do not replace it with plain `<img>` loading without testing on slow mobile data.
+* **Hand placed note groups (`NOTE_PLACE`).** In each scent's notes pop-up on desktop, a group of three "resting" notes is placed by hand: `x` (offset from the group centre), `y` (height off the baseline), `s` (size), `z` (stacking) and sometimes `r` (tilt). `NOTE_KIND` sets which notes are plants (they sway) and which rest on the line, and each note's size. Per the git log these positions were matched to TJ's Photoshop layouts.
+* **Home hero.** The couple video is fetched whole and turned into a blob so the breath animation can show any frame at once. The couple box is scaled 1.53 and dropped 29.5 percent of the screen by comment, and the breath timing (`PER`, 9.4 s) drives the spray, the sprayer puff and the couple together.
+* **The frame dive (`grid.js`).** The Collection panel rises over the pinned hero as you scroll. Its length `D` is shared with the logo in `site.js` (`ENZ.frameD`), so the logo settling into the header and the panel filling the screen are one move. The track height comes from `grid.css` (`html.frame-on`). Reduced motion turns it off.
+* **Glass bottle (WebGL).** The tap and the quiz bottle bend the picture behind through a glass map (`glass-layers.webp`, `glass-bend.webp`). It is the most fragile part and it is untested on old phones.
+* **Quiz page.** `find-your-scent/index.html` embeds the start screen art, the style photos and the pattern as base64 inside the script. It is deliberate (no waiting for pictures on the quiz) but it makes the file hard to diff. The pattern is turned into a faint pressed look on a canvas (`makeWall`).
+* **Scent numbers.** The scents keep their numbers in the wider catalogue (2, 3, 13, 31, 34, 36, 37). `SLUG` in `site.js` maps number to page, and old links like `/#13` are redirected by a script that `build_pages.py` writes into Home. **Public addresses are permanent: never rename a folder or slug.** Links with these addresses have been sent in WhatsApp messages and search results.
+* **Duplicated numbers.** The scent codes, names and colours exist in the Worker (`SCENTS`) and in the quiz (`SCENTS`) and in `scenes.js`. The price (100,000) is in `PRICE` in `build_pages.py`, in the terms page text and in the pop-up and Home copy. The 5K and 20K rules appear in the SQL view, the Worker (`MOST`), the emails, the pop-up and the privacy and terms pages. Change one and check the rest.
+
+---
+
+## 9. Known issues and open items
+
+From the owner's notes:
+
+* **Home page weight.** Home downloads about 15 MB: a 2.2 MB `couple-breath.webm` and 14 pictures of 400 to 790 KB. It can be slow on mobile data. Shrinking them was offered for after the launch weekend.
+* **Scent pages weight.** About 11 MB each, because every tall scene picture loads.
+* **Safari and iPhone.** The couple `webm` has no transparency on iPhone and Safari.
+* **Joiners without the quiz get no emails.** Three emails for them were proposed, none written.
+* **WhatsApp automation is asleep** (no `YCLOUD_KEY`), until the business is registered or a spare number is used.
+* **No end to end test of a real sign up on the live site** was recorded at the time of writing.
+* The first real money off email has only been seen in tests. The welcome email has landed in Gmail's Promotions tab.
+
+My observations from reading the code (not confirmed with TJ, please judge for yourself):
+
+* There are no automated tests and no package manifest. The Worker was tested from a scratchpad that may be gone.
+* `find-your-scent/index.html` is about 860 KB and 997 lines, mostly base64 images in the script. This is likely the heaviest page on first load after Home.
+* The money off email goes out 24 hours after joining to anyone with a scent and an email, even if their welcome never succeeded. The WhatsApp version requires the welcome to have been accepted.
+* The comment on `wa_delivered_at` in the SQL says it "is what makes a friend count", but the `money_off` view counts every friend that is not marked `not_counted`, with no check on delivery.
+* The constant `FRIEND = 5000` in the Worker is never used. The 5,000 is hard coded in the SQL view.
+* In case B of `/api/join`, someone who re-joins with the same email and a different phone, from a different browser or after a day, gets `{ok:true}` but their phone is silently not changed.
+* There is no migration system. The schema file is run with `IF NOT EXISTS`, so a changed column in the file will not change an existing table.
+* `Origin` must match exactly for `/api/join`. A browser or privacy tool that strips `Origin` would get a 403.
+* Fonts load from Google Fonts on every page, including the Worker's small pages. That is a third party request, and it matters to the privacy page's wording.
+* `site.css` gives the round WhatsApp button 13px corners, `grid.js` rounds the top corners of the Collection panel while it is a frame, and `scenes.css` uses circles for dots. These are the only rounded corners I found, against the "square corners everywhere" rule (section 10). The WhatsApp button was an explicit choice in the git log ("rounded square in WhatsApp green"); the frame corners say "(TJ)" in a comment too.
+* Some images appear unused. Untracked and not referenced by any file I searched: `img/bottle-*.webp` (seven, plus `bottle-cap.webp`) and `img/pattern-relief.webp` (these look like the sources of `offer-sabo-silk.webp`). Also not found in code: `img/tile-bottle.webp` and `img/bl_00.webp`. Check before deleting, and remember the owner's rule: unused pictures are archived, not deleted.
+* `README.md` previously said the working copy lives in Google Drive at `fragrance-project/website/flow-test`. In practice this repo's working folder is `fragrance-project/site-flow` in the owner's Google Drive.
+
+---
+
+## 10. Rules from the owner
+
+The code must respect these. I checked the visible text, and found none broken, except the corner exceptions above.
+
+* Never show source perfume names, "dupe" or "inspired by" anywhere public. (The scents are described only by their own names, notes and stories.)
+* No em dashes in visible text. This applies to your commit messages and copy too.
+* Square corners everywhere. Titles are Jost Light; buttons and labels are Jost.
+* Colours: blue `#116B9E`, cream `#F2EACF`, accent orange `#FF5A1F`. (The Worker's small pages use `#11699D` for the page blue and the quiz and emails use `#173244` for ink.)
+* Never claim how long a scent lasts.
+* Test page first. Live only on TJ's word.
+* Do not push `main` to `live` yourself. Anyone may push `main`; only TJ decides when it goes to `live`.
+* Talk about a visible change with TJ before building it. His own lesson from this project: do not build something customers will see without agreeing the look.
+* Keep the copy short and plain. TJ wants one job per screen.
+
+---
+
+## 11. Other repos you may see
+
+These are separate and are **not** this site:
+
+* `subishop/enziwa`: the public "blend key" site (the older reference of the scents).
+* `subishop/houseofenziwa`: the old launch page that used to be at houseofenziwa.com. Retired. Its six sign ups were copied into the new list.
+* `subishop/enziwa-lab`: an experiments repo.
