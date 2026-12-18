@@ -33,7 +33,7 @@ The site does four jobs for the business:
 
 Behind it there is one small Cloudflare Worker that saves the list, sends the welcome email and a "money off" email a day later, and serves TJ's private sales page at `/desk`. There is no shop and no payments on the site. Orders are taken on WhatsApp.
 
-The front end is plain HTML, CSS and JavaScript. No framework, no bundler, no npm, no automated tests.
+The front end is plain HTML, CSS and JavaScript. (19 Dec 2026, `astro` branch: the pages are now built by Astro from `src/` with npm, and `npm run test:parity` compares the build against `main`; see the end of section 9.)
 
 ---
 
@@ -539,7 +539,7 @@ From the owner's notes:
 
 My observations from reading the code (not confirmed with TJ, please judge for yourself):
 
-* There are no automated tests and no package manifest. The Worker was tested from a scratchpad that may be gone.
+* There were no automated tests and no package manifest. (19 Dec 2026, `astro` branch: `npm run test:parity` serves `main` and `astro` through `wrangler dev --local` and checks screenshots, page weight, SEO, redirects, the Worker with local D1 and an email sink, and the main interactions; the report goes to `parity-out/report.md`. First run: `npx playwright install chromium webkit`.)
 * `find-your-scent/index.html` is about 860 KB and 997 lines, mostly base64 images in the script. This is likely the heaviest page on first load after Home.
 * The money off email goes out 24 hours after joining to anyone with a scent and an email, even if their welcome never succeeded. The WhatsApp version requires the welcome to have been accepted.
 * The comment on `wa_delivered_at` in the SQL says it "is what makes a friend count", but the `money_off` view counts every friend that is not marked `not_counted`, with no check on delivery.

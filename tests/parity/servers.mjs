@@ -29,6 +29,7 @@ export function mainWorktree(repoRoot, ref = "main") {
     run("git", ["worktree", "add", "--detach", dir, ref], repoRoot, `git worktree add ${ref}`);
   } else {
     run("git", ["checkout", "--detach", "--force", ref], dir, `git checkout ${ref}`);
+    run("git", ["clean", "-fd"], dir, "git clean");   // the main Worker serves the whole worktree root
   }
   return dir;
 }
@@ -37,24 +38,40 @@ export function d1(repoRoot, cwd, persistDir, sqlOrFile, { file = false } = {}) 
   const args = [wranglerBin(repoRoot), "d1", "execute", "DB", "--local", "--config", WRANGLER_CONFIG,
     "--persist-to", persistDir, "--json", file ? "--file" : "--command", sqlOrFile];
   const out = run(process.execPath, args, cwd, "wrangler d1 execute");
-  try { return JSON.parse(out)[0]?.results ?? []; } catch { return []; }
+  let rows;
+  try { rows = JSON.parse(out)[0]?.results; } catch (e) { throw new Error(`wrangler d1 execute gave no JSON: ${out.slice(0, 200)}`); }
+  if (!Array.isArray(rows)) throw new Error(`wrangler d1 execute gave no results: ${out.slice(0, 200)}`);
+  return rows;
+}
+
+/** Stops a child and everything it started (wrangler runs workerd under it; on Windows kill() alone orphans workerd). */
+function killTree(child) {
+  if (child.exitCode !== null) return Promise.resolve();
+  const gone = new Promise((r) => child.once("exit", r));
+  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+  else child.kill();
+  return Promise.race([gone, new Promise((r) => setTimeout(r, 5000))]);
 }
 
 /** Starts `wrangler dev --local` in `cwd` and resolves once `/` answers 200. */
 export async function startWorker(repoRoot, { cwd, port, inspectorPort, persistDir, vars = {}, log }) {
+  const base = `http://127.0.0.1:${port}`;
+  // a server left over from an earlier run would answer the readiness probe with old code
+  if (await fetch(base + "/").then(() => true, () => false)) throw new Error(`port ${port} is already serving: stop the old wrangler/workerd first`);
   const args = [wranglerBin(repoRoot), "dev", "--local", "--config", WRANGLER_CONFIG, "--persist-to", persistDir,
     "--port", String(port), "--inspector-port", String(inspectorPort), "--ip", "127.0.0.1", "--test-scheduled"];
   for (const [k, v] of Object.entries(vars)) args.push("--var", `${k}:${v}`);
   const out = fs.openSync(log, "w");
   const child = spawn(process.execPath, args, { cwd, stdio: ["ignore", out, out] });
-  const base = `http://127.0.0.1:${port}`;
+  fs.closeSync(out);   // the child keeps its own handle
+  const stop = () => killTree(child);
   const end = Date.now() + 90_000;
   while (Date.now() < end) {
     if (child.exitCode !== null) throw new Error(`wrangler dev exited early, see ${log}`);
-    try { if ((await fetch(base + "/")).status === 200) return { base, stop: () => child.kill() }; } catch {}
+    try { if ((await fetch(base + "/")).status === 200) return { base, stop }; } catch {}
     await new Promise((r) => setTimeout(r, 500));
   }
-  child.kill();
+  await stop();
   throw new Error(`wrangler dev did not answer on ${base} within 90 s, see ${log}`);
 }
 

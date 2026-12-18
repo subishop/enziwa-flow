@@ -8,7 +8,7 @@
     "preview": "astro preview",
     "demo": "node tools/local_demo.mjs",
     "check:worker": "wrangler deploy --dry-run --config tools/priority-list-wrangler.toml",
-    "test:parity": "npm run build && node tests/parity/suite.mjs"
+    "test:parity": "npm run build && npm run check:worker && node tests/parity/suite.mjs"
   },
   "dependencies": {
     "astro": "^5.16.0"
