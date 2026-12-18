@@ -8,9 +8,13 @@ var SLUGS=["tamu-orchard","velvet-zawadi","ruby-oba","oud-panga","omeya-dew","ti
 var START_J=PAGE==="scent"?SLUGS.indexOf(document.body.getAttribute("data-scent")):PAGE==="collection"?0:-1;
 if(PAGE==="scent" && START_J<0) START_J=0;
 var SCENT=PAGE==="scent";
+/* (19 Dec 2026) Apple WebKit (Safari, and every browser on iPhone and iPad) cannot draw the alpha of the VP9 couple clip and shows
+   a grey box, so there the clip is never fetched and the couple stay as the still picture (couple-still.webp, set in scenes.css) */
+var UA=navigator.userAgent, APPLE_WEBKIT=/AppleWebKit\//.test(UA) && !/Chrome\/|Chromium\/|Edg\/|OPR\/|Android/.test(UA);
+var COUPLE_CLIP=PAGE==="home" && !APPLE_WEBKIT;
 function A(u){ return (typeof u==="string" && u.slice(0,4)==="img/") ? ROOT+u : u; }
-document.body.insertAdjacentHTML("afterbegin", MARKUP.split("{ROOT}").join(ROOT).split("{VID}").join(PAGE==="home"?'src="'+ROOT+'img/couple-breath.webm?v=small1"':""));
-if(PAGE==="home"){ /* load the couple clip whole, so the breath can show any frame at once on any server */
+document.body.insertAdjacentHTML("afterbegin", MARKUP.split("{ROOT}").join(ROOT).split("{VID}").join(COUPLE_CLIP?'src="'+ROOT+'img/couple-breath.webm?v=small1"':""));
+if(COUPLE_CLIP){ /* load the couple clip whole, so the breath can show any frame at once on any server */
   (function(){ var v=document.getElementById("coupleVid"); fetch(v.getAttribute("src")).then(function(r){return r.blob()}).then(function(b){ v.src=URL.createObjectURL(b);
     v.addEventListener("seeked",function(){ document.getElementById("heroCouple").classList.add("vok"); },{once:true}); }).catch(function(){}); })(); }
 /* (12 Dec) the address follows the scent on screen: /scents/<slug>/, so it can be shared, and Back steps through the scents seen */
@@ -166,10 +170,10 @@ var SQ={w:854, h:480, cx:427, base:436, capTop:50, capRest:178, nozY:220, spin:3
 var CLIPK=BL.map(function(){return "k8"});   // which black clip each blend uses (one test clip for now)
 // scene layer images, loaded per shape of screen (wide or tall) when first needed
 var LAY=BL.map(function(){return {}});
-function layerImgs(j,shape){
+function layerImgs(j,shape,prio){
   var b=BL[j]; if(!b.layers) return null;
   if(!LAY[j][shape]){ var s=b.layers[shape], o={sky:new Image(),fg:new Image()};
-    ["sky","fg"].forEach(function(k){ o[k].fetchPriority="high"; o[k].onload=function(){ if(W>1){buildScene(j); key="";} }; o[k].src=A(s[k]); });
+    ["sky","fg"].forEach(function(k){ o[k].fetchPriority=prio||"high"; o[k].onload=function(){ if(W>1){buildScene(j); key="";} }; o[k].src=A(s[k]); });
     LAY[j][shape]=o; }
   return LAY[j][shape];
 }
@@ -178,9 +182,8 @@ function imgs(pre,n,k,ext){var a=[];for(var j=0;j<n;j++){var im=new Image();im.d
 // Frames come from sprite sheets (15 Nov 2026): 12 files instead of about 450, because from Kampala each file takes about
 // a second to start and the page was stalling. A frame is {img, sx, sy, sw, sh, c}: its cell in the sheet, and c = where that
 // cell sits inside the full frame (shares of width and height), so drawF draws it exactly where the full frame would go.
-// Bottle sheets hold only the strip the bottle occupies (x 752 to 956, y 96 to 880 of the 1708 x 960 frame), 10 per row.
-// Rebuild the sheets with tools/make_sheets.py whenever frames change.
-var BOTC=[752/1708, 96/960, 204/1708, 784/960], FULLC=[0,0,1,1];
+// Rebuild the mist and mask sheets with tools/make_sheets.py whenever frames change.
+var FULLC=[0,0,1,1];
 // Loading queue (15 Nov 2026): on a slow connection everything downloading at once means nothing finishes early. Files are
 // fetched three at a time in the order the visitor needs them (lower number first), the page redraws as each one lands,
 // and a failed file is tried once more. Opening the pop-up moves its note pictures to the front.
@@ -199,24 +202,23 @@ function qstart(it){ LACT++;
       pump(); };
     it.im.src=A(it.url)+(it.tries?(it.url.indexOf("?")>=0?"&":"?")+"r="+it.tries:""); }
 function pump(){ while(LACT<3 && LQ.length) qstart(LQ.shift()); }
-function sheetSeq(file,n,cols,cw,ch,c,prio){ var im=new Image(); im.decoding="async"; qload(im,"img/"+file+(/^sheet-o?b[sldo]\.webp$/.test(file)?"?v=22":"?v=2"),prio==null?3:prio); var a=[];
+function sheetSeq(file,n,cols,cw,ch,c,prio){ var im=new Image(); im.decoding="async"; qload(im,"img/"+file+"?v=2",prio==null?3:prio); var a=[];
   for(var k=0;k<n;k++) a.push({img:im, sx:(k%cols)*cw, sy:Math.floor(k/cols)*ch, sw:cw, sh:ch, c:c}); return a; }
 function drawF(ctx,f,x,y,w,h){ var c=f.c; ctx.drawImage(f.img,f.sx,f.sy,f.sw,f.sh,x+c[0]*w,y+c[1]*h,c[2]*w,c[3]*h); }
-// bottle frame sets: the studio set (b*) on cream and placeholder scenes, and per scene lit sets (for example ob* for Omeya Dew)
+/* (19 Dec 2026) the old 3D bottle frame sheets (sheet-b*, sheet-ob*) are retired to archive/img: Home shows only the hero and the
+   scent pages draw the Live Glass bottle (drawRealBottle), so the frame sets stay empty and nothing is downloaded for them */
 var BSETS={};
-// order: the studio spin-in and cap lift first (seen before the first spray), then the scene lit set, studio cap down and spin out last
-var BPRIO={bs:1, bl:1, obl:3, obd:3, obo:3, obs:4, bd:5, bo:5};
-function bset(pre){ if(!BSETS[pre]){ var o=function(p,n){return sheetSeq("sheet-"+pre+p+".webp",n,10,204,784,BOTC,BPRIO[pre+p])};
-  BSETS[pre]={s:o("s",SQ.spin), l:o("l",SQ.lift), d:o("d",SQ.down), o:o("o",SQ.out)}; } return BSETS[pre]; }
+function bset(pre){ if(!BSETS[pre]) BSETS[pre]={s:[], l:[], d:[], o:[]}; return BSETS[pre]; }
 function preFor(j){ return (j>=0 && j<BL.length && BL[j].bot) ? BL[j].bot+"b" : "b"; }
 // load order matters on slow connections (each file takes about a second to start from GitHub in Kampala, and there are
 // hundreds): the first blend's scene goes to the front of the queue, before the hundreds of bottle and spray frames
-/* (12 Dec) a scent page loads its own scene before anything else */
-if(START_J>=0) layerImgs(START_J, innerWidth/innerHeight<0.9 ? "tall" : "wide");
-layerImgs(HERO, innerWidth/innerHeight<0.9 ? "tall" : "wide");
-// note pictures for blends with a pop-up load quietly once the scene and frames are on their way, so the pop-up opens full
-setTimeout(function(){ var mob=innerWidth<=700; BL.forEach(function(b){ if(!b.row) return; TIERS.forEach(function(t){ b[t].forEach(function(nm){ noteAsset(nm); }); }); }); },2500);
-bset("b"); BL.forEach(function(b,j){ if(b.bot) bset(preFor(j)); });
+/* (19 Dec 2026) scenes load only when they can be reached: a scent page loads its own scene before anything else, then the scents
+   either side for the chevrons (wheelPick asks again after every slide). Home loads none: the hero needs only the sizes in BL, and
+   the collection grid fetches a tile's scene itself. A blend's notes load with its scene (notesFirst) or when its pop-up opens. */
+var WANT=BL.map(function(){return ""});
+function want(j,prio){ if(j<0 || j>=BL.length || WANT[j]) return; WANT[j]=prio||"high";
+  layerImgs(j, innerWidth/innerHeight<0.9 ? "tall" : "wide", WANT[j]); }
+want(START_J);
 // per blend mist and masks load on demand: the current blend and the next one
 var MIST=BL.map(function(){return []}), MASK=BL.map(function(){return []});
 function ensure(j){ if(j<BL.length && !MIST[j].length){ var k=CLIPK[j];   /* mist at half size in 3 sheets of 50, masks at half size in one sheet */
@@ -383,8 +385,8 @@ function namePath(j,lw){                       // the blend name outlines from T
 function buildScene(j){
   var b=BL[j], shape=shapeNow(), ps;
   if(b.layers){                                // photographic scene in layers
-    var s=b.layers[shape], li=layerImgs(j,shape);
-    if(!(ok(li.sky)&&ok(li.fg))){ PS[j]=null; drawFlat(j); return; }
+    var s=b.layers[shape], li=WANT[j]?layerImgs(j,shape,WANT[j]):null;   // a scene nobody can reach yet is not downloaded
+    if(!(li&&ok(li.sky)&&ok(li.fg))){ PS[j]=null; drawFlat(j); return; }
     var pw=W*SPARE, ph=pw*s.h/s.w; if(ph<H*SPARE){ ph=H*SPARE; pw=ph*s.w/s.h; }
     ps={w:pw,h:ph,sky:li.sky,fg:li.fg,fgd:s.fgd};   // fgd: this scene's front layer depth, if it moves with the sky
     if(s.head && shape==="tall"){   /* anchored picture (TJ, 21 Nov): the people's heads land 14px under the bottle's base on every
@@ -503,7 +505,7 @@ function composeScene(j,p){
 
 var shown=-1;
 function build(i){
-  var b=BL[i]; shown=i; ensure(i); ensure(i+1);
+  var b=BL[i]; shown=i;   // (19 Dec 2026) mist and masks load in go() and homeAgain(), the only ways a spray starts
   $("num").textContent="No. "+b.n; $("name").textContent=b.name; $("desc").textContent=b.desc;
   groups.innerHTML="";
   TIERS.forEach(function(t,ti){
@@ -1332,6 +1334,7 @@ function setEx(ok,pp){   // the explore part slides out of the chosen tag when t
 function notesFirst(i,p){ var b=BL[i]; if(!b||!b.row) return; var mob=innerWidth<=700;   // (6 Dec) a blend's notes load right after its own scene
   TIERS.forEach(function(t){ ((b.row&&b.row[t])||b[t]).forEach(function(nm){ [noteAsset(nm)].forEach(function(a){ if(a){ qpri(a.img,p); qpri(a.dep,p); } }); }); }); }
 function wheelPick(i){ SK.cur=i; pageAddr(i); pillN.classList.toggle("idle",i<0);      // called whenever the page heads for a blend, or for Home
+  if(i>=0){ want(i); want((i+1)%BL.length,"low"); want((i-1+BL.length)%BL.length,"low"); }   // its scene, and the scents either side
   if(i>=0){ notesFirst(i,2.5); notesFirst((i+1)%BL.length,4.5); notesFirst((i-1+BL.length)%BL.length,4.5); }
   if(CTA.mode==="order"){ pillWa.setAttribute("data-wa",i>=0?BL[i].n+" "+BL[i].name:""); pillWa.setAttribute("aria-label","Order "+(i>=0?BL[i].name+" ":"")+"on WhatsApp"); }
   if(CTA.mode==="order"&&$("scentCta")&&i>=0) $("scentCta").setAttribute("data-wa",BL[i].n+" "+BL[i].name);
@@ -1394,7 +1397,7 @@ function frameRect(e){ // frame rect in stage px, scaled by e around the nozzle
    It is fitted into the 854 x 480 box the old frames used: cap top at row 197 of that box, foot at row 436, centred on x 427 (the old bottle's size). */
 var SBOTS=[], SCAP=null;
 function realBottle(i){ if(!SBOTS[i]){ var im=SBOTS[i]=new Image(); im.decoding="async"; im.onload=function(){ key=""; bDrawn=""; }; im.src=ROOT+"img/scent-bottle-"+SLUGS[i]+".webp?v=1"; } return SBOTS[i]; }
-if(SCENT){ SCAP=new Image(); SCAP.decoding="async"; SCAP.onload=function(){ key=""; bDrawn=""; }; SCAP.src=ROOT+"img/collection-cap.webp?v=40"; 
+if(SCENT){ SCAP=new Image(); SCAP.decoding="async"; SCAP.onload=function(){ key=""; bDrawn=""; }; SCAP.src=ROOT+"img/collection-cap.webp?v=44";   // same ?v as GRID_V (src/data/site.ts), so the cached copy is reused 
   setTimeout(function(){ LG.warm(); },2500); }   // the other labels, ready for the chevrons
 /* LIVE GLASS (16 Dec 2026, TJ): the scent bottle is drawn fresh each time it moves or the scene behind it does. The 3D bottle was
    measured once: how each point of the glass bends what is behind it (glass-bend), and how much gets through, how thick the juice is,
@@ -1669,7 +1672,7 @@ size(); onScroll(); cur=tgt; build(0); setCap(-1);
 /* (12 Dec) the collection and every scent page open straight onto a scent, settled with its bottle, as a slide between pages lands */
 if(START_J>=0){ NV.hero=0; hero.style.opacity=0; hero.style.visibility="hidden";
   NV.at=START_J; NV.tgt=START_J; NV.under=START_J; NV.bA=1; tgt=cur=posOf(START_J,T_REST); setCap(START_J);
-  ensure(START_J); var bs0=bset(preFor(START_J)); qpri(bs0.d[0].img,0); key=""; }
+  key=""; }
 ADDR_READY=true;
 requestAnimationFrame(frame);
 window.__setScroll=function(v){tgt=cur=v};
