@@ -21,9 +21,9 @@ export const LOCATION = "MoTIV, Bugolobi";
 export const BODA_RANGE = "4k to 10k Ush";
 export const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-export const ASSET_V = "70";
+export const ASSET_V = "71";
 export const GRID_V = "44";
-export const GRID_JS_V = "45";   // grid.js only: raise it when grid.js changes (GRID_V also tags the bottle pictures, so raising that re-downloads them)
+export const GRID_JS_V = "46";   // grid.js only: raise it when grid.js changes (GRID_V also tags the bottle pictures, so raising that re-downloads them)
 export const BOTTLE_W = 377;
 export const BOTTLE_H = 633;
 

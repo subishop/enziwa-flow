@@ -31,9 +31,9 @@ const description = `${scent.name}, ENZIWA No. ${scent.n}. ${firstSentence} ${no
   includeGrid={false}
 >
   <Fragment slot="head">
-    {/* Tap veil (19 Dec 2026): arriving from a Collection or Home tap, the page starts under the cream the mist ended on; scenes.js lifts it once the scene and bottle are drawn. The timer is the fallback if scenes.js never runs. */}
-    <style is:inline>html.tapveil::after{content:"";position:fixed;inset:0;z-index:5000;background:#F2EACF;pointer-events:none;transition:opacity .5s ease}html.tapveil.tapveil-out::after{opacity:0}</style>
-    <script is:inline data-slug={scent.slug}>(function(){try{var f=(sessionStorage.getItem("enzTap")||"").split("|"),s=document.currentScript.getAttribute("data-slug");sessionStorage.removeItem("enzTap");if(f[0]===s&&Date.now()-f[1]<4000){var d=document.documentElement;d.classList.add("tapveil");setTimeout(function(){d.classList.add("tapveil-out");},2500);}}catch(e){}})();</script>
+    {/* Held picture (19 Dec 2026): after a Collection or Home tap, the page shows the picture the mist ended on (handed over by grid.js) from its first frame, so the page change has no blank moment. scenes.js fades it away once the real scene is drawn underneath; the timer is the fallback if scenes.js never runs. */}
+    <style is:inline>html.tapveil::after{content:"";position:fixed;inset:0;z-index:5000;background:#F2EACF var(--tapimg) 0 0/100% 100% no-repeat;pointer-events:none;transition:opacity .35s ease}html.tapveil.tapveil-out::after{opacity:0}</style>
+    <script is:inline data-slug={scent.slug}>(function(){try{var S=sessionStorage,f=(S.getItem("enzTap")||"").split("|"),p=S.getItem("enzPlate"),s=document.currentScript.getAttribute("data-slug");S.removeItem("enzTap");S.removeItem("enzPlate");if(f[0]===s&&Date.now()-f[1]<4000&&p){var d=document.documentElement;d.style.setProperty("--tapimg","url("+p+")");d.classList.add("tapveil");setTimeout(function(){d.classList.add("tapveil-out");},2500);}}catch(e){}})();</script>
   </Fragment>
   <Fragment slot="before-topbar">
     <h1 class="vh">{scent.name}, ENZIWA No. {scent.n}: {notesSummary}</h1>

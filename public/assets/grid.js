@@ -130,7 +130,7 @@
   var busy=false, cur=null;
   function clean(){
     if(cur){ if(cur.raf) cancelAnimationFrame(cur.raf);
-      ["cv","sc","vl"].forEach(function(k){ if(cur[k]&&cur[k].parentNode) cur[k].parentNode.removeChild(cur[k]); });
+      ["cv","sc"].forEach(function(k){ if(cur[k]&&cur[k].parentNode) cur[k].parentNode.removeChild(cur[k]); });
       if(cur.lift) cur.lift.style.transform="";
       }
     cur=null; busy=false;
@@ -157,11 +157,6 @@
     var sc=document.createElement("canvas"); sc.width=Math.round(vw*dp); sc.height=Math.round(vh*dp); sc.className="tap-scene"; sc.setAttribute("aria-hidden","true");
     var cv=document.createElement("canvas"); cv.width=vw; cv.height=vh; cv.className="tap-mist"; cv.setAttribute("aria-hidden","true");
     document.body.appendChild(sc); document.body.appendChild(cv);
-    // tap veil (19 Dec 2026): the mist thickens to the page cream in the last 0.26 s, the scent page opens under the same cream
-    // (the inline script in scents/[slug].astro) and lifts it once its scene and bottle are drawn, so the page change reads as mist clearing
-    var vl=document.createElement("div"); vl.setAttribute("aria-hidden","true");
-    vl.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:3001;pointer-events:none;background:#F2EACF;opacity:0";
-    document.body.appendChild(vl);
     var cx=cv.getContext("2d"), sx=sc.getContext("2d");
     var mk=document.createElement("canvas"); mk.width=Math.ceil(vw/2); mk.height=Math.ceil(vh/2); var mx=mk.getContext("2d");   // reveal mask, half size (it is soft anyway)
     var plate=null;                                                      // the scent page's first screen picture, drawn once the files are in
@@ -171,7 +166,7 @@
     var far=Math.max(Math.hypot(nx,ny),Math.hypot(vw-nx,ny),Math.hypot(nx,vh-ny),Math.hypot(vw-nx,vh-ny));
     // the clip's frame is 854 x 480 at scale 1, the nozzle sits at (427, 220) in it: grow until the clip covers the screen from the nozzle
     var s1=Math.max(1.1*Math.max(nx,vw-nx)/427, 1.1*ny/220, 1.1*(vh-ny)/260, s0*3);
-    var st={cv:cv,sc:sc,vl:vl,lift:lift,bottle:bottle,raf:0,t0:0,done:false};
+    var st={cv:cv,sc:sc,lift:lift,bottle:bottle,raf:0,t0:0,done:false};
     cur=st;
     function step(){
       if(cur!==st) return;
@@ -181,7 +176,6 @@
       if(!plate && picReady()) plate=framePicture(d,pre,vw,vh,dp);
       var S=s0*Math.pow(s1/s0,(1-Math.pow(1-Math.min(1,rng(t,T.mist,1300)),2)));   // size of the clip frame, growing from the nozzle
       drawScene(t,S); drawMist(t,S);
-      vl.style.opacity=ease(rng(t,T.total-260,T.total)).toFixed(3);
       if(t>=T.total && (picReady() || !pre || t>=T.total+2500)){ go(); return; }
       st.raf=requestAnimationFrame(step);
     }
@@ -219,7 +213,16 @@
       cx.fillStyle=g; cx.fillRect(0,0,vw,vh);
       cx.globalCompositeOperation="source-over";
     }
-    function go(){ if(st.done) return; st.done=true; try{ sessionStorage.setItem("enzTap",slug+"|"+Date.now()); }catch(e){} location.href=a.href; }   // the flag lets a scent page skip its own fade in
+    // the held picture (19 Dec 2026): the mist ends on the scent's scene framed as its page shows it (the plate). It is handed to the
+    // scent page, which shows it from its first frame until its own scene is drawn underneath (scents/[slug].astro, scenes.js), so the
+    // page change has no blank moment. Made here, when the mist has ended, so the animation is not slowed; at most 1600 px wide.
+    function handPlate(){
+      if(!plate) return;
+      var w=Math.min(plate.width,1600), h=Math.round(plate.height*w/plate.width), c=document.createElement("canvas"); c.width=w; c.height=h;
+      c.getContext("2d").drawImage(plate,0,0,w,h);
+      sessionStorage.setItem("enzPlate",c.toDataURL("image/jpeg",0.82));
+    }
+    function go(){ if(st.done) return; st.done=true; try{ handPlate(); }catch(e){} try{ sessionStorage.setItem("enzTap",slug+"|"+Date.now()); }catch(e){} location.href=a.href; }
     st.raf=requestAnimationFrame(step);
     // if the page is in a hidden tab the frames never run: go on by the clock
     setTimeout(function(){ if(cur===st && !st.done && (!st.t0 || performance.now()-st.t0>=T.total)) go(); },T.total+2500);

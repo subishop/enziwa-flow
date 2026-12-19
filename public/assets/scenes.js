@@ -1403,13 +1403,15 @@ var SBOTS=[], SCAP=null, BOTTLE_T0=0;
    settles about 2% of its height into place over BOTTLE_IN ms from its first drawn frame; its contact shadow comes with it. */
 var BOTTLE_IN=450;
 function bottleIn(){ return !BOTTLE_T0 ? 0 : RM ? 1 : ease(cl((performance.now()-BOTTLE_T0)/BOTTLE_IN)); }   // reduced motion: at once
-/* Tap veil (19 Dec 2026): after a Collection or Home tap this page opens under the cream the mist ended on (inline script in
-   scents/[slug].astro). It lifts as soon as the scene is drawn (at most 1.2 s), so the page change reads as the mist clearing. */
+/* Held picture (19 Dec 2026): after a Collection or Home tap this page opens showing the picture the mist ended on (inline script in
+   scents/[slug].astro). It is the same scene, framed the same way, so once the real scene is drawn underneath (one frame after it is
+   built; at most 1.2 s) it fades away unseen and the name, buttons and bottle arrive on it. */
 if(SCENT && document.documentElement.classList.contains("tapveil")) (function(){
-  var de=document.documentElement, t0=performance.now();
+  var de=document.documentElement, t0=performance.now(), seen=0;
   (function wait(){
-    if(!PS[START_J] && performance.now()-t0<1200){ requestAnimationFrame(wait); return; }
-    de.classList.add("tapveil-out"); setTimeout(function(){ de.classList.remove("tapveil","tapveil-out"); },600);
+    if(PS[START_J]) seen++;
+    if(seen<2 && performance.now()-t0<1200){ requestAnimationFrame(wait); return; }
+    de.classList.add("tapveil-out"); setTimeout(function(){ de.classList.remove("tapveil","tapveil-out"); de.style.removeProperty("--tapimg"); },600);
   })();
 })();
 function realBottle(i){ if(!SBOTS[i]){ var im=SBOTS[i]=new Image(); im.decoding="async"; im.onload=function(){ key=""; bDrawn=""; }; im.src=ROOT+"img/scent-bottle-"+SLUGS[i]+".webp?v=1"; } return SBOTS[i]; }
