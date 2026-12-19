@@ -1,7 +1,7 @@
 ---
 import SeoHead, { type ProductMeta } from "../components/SeoHead.astro";
 import TopbarAndMenu from "../components/TopbarAndMenu.astro";
-import { ASSET_V, GRID_V } from "../data/site";
+import { ASSET_V, GRID_JS_V, GRID_V } from "../data/site";
 
 export interface Props {
   title: string;
@@ -65,7 +65,7 @@ const {
 <slot />
 <script is:inline src={`${rootPrefix}assets/site.js?v=${ASSET_V}`}></script>
 {includeScenes && <script is:inline src={`${rootPrefix}assets/scenes.js?v=${ASSET_V}`}></script>}
-{includeGrid && <script is:inline src={`${rootPrefix}assets/grid.js?v=${GRID_V}`}></script>}
+{includeGrid && <script is:inline src={`${rootPrefix}assets/grid.js?v=${GRID_JS_V}`}></script>}
 <slot name="scripts" />
 </body>
 </html>

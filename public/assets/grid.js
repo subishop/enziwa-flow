@@ -107,7 +107,21 @@
       scn[k]=o; }
     return scn[k];
   }
-  function near(e){ var t=e.target; var a=t&&t.closest&&t.closest("a.tile"); if(a){ warm(); scenePre(slugOf(a)); } }
+  /* (19 Dec 2026) the scent page and its Live Glass bottle: the page, scenes.js, scenes.css and the glass pictures were only asked for
+     after the page change, so the bottle came in about 1.3 s after the scene. Fetched here instead, during the touch and the 1.9 s mist;
+     nothing for a visitor who never touches a bottle. Fetching only: nothing is built in the background, so the mist stays smooth.
+     The ?v= tags must match scenes.js (LG: glass-bend, glass-layers, glass-label-*), and scenes.js has the same ?v as site.js (ASSET_V). */
+  var glassAsked={}, glassKeep=[];
+  function fetchNext(href,as){ if(glassAsked[href]) return; glassAsked[href]=1; var l=document.createElement("link"); l.rel="prefetch"; if(as) l.as=as; l.href=href; document.head.appendChild(l); }
+  function glassPre(a){
+    var slug=slugOf(a);
+    function img(u){ if(glassAsked[u]) return; glassAsked[u]=1; var im=new Image(); im.decoding="async"; im.src=ROOT+"img/"+u; glassKeep.push(im); }
+    fetchNext(a.href,"document");                    // the page itself, so it does not wait a round trip after the mist
+    var s=document.querySelector('script[src*="assets/site.js"]');
+    if(s){ fetchNext(s.src.replace("site.js","scenes.js"),"script"); fetchNext(s.src.replace("site.js","scenes.css"),"style"); }
+    img("glass-bend.webp?v=1"); img("glass-layers.webp?v=2"); if(slug) img("glass-label-"+slug+".webp?v=1");
+  }
+  function near(e){ var t=e.target; var a=t&&t.closest&&t.closest("a.tile"); if(a){ warm(); scenePre(slugOf(a)); glassPre(a); } }
   document.addEventListener("pointerover",near,{passive:true});
   document.addEventListener("touchstart",near,{passive:true});
   function ready(im){ return im && im.complete && im.naturalWidth>0; }
@@ -116,7 +130,7 @@
   var busy=false, cur=null;
   function clean(){
     if(cur){ if(cur.raf) cancelAnimationFrame(cur.raf);
-      ["cv","sc"].forEach(function(k){ if(cur[k]&&cur[k].parentNode) cur[k].parentNode.removeChild(cur[k]); });
+      ["cv","sc","vl"].forEach(function(k){ if(cur[k]&&cur[k].parentNode) cur[k].parentNode.removeChild(cur[k]); });
       if(cur.lift) cur.lift.style.transform="";
       }
     cur=null; busy=false;
@@ -138,11 +152,16 @@
     // it lifts off before the spray, which then comes from the pump under it
     var lift=a.querySelector(".t-cap"); if(lift) lift.style.transform="";
     // the scene canvas (the scent's picture, shown through the reveal) and the mist canvas (screen blended) on top of it
-    var slug=slugOf(a), pre=scenePre(slug), d=pre?SC[slug]:null;
+    var slug=slugOf(a), pre=scenePre(slug), d=pre?SC[slug]:null; glassPre(a);
     var dp=Math.min(window.devicePixelRatio||1,1.5);
     var sc=document.createElement("canvas"); sc.width=Math.round(vw*dp); sc.height=Math.round(vh*dp); sc.className="tap-scene"; sc.setAttribute("aria-hidden","true");
     var cv=document.createElement("canvas"); cv.width=vw; cv.height=vh; cv.className="tap-mist"; cv.setAttribute("aria-hidden","true");
     document.body.appendChild(sc); document.body.appendChild(cv);
+    // tap veil (19 Dec 2026): the mist thickens to the page cream in the last 0.26 s, the scent page opens under the same cream
+    // (the inline script in scents/[slug].astro) and lifts it once its scene and bottle are drawn, so the page change reads as mist clearing
+    var vl=document.createElement("div"); vl.setAttribute("aria-hidden","true");
+    vl.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:3001;pointer-events:none;background:#F2EACF;opacity:0";
+    document.body.appendChild(vl);
     var cx=cv.getContext("2d"), sx=sc.getContext("2d");
     var mk=document.createElement("canvas"); mk.width=Math.ceil(vw/2); mk.height=Math.ceil(vh/2); var mx=mk.getContext("2d");   // reveal mask, half size (it is soft anyway)
     var plate=null;                                                      // the scent page's first screen picture, drawn once the files are in
@@ -152,7 +171,7 @@
     var far=Math.max(Math.hypot(nx,ny),Math.hypot(vw-nx,ny),Math.hypot(nx,vh-ny),Math.hypot(vw-nx,vh-ny));
     // the clip's frame is 854 x 480 at scale 1, the nozzle sits at (427, 220) in it: grow until the clip covers the screen from the nozzle
     var s1=Math.max(1.1*Math.max(nx,vw-nx)/427, 1.1*ny/220, 1.1*(vh-ny)/260, s0*3);
-    var st={cv:cv,sc:sc,lift:lift,bottle:bottle,raf:0,t0:0,done:false};
+    var st={cv:cv,sc:sc,vl:vl,lift:lift,bottle:bottle,raf:0,t0:0,done:false};
     cur=st;
     function step(){
       if(cur!==st) return;
@@ -162,6 +181,7 @@
       if(!plate && picReady()) plate=framePicture(d,pre,vw,vh,dp);
       var S=s0*Math.pow(s1/s0,(1-Math.pow(1-Math.min(1,rng(t,T.mist,1300)),2)));   // size of the clip frame, growing from the nozzle
       drawScene(t,S); drawMist(t,S);
+      vl.style.opacity=ease(rng(t,T.total-260,T.total)).toFixed(3);
       if(t>=T.total && (picReady() || !pre || t>=T.total+2500)){ go(); return; }
       st.raf=requestAnimationFrame(step);
     }

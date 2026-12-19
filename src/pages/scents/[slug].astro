@@ -30,6 +30,11 @@ const description = `${scent.name}, ENZIWA No. ${scent.n}. ${firstSentence} ${no
   includeScenes={true}
   includeGrid={false}
 >
+  <Fragment slot="head">
+    {/* Tap veil (19 Dec 2026): arriving from a Collection or Home tap, the page starts under the cream the mist ended on; scenes.js lifts it once the scene and bottle are drawn. The timer is the fallback if scenes.js never runs. */}
+    <style is:inline>html.tapveil::after{content:"";position:fixed;inset:0;z-index:5000;background:#F2EACF;pointer-events:none;transition:opacity .5s ease}html.tapveil.tapveil-out::after{opacity:0}</style>
+    <script is:inline data-slug={scent.slug}>(function(){try{var f=(sessionStorage.getItem("enzTap")||"").split("|"),s=document.currentScript.getAttribute("data-slug");sessionStorage.removeItem("enzTap");if(f[0]===s&&Date.now()-f[1]<4000){var d=document.documentElement;d.classList.add("tapveil");setTimeout(function(){d.classList.add("tapveil-out");},2500);}}catch(e){}})();</script>
+  </Fragment>
   <Fragment slot="before-topbar">
     <h1 class="vh">{scent.name}, ENZIWA No. {scent.n}: {notesSummary}</h1>
     <p class="vh">{scent.desc}</p>

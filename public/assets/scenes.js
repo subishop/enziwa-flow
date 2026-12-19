@@ -1398,7 +1398,20 @@ function frameRect(e){ // frame rect in stage px, scaled by e around the nozzle
    with see-through glass, no shadow) and img/collection-cap.webp, not the old 3D frames. The picture is 377 x 633: the body's centre
    is at x 187.5 and its foot at row 530; the cap sits 34.4 percent across, 30.6 percent wide and 3.5 percent down, as on the Collection.
    It is fitted into the 854 x 480 box the old frames used: cap top at row 197 of that box, foot at row 436, centred on x 427 (the old bottle's size). */
-var SBOTS=[], SCAP=null;
+var SBOTS=[], SCAP=null, BOTTLE_T0=0;
+/* Bottle arrival (19 Dec 2026): the Live Glass bottle is often ready a moment after the scene. Instead of popping in, it fades in and
+   settles about 2% of its height into place over BOTTLE_IN ms from its first drawn frame; its contact shadow comes with it. */
+var BOTTLE_IN=450;
+function bottleIn(){ return !BOTTLE_T0 ? 0 : RM ? 1 : ease(cl((performance.now()-BOTTLE_T0)/BOTTLE_IN)); }   // reduced motion: at once
+/* Tap veil (19 Dec 2026): after a Collection or Home tap this page opens under the cream the mist ended on (inline script in
+   scents/[slug].astro). It lifts as soon as the scene is drawn (at most 1.2 s), so the page change reads as the mist clearing. */
+if(SCENT && document.documentElement.classList.contains("tapveil")) (function(){
+  var de=document.documentElement, t0=performance.now();
+  (function wait(){
+    if(!PS[START_J] && performance.now()-t0<1200){ requestAnimationFrame(wait); return; }
+    de.classList.add("tapveil-out"); setTimeout(function(){ de.classList.remove("tapveil","tapveil-out"); },600);
+  })();
+})();
 function realBottle(i){ if(!SBOTS[i]){ var im=SBOTS[i]=new Image(); im.decoding="async"; im.onload=function(){ key=""; bDrawn=""; }; im.src=ROOT+"img/scent-bottle-"+SLUGS[i]+".webp?v=1"; } return SBOTS[i]; }
 if(SCENT){ SCAP=new Image(); SCAP.decoding="async"; SCAP.onload=function(){ key=""; bDrawn=""; }; SCAP.src=ROOT+"img/collection-cap.webp?v=44";   // same ?v as GRID_V (src/data/site.ts), so the cached copy is reused 
   setTimeout(function(){ LG.warm(); },2500); }   // the other labels, ready for the chevrons
@@ -1503,8 +1516,12 @@ var LG=(function(){
 function drawRealBottle(ctx,x,y,w,h,lift,i){   // lift: 0 the cap sits on the bottle, 1 it is lifted clear; i: which scent
   if(!ok(SCAP)) return false;
   var s=w/854, k=239*s/508, bx=x+427*s-187.5*k, by=y+436*s-530*k, cw=377*k*0.306, ch=cw*413/320;
-  var live=LG.draw(ctx,bx,by,k,i); if(!live){ if(!LG.off()) return false; var SBOT=realBottle(i); if(!ok(SBOT)) return false; ctx.drawImage(SBOT,bx,by,377*k,633*k); }   // a device that cannot draw the glass gets the flat picture
+  var f=bottleIn(), a0=ctx.globalAlpha; ctx.globalAlpha=a0*f; by-=(1-f)*633*k*0.02;   // arrival: faded and slightly raised until settled
+  var live=LG.draw(ctx,bx,by,k,i); if(!live){ if(!LG.off()){ ctx.globalAlpha=a0; return false; } var SBOT=realBottle(i); if(!ok(SBOT)){ ctx.globalAlpha=a0; return false; } ctx.drawImage(SBOT,bx,by,377*k,633*k); }   // a device that cannot draw the glass gets the flat picture
   ctx.drawImage(live?LG.cap:SCAP,bx+377*k*0.344,by+633*k*0.035-(lift||0)*ch*1.15,cw,ch);
+  ctx.globalAlpha=a0;
+  if(!BOTTLE_T0) BOTTLE_T0=performance.now();
+  if(f<1){ key=""; bDrawn=""; }                  // keep drawing until it has settled
   return true;
 }
 /* (16 Dec 2026, TJ) Phones: the bottle is the product, so it stands in the middle under the scent's name and fills the space down to
@@ -1524,10 +1541,11 @@ function drawBottle(kind,j,alpha,under,mixTo,mix){ // soft contact shadow, then 
   fc.globalAlpha=alpha;
   if(sp2){ fc.imageSmoothingEnabled=true; fc.imageSmoothingQuality="high"; drawRealBottle(fc,r[0],r[1],r[2],r[3],0,under); fc.globalAlpha=1; return; }
   var hv=BL[shown]&&BL[shown].hover, cx=L.x+SQ.cx*L.s, cy=L.y+L.lift+(SQ.base-2)*L.s+(hv?H*0.12:0), rw=(hv?150:110)*L.s;
+  if(SCENT) fc.globalAlpha=alpha*bottleIn();        // the shadow arrives with the bottle
   fc.save(); fc.translate(cx,cy); fc.scale(1,0.16);
   var g=fc.createRadialGradient(0,0,0,0,0,rw); g.addColorStop(0,hv?"rgba(40,30,10,.22)":"rgba(0,0,0,.30)"); g.addColorStop(1,"rgba(0,0,0,0)");
   fc.fillStyle=g; fc.beginPath(); fc.arc(0,0,rw,0,6.2832); fc.fill(); fc.restore();
-  if(SCENT){ fc.imageSmoothingEnabled=true; fc.imageSmoothingQuality="high"; drawRealBottle(fc,r[0],r[1],r[2],r[3],0,under); fc.globalAlpha=1; return; }
+  if(SCENT){ fc.globalAlpha=alpha; fc.imageSmoothingEnabled=true; fc.imageSmoothingQuality="high"; drawRealBottle(fc,r[0],r[1],r[2],r[3],0,under); fc.globalAlpha=1; return; }
   fc.imageSmoothingEnabled=true; fc.imageSmoothingQuality="high";   // clean, crisp downscale of the large frames
   var b2=mix>0.001 && preFor(mixTo)!==preFor(under) ? pick(bset(preFor(mixTo))[kind],j) : null;
   if(b2 && mix>=0.999) b=b2, b2=null;
