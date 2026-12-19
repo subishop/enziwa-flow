@@ -239,25 +239,30 @@ async function main() {
       assert(r.ok, `status ${r.status}`); assert(mailsTo("quiz@example.com").length > before, "no money off email to the quiz person");
       assert(q("SELECT offer_at FROM people WHERE email='quiz@example.com'")[0]?.offer_at, "offer_at not set");
     });
-    await check("Worker", "/desk magic link, lookup and mark 5K used", async () => {
-      await post("/desk/login", `email=${encodeURIComponent(DESK_EMAIL)}`, "application/x-www-form-urlencoded");
-      const mail = mailsTo(DESK_EMAIL).at(-1);
-      const t = /\/desk\/in\?t=([a-f0-9]{32})/.exec(mail?.text || "")?.[1]; assert(t, "no desk link in the sink");
-      const inR = await post("/desk/in", `t=${t}`, "application/x-www-form-urlencoded");
-      const cookie = (inR.headers.get("set-cookie") || "").split(";")[0]; assert(inR.status === 303 && cookie, `sign-in ${inR.status}`);
+    // desk and stop go through the real pages in a browser: a hand-set Origin header hid "Origin: null" from no-referrer (19 Dec 2026)
+    const browse = async (fn) => { const ctx = await cr.newContext({ viewport: VIEWS.phone }); const page = await ctx.newPage();
+      const posts = []; page.on("request", (r) => r.method() === "POST" && posts.push(`${new URL(r.url()).pathname} Origin ${r.headers().origin}`));
+      try { return await fn(page, posts); } finally { await ctx.close(); } };
+    const submit = async (page, sel) => { await Promise.all([page.waitForResponse((r) => r.request().method() === "POST"), page.click(sel)]); await page.waitForLoadState("load"); await page.waitForTimeout(200); };
+    const notRefused = async (page, posts) => { const t = await page.textContent("body"); assert(!t.includes('"error"'), `${t.trim().slice(0, 40)} after ${posts.at(-1)}`); };
+    await check("Worker", "/desk sign-in form, magic link, lookup and mark 5K used (browser)", () => browse(async (page, posts) => {
+      await page.goto(A + "/desk"); await page.fill("input[name=email]", DESK_EMAIL);
+      await submit(page, "button"); await notRefused(page, posts);
+      await sleep(300); const mail = mailsTo(DESK_EMAIL).at(-1);
+      const link = /https?:\/\/\S+\/desk\/in\?t=[a-f0-9]{32}/.exec(mail?.text || "")?.[0]; assert(link, "no desk link in the sink"); assert(link.startsWith(A + "/"), `desk link is not local: ${link.split("?")[0]}`);   // never follow a link to the live site
+      await page.goto(link); await submit(page, "button"); await notRefused(page, posts);
       const id = q("SELECT id FROM people WHERE email='quiz@example.com'")[0].id;
-      const look = (await request(`${A}/desk?id=${id}`, { headers: { Cookie: cookie } })).text;
+      await page.goto(`${A}/desk?id=${id}`); const look = await page.textContent("body");
       assert(look.includes("Quiz Parity") && look.includes("5K off"), "lookup page missing the person or the 5K");
-      const use = await post("/desk/use", `id=${id}&amount=5000`, "application/x-www-form-urlencoded", { Cookie: cookie });
-      assert(/done=5000/.test(use.headers.get("location") || ""), "not marked used");
+      await Promise.all([page.waitForURL(/done=5000/, { timeout: 5000 }), page.click("button:has-text('as used')")]);
       assert(q(`SELECT SUM(amount) AS s FROM uses WHERE person_id=${id}`)[0]?.s === 5000, "uses row missing");
-    });
-    await check("Worker", "/stop unsubscribes", async () => {
+    }));
+    await check("Worker", "/stop page unsubscribes (browser)", () => browse(async (page, posts) => {
       const t = q("SELECT token FROM people WHERE email='quiz@example.com'")[0].token;
-      assert((await request(`${A}/stop?t=${t}`)).text.includes("Stop ENZIWA messages?"), "confirm page");
-      assert((await request(`${A}/stop?t=${t}`, { method: "POST" })).status === 200, "POST failed");
+      await page.goto(`${A}/stop?t=${t}`); assert((await page.textContent("body")).includes("Stop ENZIWA messages?"), "confirm page");
+      await submit(page, "button"); await notRefused(page, posts);
       assert(q("SELECT stopped_at FROM people WHERE email='quiz@example.com'")[0]?.stopped_at, "stopped_at not set");
-    });
+    }));
     }
 
     /* 4. interactive smoke on astro with motion on (the manual checklist covers the look and feel) */

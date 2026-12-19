@@ -66,7 +66,8 @@ export async function startWorker(repoRoot, { cwd, port, inspectorPort, persistD
   // a server left over from an earlier run would answer the readiness probe with old code (or hang it)
   if (await portInUse(port)) throw new Error(`port ${port} is already taken: stop the old wrangler/workerd first`);
   const args = [wranglerBin(repoRoot), "dev", "--local", "--config", WRANGLER_CONFIG, "--persist-to", persistDir,
-    "--port", String(port), "--inspector-port", String(inspectorPort), "--ip", "127.0.0.1", "--test-scheduled"];
+    "--port", String(port), "--inspector-port", String(inspectorPort), "--ip", "127.0.0.1", "--test-scheduled",
+    "--infer-origin-from-routes=false"];   // links built from the request stay local, not houseofenziwa.com
   for (const [k, v] of Object.entries(vars)) args.push("--var", `${k}:${v}`);
   const out = fs.openSync(log, "w");
   const child = spawn(process.execPath, args, { cwd, stdio: ["ignore", out, out] });

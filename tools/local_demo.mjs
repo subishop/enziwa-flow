@@ -136,6 +136,7 @@ async function main() {
       "--port",
       String(webPort),
       "--test-scheduled",
+      "--infer-origin-from-routes=false",   // keep the real localhost address: otherwise the Worker sees houseofenziwa.com (the route) and its email links point at the live site
       "--var",
       `SITE:http://localhost:${webPort}`,
       "--var",
