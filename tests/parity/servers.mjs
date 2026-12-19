@@ -7,6 +7,7 @@ import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { portInUse } from "../../tools/port_in_use.mjs";
 
 const WRANGLER_CONFIG = path.join("tools", "priority-list-wrangler.toml");
 
@@ -62,8 +63,8 @@ function killTree(child) {
 /** Starts `wrangler dev --local` in `cwd` and resolves once `/` answers 200. */
 export async function startWorker(repoRoot, { cwd, port, inspectorPort, persistDir, vars = {}, log }) {
   const base = `http://127.0.0.1:${port}`;
-  // a server left over from an earlier run would answer the readiness probe with old code
-  if (await fetch(base + "/").then(() => true, () => false)) throw new Error(`port ${port} is already serving: stop the old wrangler/workerd first`);
+  // a server left over from an earlier run would answer the readiness probe with old code (or hang it)
+  if (await portInUse(port)) throw new Error(`port ${port} is already taken: stop the old wrangler/workerd first`);
   const args = [wranglerBin(repoRoot), "dev", "--local", "--config", WRANGLER_CONFIG, "--persist-to", persistDir,
     "--port", String(port), "--inspector-port", String(inspectorPort), "--ip", "127.0.0.1", "--test-scheduled"];
   for (const [k, v] of Object.entries(vars)) args.push("--var", `${k}:${v}`);

@@ -13,6 +13,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { portInUse } from "./port_in_use.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const wranglerConfig = path.join("tools", "priority-list-wrangler.toml");
@@ -99,6 +100,9 @@ function execLocalD1File(file, label) {
 }
 
 async function main() {
+  for (const [port, what, env] of [[webPort, "site", "DEMO_PORT"], [emailSinkPort, "email sink", "DEMO_EMAIL_PORT"]]) {
+    if (await portInUse(port)) throw new Error(`port ${port} (${what}) is already taken by another program, maybe an older demo. Stop it, or pick another port: in PowerShell $env:${env}=<port>; npm run demo`);
+  }
   runSync(npmCmd, ["run", "build"], "Building static Astro site + checking SQL sync");
 
   execLocalD1File(schemaFile, "Applying local D1 schema");
