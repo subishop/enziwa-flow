@@ -38,7 +38,7 @@ html,body{overflow:hidden;height:100%;overscroll-behavior:none}
    The couple is a stand in shape until the breathing video exists; its frame is 4:5 on every screen, so one video serves both.
    Mist and couple share one breath: in slowly, hold, out a little quicker (7 s). Positions are set by sizeHero(). */
 #hero .word{z-index:3} #hero .city{z-index:3}
-#hero .hcouple{position:absolute;z-index:1;transform-origin:50% 100%;background:url(../img/couple-still.webp) center top/auto 100% no-repeat}
+#hero .hcouple{position:absolute;z-index:1;transform-origin:50% 100%;background:url(../img/couple-still.webp?v=1) center top/auto 100% no-repeat}
 #hero .hcouple.vok{background:none}   /* (TJ, 29 Nov) the couple show at once as a still picture; the breathing clip takes over once it has loaded */
 /* the sprayer (16 Nov): the same bottle with its cap off, UPRIGHT, its spray hole turned to face the couple (own render,
    side_hole: hole turned to the left), cropped by the right edge. Mist leaves the hole sideways, as on a real atomiser. */

@@ -1,5 +1,5 @@
 /**
- * Collection tap → Scent page: how long the screen leaves the scene during the page change.
+ * Page change into a Scent page (Collection tap, Home tap, Scent chevron): how long the screen leaves the scene.
  *
  * The tap's mist reveal ends on the scent's scene, then the browser loads /scents/<slug>/. If that page has to wait
  * for files (a server re-check of each image, or a file the Collection never loaded), the visitor sees a cream
@@ -8,20 +8,31 @@
  * Records every painted frame (Chrome screencast) with a simulated round trip, and measures the time after the page
  * change during which the screen is far from the settled scene.
  *
- * Standalone: node tests/parity/tap-flash.mjs <base> [slug] [latencyMs]   (exit 1 when over the limit)
+ * Standalone: node tests/parity/tap-flash.mjs <base> [slug] [latencyMs] [collection|home|chevron]   (exit 1 when over the limit)
  */
 import { chromium } from "playwright";
 import { PNG } from "pngjs";
 import { fileURLToPath } from "node:url";
 
-export const TAP_FLASH_LIMIT_MS = 350;   // with a 300 ms round trip: 494-600 ms before the 19 Dec fix, 125-224 ms after
+export const TAP_FLASH_LIMIT_MS = 350;   // 300 ms round trip. Broken: taps 494-734 ms (cache re-checks), chevron 642-667 ms (no neighbour preload). Fixed: 74-324 ms
 
-export async function measureTapFlash(browser, base, { slug = "velvet-zawadi", latency = 300, viewport = { width: 1280, height: 800 } } = {}) {
-  const ctx = await browser.newContext({ viewport });
+/* The three page changes a visitor makes most: a Collection or Home tile tap, and the Scent chevron. */
+export const FLASH_ROUTES = {
+  collection: { from: "/collection/", act: (page, slug) => page.click(`a.tile[href*="${slug}"]`) },
+  home: { from: "/", act: async (page, slug) => { const t = page.locator(`a.tile[href*="${slug}"]`); await t.scrollIntoViewIfNeeded(); await page.waitForTimeout(1500); await t.click(); } },
+  // chevron: from the scent before <slug> in the wheel; reduced motion makes the slide instant, so only waiting shows
+  chevron: { from: null, reducedMotion: "reduce", act: (page) => page.keyboard.press("ArrowRight") },
+};
+const WHEEL = ["tamu-orchard", "velvet-zawadi", "ruby-oba", "oud-panga", "omeya-dew", "timbila-truffle-royale", "sabo-silk"];
+
+export async function measureTapFlash(browser, base, { slug = "velvet-zawadi", route = "collection", latency = 300, viewport = { width: 1280, height: 800 } } = {}) {
+  const R = FLASH_ROUTES[route];
+  const from = R.from ?? `/scents/${WHEEL[(WHEEL.indexOf(slug) + WHEEL.length - 1) % WHEEL.length]}/`;
+  const ctx = await browser.newContext({ viewport, reducedMotion: R.reducedMotion || "no-preference" });
   try {
     const page = await ctx.newPage();
-    await page.goto(base + "/collection/");
-    await page.waitForTimeout(2500);                  // the grid's idle warm-up (mist sheets) is done, as for a visitor
+    await page.goto(base + from);
+    await page.waitForTimeout(2500);                  // the page's idle warm-up (mist sheets, neighbour scenes) is done, as for a visitor
     const cdp = await ctx.newCDPSession(page);
     await cdp.send("Network.enable");
     await cdp.send("Network.emulateNetworkConditions", { offline: false, latency, downloadThroughput: -1, uploadThroughput: -1 });
@@ -33,7 +44,7 @@ export async function measureTapFlash(browser, base, { slug = "velvet-zawadi", l
     page.on("framenavigated", (fr) => { if (fr === page.mainFrame() && nav < 0) nav = Date.now() - t0; });
     await cdp.send("Page.startScreencast", { format: "png", maxWidth: 160, maxHeight: 160, everyNthFrame: 1 });
     t0 = Date.now();
-    await page.click(`a.tile[href*="${slug}"]`);
+    await R.act(page, slug);
     await page.waitForURL(`**/scents/${slug}/**`, { timeout: 15000 });
     await page.waitForTimeout(4000);
     await cdp.send("Page.stopScreencast").catch(() => {});
@@ -49,12 +60,12 @@ export async function measureTapFlash(browser, base, { slug = "velvet-zawadi", l
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [base, slug = "velvet-zawadi", latency = "300"] = process.argv.slice(2);
+  const [base, slug = "velvet-zawadi", latency = "300", route = "collection"] = process.argv.slice(2);
   const browser = await chromium.launch();
   try {
-    const r = await measureTapFlash(browser, base, { slug, latency: +latency });
+    const r = await measureTapFlash(browser, base, { slug, latency: +latency, route });
     const ok = r.offMs <= TAP_FLASH_LIMIT_MS;
-    console.log(`${slug}: off the scene for ${r.offMs} ms (${r.offFrames} frames) after the page change, limit ${TAP_FLASH_LIMIT_MS} ms: ${ok ? "PASS" : "FAIL"}`);
+    console.log(`${route} -> ${slug}: off the scene for ${r.offMs} ms (${r.offFrames} frames) after the page change, limit ${TAP_FLASH_LIMIT_MS} ms: ${ok ? "PASS" : "FAIL"}`);
     process.exitCode = ok ? 0 : 1;
   } finally { await browser.close(); }
 }

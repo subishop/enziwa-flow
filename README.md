@@ -199,7 +199,7 @@ flowchart TD
 
 * `V` in `build_pages.py` is the cache tag for every file in `assets/` (`site.js`, `site.css`, `scenes.js`, `scenes.css`). The script writes it into each page as `?v=<V>` (currently 68). Raise it whenever any of those files change, otherwise returning visitors keep the old files.
 * `GV` is a separate tag for only `assets/grid.js` and `assets/grid.css`, and for the Collection bottle pictures that the grid markup loads. Raise it when you change those. (Currently 43.)
-* Pictures in `img/` are **not** covered by `V`. Where a picture is replaced, the code carries its own tag on the file name, for example `?v=orchard1`, `?v=22` or `?v=2` inside `scenes.js` and `site.js`. If you replace a picture without changing the file name, change its tag in the code too.
+* Pictures in `img/` are **not** covered by `V`. Where a picture is replaced, the code carries its own tag on the file name, for example `?v=orchard1`, `?v=22` or `?v=2` inside `scenes.js` and `site.js`. If you replace a picture without changing the file name, change its tag in the code too. (19 Dec 2026, `astro` branch: `public/_headers` lets browsers keep `img/` and `assets/` files for an hour, and `npm run build` fails on a picture, clip or sound address in `src/` or `public/assets/` without `?v=`; `tools/check_asset_versions.mjs` lists the few allowed exceptions.)
 
 ---
 
@@ -539,7 +539,7 @@ From the owner's notes:
 
 My observations from reading the code (not confirmed with TJ, please judge for yourself):
 
-* There were no automated tests and no package manifest. (19 Dec 2026, `astro` branch: `npm run test:parity` serves `main` and `astro` through `wrangler dev --local` and checks screenshots, page weight, SEO, redirects, the Worker with local D1 and an email sink, and the main interactions; the report goes to `parity-out/report.md`. First run: `npx playwright install chromium webkit`.)
+* There were no automated tests and no package manifest. (19 Dec 2026, `astro` branch: `npm run test:parity` serves `main` and `astro` through `wrangler dev --local` and checks screenshots, page weight, SEO, redirects, the Worker with local D1 and an email sink, and the main interactions; the report goes to `parity-out/report.md`. First run: `npx playwright install chromium webkit`. `PARITY_ONLY=worker,interactive` (any of visual, preload, seo, worker, interactive) runs only those groups. GitHub Actions (`.github/workflows/astro-checks.yml`) builds and runs the unit tests on every push to `astro`; it never deploys.)
 * `find-your-scent/index.html` is about 860 KB and 997 lines, mostly base64 images in the script. This is likely the heaviest page on first load after Home.
 * The money off email goes out 24 hours after joining to anyone with a scent and an email, even if their welcome never succeeded. The WhatsApp version requires the welcome to have been accepted.
 * The comment on `wa_delivered_at` in the SQL says it "is what makes a friend count", but the `money_off` view counts every friend that is not marked `not_counted`, with no check on delivery.

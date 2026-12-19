@@ -10,6 +10,9 @@
  *   - Worker + local D1 + email sink: quiz join, direct join, friend, cron money off, /desk, /stop
  *   - interactive smoke on `astro` with motion on: frame dive, menu, Collection tap, chevron, notes, Listen, offer pop-up
  * Output (gitignored): parity-out/report.md, parity-out/shots/*.png (main | astro | diff).
+ *
+ * PARITY_ONLY=visual,preload,seo,worker,interactive runs only those groups (comma list; default all). `main` is
+ * started only when visual, preload or seo is asked for. Example: PARITY_ONLY=interactive node tests/parity/suite.mjs
  */
 import { chromium, webkit } from "playwright";
 import { PNG } from "pngjs";
@@ -29,6 +32,11 @@ const VIEWS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, heig
 const IDLE_MS = 6000;        // after `load`: covers the 1 s offer picture preload and the 2.5 s label warm-up
 const DIFF_FAIL = 2;         // percent of pixels changed (any channel off by more than 40) that fails a screenshot pair
 const DESK_EMAIL = "demo@example.com";
+const GROUPS = ["visual", "preload", "seo", "worker", "interactive"];
+const ONLY = (process.env.PARITY_ONLY || GROUPS.join(",")).split(",").map((g) => g.trim().toLowerCase()).filter(Boolean);
+const bad = ONLY.filter((g) => !GROUPS.includes(g));
+if (bad.length) { console.error(`[parity] unknown PARITY_ONLY group: ${bad.join(", ")} (groups: ${GROUPS.join(", ")})`); process.exit(2); }
+const run = (g) => ONLY.includes(g);
 
 /* ---------- HTTP: always read the body, retry once on a dropped keep-alive socket ---------- */
 async function request(url, opts = {}) {
@@ -43,6 +51,7 @@ const results = [];
 async function check(group, name, fn) {
   try { const note = await fn(); results.push({ group, name, ok: true, note: note || "" }); }
   catch (e) { results.push({ group, name, ok: false, note: String(e.message || e).split("\n")[0] }); }
+  const r = results.at(-1); console.log(`[parity] ${r.ok ? "pass" : "FAIL"}  ${group}: ${name}${r.note ? "  (" + r.note + ")" : ""}`);
 }
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 const mb = (n) => (n / 1e6).toFixed(2) + " MB";
@@ -107,7 +116,8 @@ function seoOf(html) {
 async function main() {
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(SHOTS, { recursive: true });
-  const mainDir = mainWorktree(ROOT, process.env.PARITY_MAIN_REF || "main");
+  const needMain = run("visual") || run("preload") || run("seo");
+  const mainDir = needMain ? mainWorktree(ROOT, process.env.PARITY_MAIN_REF || "main") : null;
 
   // a fresh local D1 for astro, with the desk sign-in seeded
   const astroDb = path.join(OUT, "d1-astro");
@@ -120,13 +130,14 @@ async function main() {
     sink = await startEmailSink();
     astro = await startWorker(ROOT, { cwd: ROOT, port: 8811, inspectorPort: 9311, persistDir: astroDb, log: path.join(OUT, "wrangler-astro.log"),
       vars: { SITE: "http://127.0.0.1:8811", RESEND_KEY: "parity", RESEND_URL: sink.url, OFFER_AFTER_HOURS: "0" } });
-    mainSrv = await startWorker(ROOT, { cwd: mainDir, port: 8812, inspectorPort: 9312, persistDir: path.join(OUT, "d1-main"), log: path.join(OUT, "wrangler-main.log") });
-    const A = astro.base, M = mainSrv.base;
-    console.log(`[parity] astro ${A}  main ${M} (${mainDir})`);
+    if (needMain) mainSrv = await startWorker(ROOT, { cwd: mainDir, port: 8812, inspectorPort: 9312, persistDir: path.join(OUT, "d1-main"), log: path.join(OUT, "wrangler-main.log") });
+    const A = astro.base, M = mainSrv?.base;
+    console.log(`[parity] groups ${ONLY.join(", ")}; astro ${A}${needMain ? `  main ${M} (${mainDir})` : ""}`);
   
     cr = await chromium.launch(); wk = await webkit.launch();   // first run: npx playwright install chromium webkit
     /* 1. screenshots, weight, runtime errors */
-    for (const p of PAGES) for (const v of Object.keys(VIEWS)) {
+    if (run("visual")) for (const [n, [p, v]] of PAGES.flatMap((p) => Object.keys(VIEWS).map((v) => [p, v])).entries()) {
+      console.log(`[parity] visual ${n + 1}/${PAGES.length * 2}: ${p} ${v}`);
       const base = `${slugOf(p)}_${v}`, mainShot = path.join(SHOTS, base + "_main.png"), astroShot = path.join(SHOTS, base + "_astro.png");
       const m = await visit(cr, M, p, v, { shot: mainShot }), a = await visit(cr, A, p, v, { shot: astroShot });   // one at a time, so neither starves the other
       const pct = diffShots(mainShot, astroShot, path.join(SHOTS, base + ".png"));
@@ -138,7 +149,7 @@ async function main() {
       });
       await check("Runtime", `${p} ${v}: no errors on astro`, () => { assert(!a.errors.length, a.errors.slice(0, 3).join(" | ")); });
     }
-    for (const v of Object.keys(VIEWS)) {
+    if (run("preload")) for (const v of Object.keys(VIEWS)) {
       const m = await visit(wk, M, "/", v), a = await visit(wk, A, "/", v);
       weight.push({ page: "/ (WebKit)", view: v, main: m.bytes, astro: a.bytes, mainN: m.urls.length, astroN: a.urls.length, diff: null });
       await check("Preload", `WebKit ${v}: Home skips couple-breath.webm`, () => {
@@ -147,10 +158,10 @@ async function main() {
       });
       await check("Runtime", `WebKit / ${v}: no errors on astro`, () => { assert(!a.errors.length, a.errors.slice(0, 3).join(" | ")); });
     }
-    await check("Preload", "Chromium: Home still plays couple-breath.webm", async () => {
+    if (run("preload")) await check("Preload", "Chromium: Home still plays couple-breath.webm", async () => {
       const a = await visit(cr, A, "/", "desktop"); assert(a.urls.some((u) => u.includes("couple-breath")), "clip not fetched");
     });
-    await check("Preload", "?join=1 skips Q1 lanes, bottle, cap and labels", async () => {
+    if (run("preload")) await check("Preload", "?join=1 skips Q1 lanes, bottle, cap and labels", async () => {
       const a = await visit(cr, A, "/find-your-scent/?join=1", "phone");
       const bad = a.urls.filter((u) => /quiz-lane-|quiz-bottle-|collection-cap|glass-label-/.test(u));
       assert(!bad.length, "fetched " + bad.join(", "));
@@ -159,6 +170,7 @@ async function main() {
     });
 
     /* 2. URL, redirect, sitemap, robots, SEO */
+    if (run("seo")) {
     for (const p of PAGES) {
       await check("SEO", `${p}: 200 and same tags as main`, async () => {
         const [ra, rm] = await Promise.all([request(A + p), request(M + p)]);
@@ -192,8 +204,10 @@ async function main() {
       const ctx = await cr.newContext(); const page = await ctx.newPage();
       try { await page.goto(b + "/#13"); await page.waitForURL("**/scents/ruby-oba/**", { timeout: 10000 }); } finally { await ctx.close(); }
     });
+    }
 
     /* 3. Worker + local D1 + email sink */
+    if (run("worker")) {
     const q = (sql) => d1(ROOT, ROOT, astroDb, sql);
     const post = (p, body, type = "application/json", headers = {}) => request(A + p, { method: "POST", redirect: "manual", headers: { Origin: A, "Content-Type": type, ...headers }, body });
     const mailsTo = (addr) => sink.mails.filter((m) => [].concat(m.to).includes(addr));
@@ -244,8 +258,10 @@ async function main() {
       assert((await request(`${A}/stop?t=${t}`, { method: "POST" })).status === 200, "POST failed");
       assert(q("SELECT stopped_at FROM people WHERE email='quiz@example.com'")[0]?.stopped_at, "stopped_at not set");
     });
+    }
 
     /* 4. interactive smoke on astro with motion on (the manual checklist covers the look and feel) */
+    if (run("interactive")) {
     const interactive = async (view, fn) => { const ctx = await cr.newContext({ viewport: VIEWS[view] }); const page = await ctx.newPage(); const errs = [];
       page.on("pageerror", (e) => errs.push(e.message)); page.on("console", (m) => m.type() === "error" && errs.push(m.text()));
       const reqs = []; page.on("request", (r) => reqs.push(r.url()));
@@ -275,25 +291,29 @@ async function main() {
       await page.waitForTimeout(2200);   // the pop-up opens over 2 s (scenes.js pop.t); a tap mid-opening can miss, as it would for a person
       await Promise.all([page.waitForRequest(/voice-tamu-orchard\.mp3/, { timeout: 5000 }), page.getByRole("button", { name: /Listen to the description/ }).click()]);
     }));
-    for (const slug of ["velvet-zawadi", "tamu-orchard"]) await check("Interactive", `Collection tap -> ${slug}: no reload flash (300 ms round trip)`, async () => {
-      const r = await measureTapFlash(cr, A, { slug });
+    // red before the fixes: Collection/Home tap 494-734 ms (cache re-checks, 19 Dec), chevron 642-667 ms (no neighbour preload)
+    const flashes = [["collection", "velvet-zawadi"], ["collection", "tamu-orchard"], ["home", "velvet-zawadi"], ["chevron", "tamu-orchard"], ["chevron", "ruby-oba"]];
+    for (const [route, slug] of flashes) await check("Interactive", `${route === "chevron" ? "Scent chevron" : route === "home" ? "Home tap" : "Collection tap"} -> ${slug}: no reload flash (300 ms round trip)`, async () => {
+      const r = await measureTapFlash(cr, A, { slug, route });
       assert(r.offMs <= TAP_FLASH_LIMIT_MS, `off the scene for ${r.offMs} ms (limit ${TAP_FLASH_LIMIT_MS})`);
       return `${r.offMs} ms off the scene`;
     });
     await check("Interactive", "?popup=1 shows the offer pop-up", () => interactive("phone", async (page) => {
       await page.goto(A + "/?popup=1"); await page.waitForSelector(".offer.in", { timeout: 5000 });
     }));
+    }
   } finally {
     await cr?.close(); await wk?.close(); await astro?.stop(); await mainSrv?.stop(); sink?.stop();
   }
 
   /* report */
   const sum = (k, f) => weight.filter(f).reduce((a, w) => a + w[k], 0);
-  const lines = ["# Parity report: `main` vs `astro`", "", `Run ${new Date().toISOString()} through \`wrangler dev --local\`. Bytes are every local response (body + headers) from load to ${IDLE_MS / 1000} s idle, no interaction, as served by \`wrangler dev\` (uncompressed, so text files are larger than over Cloudflare); Google Fonts are not counted. Screenshots are full page under reduced motion.`, "",
+  const lines = ["# Parity report: `main` vs `astro`", "", `Run ${new Date().toISOString()} (groups: ${ONLY.join(", ")}) through \`wrangler dev --local\`. Bytes are every local response (body + headers) from load to ${IDLE_MS / 1000} s idle, no interaction, as served by \`wrangler dev\` (uncompressed, so text files are larger than over Cloudflare); Google Fonts are not counted. Screenshots are full page under reduced motion.`, "",
     "## Page weight", "", "| Page | View | main | astro | Saved | Requests (main → astro) | Pixel diff |", "|---|---|---:|---:|---:|---:|---:|"];
   for (const w of weight) lines.push(`| \`${w.page}\` | ${w.view} | ${mb(w.main)} | ${mb(w.astro)} | ${w.main ? Math.round(100 * (1 - w.astro / w.main)) : 0}% | ${w.mainN} → ${w.astroN} | ${w.diff == null ? "–" : w.diff.toFixed(2) + "%"} |`);
   const tm = sum("main", () => true), ta = sum("astro", () => true);
-  lines.push(`| **All rows** | | **${mb(tm)}** | **${mb(ta)}** | **${Math.round(100 * (1 - ta / tm))}%** | | |`, "");
+  if (weight.length) lines.push(`| **All rows** | | **${mb(tm)}** | **${mb(ta)}** | **${Math.round(100 * (1 - ta / tm))}%** | | |`, "");
+  else lines.push("Not measured in this run (PARITY_ONLY without visual or preload).", "");
   const mainErr = weight.filter((w) => w.mainErrors).map((w) => `${w.page} ${w.view}`);
   if (mainErr.length) lines.push(`Errors seen on \`main\` (not asserted): ${mainErr.join(", ")}`, "");
   lines.push("## Checks", "", "| Group | Check | Result | Note |", "|---|---|---|---|");

@@ -13,7 +13,7 @@ body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
 /* the band of engraved pattern is the top BAND of the background picture's height; the title sits just under it */
 .grid-sec{--bandH:max(calc(100svh * var(--band)), calc(100vw / 1.6 * var(--band)));--band:.275;
   position:relative;height:100vh;height:100svh;overflow:hidden;color:var(--engrave);font-family:"Jost",system-ui,sans-serif;text-align:center;
-  background:var(--board) url(../img/collection-plaster.webp) center top/cover no-repeat}
+  background:var(--board) url(../img/collection-plaster.webp?v=1) center top/cover no-repeat}
 .grid-sec *{border-radius:0}
 /* live title, styled as letters cut into the board: dark in the groove, a fine light edge under each stroke, a fine dark edge over it */
 .g-h{position:absolute;left:0;right:0;top:calc(var(--bandH) + clamp(18px,4svh,48px));margin:0;
@@ -46,7 +46,7 @@ body[data-page="collection"] *,.grid-sec *{box-sizing:border-box}
 
 /* phone: Omeya Dew alone, then pairs; the section grows and scrolls; the board keeps its band at the top */
 @media (max-aspect-ratio:1/1){
-  .grid-sec{height:auto;min-height:100svh;--bandH:calc(100svh * var(--band));background:url(../img/collection-plaster.webp) center top/auto 100svh no-repeat,url(../img/collection-plaster-plain.webp) center top/auto 55.6svh repeat var(--board)}   /* the engraved band once at the top, plain board below */
+  .grid-sec{height:auto;min-height:100svh;--bandH:calc(100svh * var(--band));background:url(../img/collection-plaster.webp?v=1) center top/auto 100svh no-repeat,url(../img/collection-plaster-plain.webp?v=1) center top/auto 55.6svh repeat var(--board)}   /* the engraved band once at the top, plain board below */
   .g-h{position:relative;top:auto;padding-top:calc(var(--bandH) + 22px);font-size:clamp(22px,7vw,34px);letter-spacing:.22em;padding-left:.22em}
   .g-row{--bh:min(38svh,68vw);position:relative;bottom:auto;display:grid;grid-template-columns:repeat(2,auto);justify-content:center;
     column-gap:calc(var(--bh)*.16);row-gap:34px;padding:34px 0 70px}

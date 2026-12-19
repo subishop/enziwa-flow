@@ -1,0 +1,31 @@
+# Checks for the astro branch only. Builds and tests; never deploys.
+# live deploys production through Cloudflare and main feeds the GitHub Pages test site: neither is listed here.
+name: astro checks
+
+on:
+  push:
+    branches: [astro]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      # check_sql_sync + check_asset_versions + astro build
+      - run: npm run build
+      # wrangler --dry-run: bundles the worker, uploads nothing
+      - run: npm run check:worker
+      - run: node --test tests/test_sql_sync.mjs
+      - run: pip install pillow
+      - run: python -m unittest discover -s tests -p "test_*.py"
