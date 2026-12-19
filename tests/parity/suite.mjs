@@ -17,6 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { d1, mainWorktree, startEmailSink, startWorker } from "./servers.mjs";
+import { measureTapFlash, TAP_FLASH_LIMIT_MS } from "./tap-flash.mjs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -271,8 +272,14 @@ async function main() {
       assert(reqs.some((u) => u.includes("glass-bend.webp")), "Live Glass textures not fetched");
       await page.keyboard.press("ArrowRight"); await page.waitForURL("**/scents/tamu-orchard/**", { timeout: 5000 }); await page.waitForTimeout(1200);
       await Promise.all([page.waitForRequest(/-depth\.webp/, { timeout: 5000 }), page.click("#explore")]);   // notes start at once
+      await page.waitForTimeout(2200);   // the pop-up opens over 2 s (scenes.js pop.t); a tap mid-opening can miss, as it would for a person
       await Promise.all([page.waitForRequest(/voice-tamu-orchard\.mp3/, { timeout: 5000 }), page.getByRole("button", { name: /Listen to the description/ }).click()]);
     }));
+    for (const slug of ["velvet-zawadi", "tamu-orchard"]) await check("Interactive", `Collection tap -> ${slug}: no reload flash (300 ms round trip)`, async () => {
+      const r = await measureTapFlash(cr, A, { slug });
+      assert(r.offMs <= TAP_FLASH_LIMIT_MS, `off the scene for ${r.offMs} ms (limit ${TAP_FLASH_LIMIT_MS})`);
+      return `${r.offMs} ms off the scene`;
+    });
     await check("Interactive", "?popup=1 shows the offer pop-up", () => interactive("phone", async (page) => {
       await page.goto(A + "/?popup=1"); await page.waitForSelector(".offer.in", { timeout: 5000 });
     }));

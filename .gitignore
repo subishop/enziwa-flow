@@ -5,3 +5,4 @@ dist/
 .astro/
 .wrangler/
 parity-out/
+.parity-main/

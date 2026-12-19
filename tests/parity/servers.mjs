@@ -6,7 +6,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
-import os from "node:os";
 import path from "node:path";
 
 const WRANGLER_CONFIG = path.join("tools", "priority-list-wrangler.toml");
@@ -21,16 +20,23 @@ function run(cmd, args, cwd, label) {
   return res.stdout;
 }
 
-/** A detached worktree of `ref` in the temp folder, refreshed on every run. */
+/**
+ * A detached worktree of `ref` in `.parity-main/` (gitignored), refreshed on every run. Not in %TEMP%: Windows clean-up
+ * emptied it in the middle of a run (19 Dec 2026), and the main Worker then answered 404 to everything.
+ */
 export function mainWorktree(repoRoot, ref = "main") {
-  const dir = path.join(os.tmpdir(), "enziwa-parity-main");
-  if (!fs.existsSync(path.join(dir, ".git"))) {
-    spawnSync("git", ["worktree", "prune"], { cwd: repoRoot });
-    run("git", ["worktree", "add", "--detach", dir, ref], repoRoot, `git worktree add ${ref}`);
-  } else {
+  const dir = path.join(repoRoot, ".parity-main");
+  const want = run("git", ["rev-parse", ref], repoRoot, `git rev-parse ${ref}`).trim();
+  const intact = () => fs.existsSync(path.join(dir, ".git")) && fs.existsSync(path.join(dir, "index.html"))
+    && spawnSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8" }).stdout?.trim() === want;
+  if (fs.existsSync(dir) && !fs.existsSync(path.join(dir, ".git"))) fs.rmSync(dir, { recursive: true, force: true });   // a broken copy
+  spawnSync("git", ["worktree", "prune"], { cwd: repoRoot });
+  if (!fs.existsSync(dir)) run("git", ["worktree", "add", "--detach", dir, ref], repoRoot, `git worktree add ${ref}`);
+  else {
     run("git", ["checkout", "--detach", "--force", ref], dir, `git checkout ${ref}`);
-    run("git", ["clean", "-fd"], dir, "git clean");   // the main Worker serves the whole worktree root
+    run("git", ["clean", "-fd", "-e", ".wrangler"], dir, "git clean");   // the main Worker serves the whole worktree root
   }
+  if (!intact()) throw new Error(`the ${ref} worktree in ${dir} is not intact`);
   return dir;
 }
 

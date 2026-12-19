@@ -170,10 +170,13 @@ var SQ={w:854, h:480, cx:427, base:436, capTop:50, capRest:178, nozY:220, spin:3
 var CLIPK=BL.map(function(){return "k8"});   // which black clip each blend uses (one test clip for now)
 // scene layer images, loaded per shape of screen (wide or tall) when first needed
 var LAY=BL.map(function(){return {}});
+/* (19 Dec 2026) a scene with no front layer uses empty-fg.webp (32 x 32, fully clear). The page waited a whole round trip for it after
+   a Collection tap (the tap had already fetched the sky), so the flat placeholder showed first. The same 34 bytes are inlined here. */
+var EMPTY_FG="img/empty-fg.webp", EMPTY_FG_DATA="data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvH8AHEAcQERGIiP4HAA==";
 function layerImgs(j,shape,prio){
   var b=BL[j]; if(!b.layers) return null;
   if(!LAY[j][shape]){ var s=b.layers[shape], o={sky:new Image(),fg:new Image()};
-    ["sky","fg"].forEach(function(k){ o[k].fetchPriority=prio||"high"; o[k].onload=function(){ if(W>1){buildScene(j); key="";} }; o[k].src=A(s[k]); });
+    ["sky","fg"].forEach(function(k){ o[k].fetchPriority=prio||"high"; o[k].onload=function(){ if(W>1){buildScene(j); key="";} }; o[k].src=s[k]===EMPTY_FG?EMPTY_FG_DATA:A(s[k]); });
     LAY[j][shape]=o; }
   return LAY[j][shape];
 }
