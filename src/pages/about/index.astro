@@ -50,6 +50,15 @@ html:has(body[data-page="about"]),body[data-page="about"]{overflow:hidden;height
 #tale .t-dim{position:absolute;inset:0;background:rgba(6,30,46,.62)}
 #tale .t-box{position:relative;width:min(640px,100%);max-height:100%;display:flex;background:#F2EACF;color:#1d2a33;animation:taleIn .28s ease-out}
 #tale .t-in{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:clamp(26px,5vw,48px) clamp(22px,5vw,52px);outline:0}
+/* scrollbar (19 Dec 2026): thin, brand blue on the cream (5.4:1, above the 3:1 a control needs); square like every other edge on the site */
+#tale .t-in{--sb-thumb:#116B9E;--sb-track:#F2EACF;scrollbar-width:thin;scrollbar-color:var(--sb-thumb) var(--sb-track)}
+@media (prefers-contrast:more){#tale .t-in{--sb-thumb:#1d2a33}}
+@supports not (scrollbar-color:auto){
+  #tale .t-in{scrollbar-width:auto}
+  #tale .t-in::-webkit-scrollbar{width:6px}
+  #tale .t-in::-webkit-scrollbar-thumb{background:var(--sb-thumb)}
+  #tale .t-in::-webkit-scrollbar-track{background:var(--sb-track)}
+}
 #tale h2{font:300 clamp(28px,4vw,40px)/1.1 "Jost",system-ui,sans-serif;margin:0 34px .6em 0;color:#116B9E}
 #tale p{font:400 clamp(17px,1.3vw,19px)/1.6 "Jost",system-ui,sans-serif;margin:0 0 1em} #tale p:last-child{margin-bottom:0}
 #tale .t-x{position:absolute;z-index:1;top:8px;right:8px;width:44px;height:44px;border:0;background:#F2EACF;color:#116B9E;font-size:20px;line-height:1;cursor:pointer}
