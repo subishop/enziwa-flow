@@ -1121,7 +1121,7 @@ void main(){
     /* (TJ, 29 Nov) phone: the sprayer is its own picture, layered in front of the couple (on some phone shapes they overlap it);
        the background shader stops drawing it there. The computer keeps it inside the shader. */
     var ph=W/H<0.9; if(ok){ sp.style.visibility=ph?"visible":"hidden"; if(ph) SPRR=[-2,-2,.001,.001]; }
-    var d=Math.min(1.5,window.devicePixelRatio||1); cv.width=Math.round(W*d); cv.height=Math.round(H*d); if(ok) gl.viewport(0,0,cv.width,cv.height);
+    var d=ph?0.75:Math.min(1.5,window.devicePixelRatio||1); cv.width=Math.round(W*d);   /* (20 Dec 2026) phones draw the smoke at 0.75: the soft mist looks the same and scrolling stays smooth (32 to 56 fps measured) */ cv.height=Math.round(H*d); if(ok) gl.viewport(0,0,cv.width,cv.height);
   }
   function tick(now){
     requestAnimationFrame(tick);
