@@ -265,6 +265,12 @@ async function main() {
       assert(/already on the list with another WhatsApp number/.test(err), `form says: ${err}`);
       assert(q("SELECT phone FROM people WHERE email='direct@example.com'")[0]?.phone === "+256772000001", "phone changed");
     });
+    await check("Worker", "doing the quiz with a pop-up joiner's email and a new phone from another browser keeps their number (ticket 03)", async () => {
+      const r = await post("/api/join", lead({ name: "Stranger", phone: "+256772000008", email: "direct@example.com", resultScent: "RO", ranked: ["RO"], dislikes: [], device: "8".repeat(32) }));
+      assert(r.status === 409, `status ${r.status}`);
+      const row = q("SELECT phone, scent FROM people WHERE email='direct@example.com'")[0];
+      assert(row?.phone === "+256772000001" && !row.scent, `row now ${JSON.stringify(row)}`);
+    });
     await check("Worker", "a join without Origin is accepted from our own pages only (ticket 05)", async () => {
       const raw = (headers, n) => request(A + "/api/join", { method: "POST", headers: { "Content-Type": "application/json", ...headers },
         body: lead({ name: "Origin Parity", phone: `+25677200001${n}`, email: `origin${n}@example.com`, resultScent: "SS", ranked: ["SS"], dislikes: [], device: String(n).repeat(32) }) });
@@ -275,7 +281,7 @@ async function main() {
     await check("Worker", "a foreign number without its code gets a message naming the country (ticket 06)", async () => {
       const { status, err } = await joinForm("/find-your-scent/?join=1", "Abroad Parity", "09171234567", "abroad@example.com");
       assert(status === "not sent", `sent: ${status}`);
-      assert(/doesn't look like a number from Uganda\. Pick your country, or start with \+ and your country code\./.test(err), `form says: ${err}`);
+      assert(/doesn't look like a Uganda number\. Pick your country, or start with \+ and your country code\./.test(err), `form says: ${err}`);
     });
     // desk and stop go through the real pages in a browser: a hand-set Origin header hid "Origin: null" from no-referrer (19 Dec 2026)
     const browse = async (fn) => { const ctx = await cr.newContext({ viewport: VIEWS.phone }); const page = await ctx.newPage();

@@ -247,7 +247,7 @@ flowchart TD
   E2 -. "friend opens the link" .-> A
 ```
 
-*Caption: what a visitor sees from arrival to booking, and which emails follow. Joiners without the quiz skip both emails.*
+*Caption: what a visitor sees from arrival to booking, and which emails follow. Joiners without the quiz get a welcome email that invites them to the quiz, and no money off email.*
 
 ### 5.1 The pop-up (`offerPop` in `public/assets/site.js`)
 
@@ -273,11 +273,12 @@ flowchart TD
 * **Friend link:** `?from=<SCENT CODE>&by=<CODE>`. `from` (a scent code such as `SS`) shows a line on the start and result screens ("Sabo Silk sent you this"). `by` is cleaned to four characters from the allowed alphabet and sent as `invitedBy`. A direct join ignores `by`.
 * **Device mark:** a random 32 hex string stored in `localStorage` as `enziwa-device` and sent with every join. The Worker uses it to allow a person to correct a typo (section 6) and to flag friends who joined from the same phone.
 * **On a `github.io` address** `sendLead` returns success without sending anything (left from the old test site). On `localhost` (`npm run demo`) sign ups go to the local Worker.
-* A 409 from the Worker is shown as "This WhatsApp number is already on the list. Use the email you joined with." Any other failure shows "That did not go through...".
+* A 409 `phone_used` from the Worker is shown as "This WhatsApp number is already on the list. Use the email you joined with." A 409 `other_phone` is shown as "This email is already on the list with another WhatsApp number. To change it, message us on WhatsApp." Any other failure shows "That did not go through...".
+* A number typed without `+` or `00` that does not fit the picked country shows "This doesn't look like a {country} number. Pick your country, or start with + and your country code." An empty box, or one typed with its own code, shows "Please check your WhatsApp number."
 
 ### 5.4 Thank you screen
 
-"You're on the list, NAME. Now smell all 7 scents for free. Come to us at MoTIV, Bugolobi. Or we send them to you by boda in Kampala, and you only pay the boda." One button, **Book on WhatsApp**, opens `wa.me/256773344075` with a message already written. With a quiz match the message names their scent; for a direct join it does not. Quiz joiners also see "We've also emailed you the details." A small "Wrong number or email? Change it" button goes back to the form (the Worker's typo fix rules apply).
+"You're on the list, NAME. Now smell all 7 scents for free. Come to us at MoTIV, Bugolobi. Or we send them to you by boda in Kampala, and you only pay the boda." One button, **Book on WhatsApp**, opens `wa.me/256773344075` with a message already written. With a quiz match the message names their scent; for a direct join it does not. Everyone also sees "We've also emailed you the details." A small "Wrong number or email? Change it" button goes back to the form (the Worker's typo fix rules apply).
 
 ### 5.5 Friend referral and the money off rule
 
@@ -308,7 +309,7 @@ All of it is in `tools/priority-list-worker.js` (about 400 lines, one file). Con
 
 **Checks, in order:**
 
-1. `Origin` header must equal the site's own origin, else 403 `origin`. Only the site's own form can post.
+1. `Origin` header must equal the site's own origin, else 403 `origin`. If a privacy tool removed `Origin` (or sent `null`), the browser's `Sec-Fetch-Site: same-origin` is accepted instead (`fromOurPages()`). Only the site's own form can post.
 2. Rate limit: `JOIN_LIMIT` allows 10 per 60 seconds per `CF-Connecting-IP`, else 429 `busy`.
 3. Body at most 4,000 characters (413 `size`), valid JSON object (400 `data`).
 4. Validation, any failure is 400 `data`: name non empty (control characters and `<` `>` replaced by spaces, cut to 60); phone matches `^\+[1-9]\d{7,14}$`; email matches a simple pattern (lower cased, 120 characters); `agreed` text non empty (300 characters); and unless `direct` is true, `resultScent` must be one of the seven codes (`TO`, `VZ`, `RO`, `OP`, `OD`, `TR`, `SS`).
@@ -320,26 +321,26 @@ Then it looks up existing rows with `email_key = ? OR phone = ?` and takes one o
 
 | Case | What happens |
 |---|---|
-| **A. Known row with no scent, now doing the quiz** (for example the six people copied from the old launch page, or someone added by hand) | If the phone and the email belong to two different rows, 409 `phone_used`. Otherwise that row is filled in: name, phone, country, email, scent, ranking, dislikes, agreement, `quiz_at`, `device`, `net`; `invited_by` is set only if it was empty and is not their own code; `stopped_at`, `welcome_at` and `welcome_tries` are reset. The original `source` is kept. Then the welcome goes out (WhatsApp if configured, and email). |
-| **B. Email already on the list** | If they had stopped messages, that is cleared and the new agreement is stored. If the phone differs and it is the same device within a day: 409 if the new phone belongs to someone else, otherwise it is a phone typo fix (name, phone, country updated, WhatsApp send state reset, WhatsApp welcome sent, no new email). If the phone differs and it is not the same device, the new phone is ignored. If the phone is the same, the welcome email is sent again, but only if the last welcome was at least 2 minutes ago (same device) or 60 minutes ago (otherwise). Always answers `{ok:true}`. |
+| **A. Known row with no scent, now doing the quiz** (for example the six people copied from the old launch page, or someone added by hand) | If the phone and the email belong to two different rows, 409 `phone_used`. If it was found by email, the phone differs and it is not the same device within a day, 409 `other_phone` and nothing changes. Otherwise that row is filled in: name, phone, country, email, scent, ranking, dislikes, agreement, `quiz_at`, `device`, `net`; `invited_by` is set only if it was empty and is not their own code; `stopped_at`, `welcome_at` and `welcome_tries` are reset. The original `source` is kept. Then the welcome goes out (WhatsApp if configured, and email). |
+| **B. Email already on the list** | If they had stopped messages, that is cleared and the new agreement is stored. If the phone differs and it is the same device within a day: 409 if the new phone belongs to someone else, otherwise it is a phone typo fix (name, phone, country updated, WhatsApp send state reset, WhatsApp welcome sent, no new email). If the phone differs and it is not the same device within a day, 409 `other_phone` before anything changes (the form tells them to message us on WhatsApp). If the phone is the same, the welcome email is sent again, but only if the last welcome was at least 2 minutes ago (same device) or 60 minutes ago (otherwise). Otherwise answers `{ok:true}`. |
 | **C. Phone already on the list, email is new** | Not the same device within a day: 409 `phone_used` ("one phone, one place": no second sign up to earn money off). Same device: an email typo fix. Name, email, `email_key` and a new stop `token` are saved, send state reset, and the welcome email is sent. |
 | **D. New person** | Inserts a row with a random four character `code` and a random 32 hex `token` (`INSERT OR IGNORE`, up to 6 tries if the code is taken). `source` is `friend` if a valid `invitedBy` was given, otherwise `website` for a direct join, otherwise `quiz`. `quiz_at` is empty for a direct join. Then the welcome goes out. If the insert saved nothing because the same person tapped twice, it answers `{ok:true}`. |
 
-A direct join never sends anything: `welcome()` and `offer()` both return at once when the person has no scent.
+A direct join gets an email-only welcome (no WhatsApp: the templates name a scent) that invites the quiz. `offer()` returns at once when the person has no scent.
 
 ### 6.2 The timer (cron, every 15 minutes)
 
 `scheduled` calls `sendWaiting`. Each list below handles at most 5 people per run, to stay inside the free plan's limit on calls.
 
-1. Welcome retries (WhatsApp only if `YCLOUD_KEY` is set, email only if `RESEND_KEY` is set): people with a scent, not stopped, welcome not yet sent, fewer than 5 tries (`MAX_TRIES`), and for email, an email address.
-2. Money off message, only if the variable `OFFER_MESSAGES` is `"on"` (it is): the same people, once `COALESCE(quiz_at, created_at)` is older than `OFFER_AFTER_HOURS` (24), with the offer not yet sent and fewer than 5 tries. For WhatsApp, the welcome must also have been accepted.
+1. Welcome retries (WhatsApp only if `YCLOUD_KEY` is set, email only if `RESEND_KEY` is set): people with a scent (for email also people without one whose first welcome was tried, `welcome_tries>0`, so the old launch page rows stay quiet), not stopped, welcome not yet sent, fewer than 5 tries (`MAX_TRIES`), and for email, an email address.
+2. Money off message, only if the variable `OFFER_MESSAGES` is `"on"` (it is): the same people, once `COALESCE(quiz_at, created_at)` is older than `OFFER_AFTER_HOURS` (24), with the offer not yet sent and fewer than 5 tries. Each channel waits until its own welcome has gone out.
 
-Each send updates `*_at` on success and always adds one to `*_tries`. People without a scent never get automatic messages.
+Each send updates `*_at` on success and always adds one to `*_tries`. People without a scent never get the money off message or anything on WhatsApp.
 
 ### 6.3 The emails
 
 * `send()` wraps `post()`, which calls `https://api.resend.com/emails` (overridable with `RESEND_URL`, for tests). It sets `from` (`MAIL_FROM`), `reply_to` (`MAIL_REPLY`) and `List-Unsubscribe` headers pointing to `/stop?t=<token>`.
-* Three emails exist: the **welcome** (subject "You're on the list. Now smell all 7 for free", two cards: come to MoTIV, or we come to you), the **money off** email (subject "Get up to 20K off your bottle", with their share link and a Share on WhatsApp button), and the **desk sign in link** (plain).
+* Four emails exist: the **welcome without a scent** for direct joins (same subject and cards, a **Find your scent** button instead of the match, brand blue and cream), the **welcome** (subject "You're on the list. Now smell all 7 for free", two cards: come to MoTIV, or we come to you), the **money off** email (subject "Get up to 20K off your bottle", with their share link and a Share on WhatsApp button), and the **desk sign in link** (plain).
 * The email builder is `mailHtml(p, site, subject, parts, stop)`. A message is a list of parts, each an array whose first item is the kind: `h` (heading), `h2`, `p`, `b` (solid button), `card` (title, text, button label, link). Each kind has a drawing function with inline styles, so adding a paragraph is one more array line. Colours come from the person's scent (`SCENTS[code]`: name, background, ink), and the logo image is the dark or cream one depending on that ink. `mailText` makes the plain text version from the same parts.
 * All text is passed through `esc()` before it goes into HTML.
 * If `RESEND_KEY` is missing, `post()` logs a warning and returns false, so tries still count up.
@@ -390,7 +391,7 @@ sequenceDiagram
     R->>M: deliver
     W->>D: set welcome_at, add one to welcome_tries
   else direct join, no scent
-    Note over W,D: nothing is sent
+    W->>R: send welcome email inviting the quiz
   end
   W-->>B: ok true
   Note over C,D: later, every 15 minutes
@@ -403,7 +404,7 @@ sequenceDiagram
   W->>D: set offer_at, add one to offer_tries
 ```
 
-*Caption: what happens when the form posts, and what the timer sends afterwards. A direct join stops after the database step.*
+*Caption: what happens when the form posts, and what the timer sends afterwards. A direct join gets a welcome email without a scent and never the money off email.*
 
 ---
 
@@ -552,7 +553,7 @@ From the owner's notes:
 * **Home page weight.** Home downloads about 15 MB: a 2.2 MB `couple-breath.webm` and 14 pictures of 400 to 790 KB. It can be slow on mobile data. Shrinking them was offered for after the launch weekend.
 * **Scent pages weight.** About 11 MB each, because every tall scene picture loads.
 * **Safari and iPhone.** The couple `webm` has no transparency on iPhone and Safari.
-* **Joiners without the quiz get no emails.** Three emails for them were proposed, none written.
+* ~~**Joiners without the quiz get no emails.**~~ Done 20 Dec 2026: they get a welcome email that invites the quiz.
 * **WhatsApp automation is asleep** (no `YCLOUD_KEY`), until the business is registered or a spare number is used.
 * ~~No end to end test of a real sign up on the live site.~~ Done 20 Dec 2026: Rannie's real quiz sign up got the welcome email in the Gmail Inbox within minutes.
 * The first real money off email has only been seen in tests. The welcome email has landed in Gmail's Promotions tab.
@@ -561,12 +562,12 @@ My observations from reading the code (not confirmed with TJ, please judge for y
 
 * There were no automated tests and no package manifest. (19 Dec 2026, `astro` branch: `npm run test:parity` serves `main` and `astro` through `wrangler dev --local` and checks screenshots, page weight, SEO, redirects, the Worker with local D1 and an email sink, and the main interactions; the report goes to `parity-out/report.md`. First run: `npx playwright install chromium webkit`. `PARITY_ONLY=worker,interactive` (any of visual, preload, seo, worker, interactive) runs only those groups. GitHub Actions (`.github/workflows/astro-checks.yml`) builds and runs the unit tests on every push to `main` or `astro`; it never deploys. 20 Dec 2026: `npm run check:site -- <address>` checks a running site using reads only (every page and scent page, sitemap, robots, the one-hour cache header, console errors on Home, the Collection and a scent page, and `/desk`), for switch day against houseofenziwa.com or against the local demo at `http://localhost:8787`. `.node-version` pins the build to Node 22, for both Cloudflare and these checks.)
 * `src/pages/find-your-scent/index.astro` is about 860 KB and 997 lines, mostly base64 images in the script. This is likely the heaviest page on first load after Home.
-* The money off email goes out 24 hours after joining to anyone with a scent and an email, even if their welcome never succeeded. The WhatsApp version requires the welcome to have been accepted.
+* ~~The money off email goes out even if the welcome never succeeded.~~ Done 20 Dec 2026: it waits for the welcome.
 * The comment on `wa_delivered_at` in the SQL says it "is what makes a friend count", but the `money_off` view counts every friend that is not marked `not_counted`, with no check on delivery.
 * The constant `FRIEND = 5000` in the Worker is never used. The 5,000 is hard coded in the SQL view.
-* In case B of `/api/join`, someone who re-joins with the same email and a different phone, from a different browser or after a day, gets `{ok:true}` but their phone is silently not changed.
+* ~~In case B a new phone from another browser was silently not saved.~~ Done 20 Dec 2026: the form tells them to message us on WhatsApp.
 * There is no migration system. The schema file is run with `IF NOT EXISTS`, so a changed column in the file will not change an existing table.
-* `Origin` must match exactly for `/api/join`. A browser or privacy tool that strips `Origin` would get a 403.
+* ~~A privacy tool that strips `Origin` got a 403.~~ Done 20 Dec 2026: `Sec-Fetch-Site: same-origin` is accepted instead.
 * Fonts load from Google Fonts on every page, including the Worker's small pages. That is a third party request, and it matters to the privacy page's wording.
 * `site.css` gives the round WhatsApp button 13px corners, `grid.js` rounds the top corners of the Collection panel while it is a frame, and `scenes.css` uses circles for dots. These are the only rounded corners I found, against the "square corners everywhere" rule (section 10). The WhatsApp button was an explicit choice in the git log ("rounded square in WhatsApp green"); the frame corners say "(TJ)" in a comment too.
 * Some images appear unused. Untracked and not referenced by any file I searched: `img/bottle-*.webp` (seven, plus `bottle-cap.webp`) and `img/pattern-relief.webp` (these look like the sources of `offer-sabo-silk.webp`). Also not found in code: `img/tile-bottle.webp` and `img/bl_00.webp`. Check before deleting, and remember the owner's rule: unused pictures are archived, not deleted.

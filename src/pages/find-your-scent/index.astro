@@ -359,7 +359,7 @@ const TXT = {
          agree:"By joining, you agree to get messages from ENZIWA on WhatsApp and email. You can stop them any time.",
          used:"This WhatsApp number is already on the list. Use the email you joined with.",
          otherPhone:"This email is already on the list with another WhatsApp number. To change it, message us on WhatsApp.",
-         phoneAbroad:c=>`This doesn't look like a number from ${c}. Pick your country, or start with + and your country code.`,
+         phoneAbroad:c=>`This doesn't look like a ${c} number. Pick your country, or start with + and your country code.`,
          failed:"That did not go through. Please check your connection and tap Join again." },
   /* Screen T (17 Dec 2026, TJ): one job only. The screen itself says where to smell the scents, so nobody waits for an answer; WhatsApp is only for booking, with her message already written. */
   thanks:{ in:"You're on the list", ask:"Now smell all 7 scents for free.",
@@ -903,14 +903,15 @@ function renderForm(){
   </div>`);
   const cs = $("fc"), showCc = ()=>{ $("ccs").textContent = cs.value+" +"+DIAL[cs.value]; $("fw").placeholder = cs.value==="UG" ? "700 000 000" : ""; };
   cs.onchange = showCc; showCc();
-  const settle = ()=>{ const v=$("fw").value; if(!/^\s*\(?(\+|00)/.test(v)) return; const r=readPhone(cs.value,v); if(r.num.length<6) return; cs.value=r.cc; $("fw").value=r.num; showCc(); };
+  const ownCode = v=>/^\s*\(?(\+|00)/.test(v);   /* typed with its own country code */
+  const settle = ()=>{ const v=$("fw").value; if(!ownCode(v)) return; const r=readPhone(cs.value,v); if(r.num.length<6) return; cs.value=r.cc; $("fw").value=r.num; showCc(); };
   $("fw").onchange = settle; $("fw").onpaste = ()=>setTimeout(settle,0);
   const bad = (id,m)=>{ $("ferr").textContent=m; $(id).focus(); };
   $("ff").onsubmit = async e=>{
     e.preventDefault(); $("ferr").textContent="";
     let nm = $("fn").value.trim(); settle(); const wa = tidyPhone(cs.value,$("fw").value), em = $("fe").value.trim().toLowerCase();
     if(!nm) return bad("fn","Please add your first name.");
-    if(!wa) return bad("fw", /^\s*\(?(\+|00)/.test($("fw").value) ? "Please check your WhatsApp number." : T.phoneAbroad(countryName(cs.value)));
+    if(!wa) return bad("fw", !$("fw").value.trim() || ownCode($("fw").value) ? "Please check your WhatsApp number." : T.phoneAbroad(countryName(cs.value)));
     if(!em) return bad("fe","Please add your email. Your details go there.");
     if(!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;.]{2,}$/.test(em)) return bad("fe","Please check your email address.");
     if(nm.length>2 && nm===nm.toUpperCase()) nm = nm.toLowerCase().replace(/(^|[\s'-])\S/g,c=>c.toUpperCase());   /* phones and browsers often fill names in capitals */

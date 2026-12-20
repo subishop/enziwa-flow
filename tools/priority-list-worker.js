@@ -110,16 +110,16 @@ async function join(req, env, url) {
 
   /* One phone and one inbox per person. A mistyped phone or email can be put right by joining again, but only on the same device within a day,
      so nobody can change someone else's details. */
-  const known = byPhone || byMail;
+  const known = byPhone || byMail, mine = p => !!device && p.device === device && minutesSince(p.quiz_at || p.created_at) < 1440;
   if (known && !known.scent && !direct) {                         // already on the list another way (old launch page, WhatsApp, in person) and now did the quiz
     if (byPhone && byMail && byPhone.id !== byMail.id) return json({ error: "phone_used" }, 409);
+    if (byMail && byMail.phone !== phone && !mine(byMail)) return json({ error: "other_phone" }, 409);   // same rule as below: nobody else changes the number (ticket 03)
     const p = await env.DB.prepare(`UPDATE people SET name=?1, phone=?2, country=?3, email=?4, email_key=?5, scent=?6, ranked=?7, dislikes=?8, agreed=?9, agreed_at=?10, quiz_at=?10,
       device=?11, net=?12, invited_by=COALESCE(invited_by, CASE WHEN ?13=code THEN NULL ELSE ?13 END), stopped_at=NULL, welcome_at=NULL, welcome_tries=0 WHERE id=?14 AND scent IS NULL RETURNING *`)
       .bind(name, phone, str(b.country, 2), email, key, scent, codes(b.ranked), codes(b.dislikes), agreed, now(), device || null, net, by || null, known.id).first();
     if (p) await welcome(env, p, site);
     return json({ ok: true });
   }
-  const mine = p => !!device && p.device === device && minutesSince(p.quiz_at || p.created_at) < 1440;
   if (byMail) {                                        // this email is already on the list
     // a new phone from someone else's browser could be anyone: keep the number, and the form says to message us (ticket 03)
     if (byMail.phone !== phone && !mine(byMail)) return json({ error: "other_phone" }, 409);
@@ -257,7 +257,8 @@ async function offer(env, p, site, only = {}) {
 async function sendWaiting(env) {
   const site = env.SITE, all = async (q, ...v) => (await env.DB.prepare(q).bind(...v).all()).results, canWA = !!env.YCLOUD_KEY, canMail = !!env.RESEND_KEY;
   if (canWA) for (const p of await all("SELECT * FROM people WHERE scent IS NOT NULL AND wa_welcome_at IS NULL AND wa_failed_at IS NULL AND stopped_at IS NULL AND wa_welcome_tries<?1 ORDER BY id LIMIT 5", MAX_TRIES)) await welcome(env, p, site, { mail: false });
-  if (canMail) for (const p of await all("SELECT * FROM people WHERE (scent IS NOT NULL OR welcome_tries>0) AND email IS NOT NULL AND welcome_at IS NULL AND stopped_at IS NULL AND welcome_tries<?1 ORDER BY id LIMIT 5", MAX_TRIES)) await welcome(env, p, site, { wa: false });
+  if (canMail) for (const p of await all(// no-scent rows only once their own welcome was tried and failed: people from the old launch page or before 20 Dec 2026 have 0 tries and stay quiet
+    "SELECT * FROM people WHERE (scent IS NOT NULL OR welcome_tries>0) AND email IS NOT NULL AND welcome_at IS NULL AND stopped_at IS NULL AND welcome_tries<?1 ORDER BY id LIMIT 5", MAX_TRIES)) await welcome(env, p, site, { wa: false });
   if (env.OFFER_MESSAGES !== "on") return;
   const before = new Date(Date.now() - Number(env.OFFER_AFTER_HOURS || 24) * 3600e3).toISOString();
   if (canWA) for (const p of await all("SELECT * FROM people WHERE scent IS NOT NULL AND COALESCE(quiz_at,created_at)<?1 AND wa_welcome_at IS NOT NULL AND wa_failed_at IS NULL AND wa_offer_at IS NULL AND stopped_at IS NULL AND wa_offer_tries<?2 ORDER BY id LIMIT 5", before, MAX_TRIES)) await offer(env, p, site, { mail: false });
