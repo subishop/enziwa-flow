@@ -4,6 +4,8 @@ Written 18 December 2026 for Rannie, who has been asked to look the code over an
 
 Everything below comes from reading the code in this repo. Where I could not confirm something from the code, it is marked **To confirm**.
 
+**Updated 20 Dec 2026:** the Astro rebuild is live on houseofenziwa.com. Sections 2 to 4 describe the current setup. Agents start from `AGENTS.md`; `docs/agents/getting-started.md` and `docs/agents/codebase-map.md` are the short working versions of sections 3 and 4.
+
 ## Contents
 
 1. What this is
@@ -33,7 +35,7 @@ The site does four jobs for the business:
 
 Behind it there is one small Cloudflare Worker that saves the list, sends the welcome email and a "money off" email a day later, and serves TJ's private sales page at `/desk`. There is no shop and no payments on the site. Orders are taken on WhatsApp.
 
-The front end is plain HTML, CSS and JavaScript. (19 Dec 2026, `astro` branch: the pages are now built by Astro from `src/` with npm, and `npm run test:parity` compares the build against `main`; see the end of section 9.)
+The pages are built by Astro (static output, nothing rendered per request) from `src/`; the behaviour is plain JavaScript in `public/assets/`, loaded as is. Live since 20 Dec 2026.
 
 ---
 
@@ -42,12 +44,14 @@ The front end is plain HTML, CSS and JavaScript. (19 Dec 2026, `astro` branch: t
 | Thing | Value |
 |---|---|
 | Live site | https://houseofenziwa.com |
-| Test site | https://subishop.github.io/enziwa-flow/ (GitHub Pages, noindexed, the join form never sends) |
-| Repo | `subishop/enziwa-flow` on GitHub |
-| Branch `main` | Feeds the test site. Anyone may push to it. |
-| Branch `live` | Feeds the real site. Only TJ decides when `main` goes to `live`. |
-| Hosting (live) | One Cloudflare Worker named `enziwa`. It serves this whole folder as static assets and runs the worker code first only for `/api/*`, `/stop`, `/desk` and `/desk/*`. |
-| Deploys | Cloudflare's own build, connected to the GitHub repo, publishes from `live`. Static files and Worker code go out together in one deploy. Nobody deploys from a laptop (the laptop is not logged in to wrangler). |
+| Test site | None. Try changes locally with `npm run demo`: the whole site, the real Worker, a local database, and an email sink that prints every email. GitHub Pages is still switched on for `main` but shows 404, because `main` now holds source code; TJ can switch it off in the repo's Settings → Pages. |
+| Repo | `subishop/enziwa-flow` on GitHub (public) |
+| Branch `main` | TJ's working branch. Everything released comes from here. Pushing it deploys nothing. |
+| Branch `astro` | Rannie's working branch. It reaches `main` through a pull request merged with "Create a merge commit". |
+| Branch `live` | Production: every push deploys. Only a person releases it, from `main` (section 4). |
+| Hosting (live) | One Cloudflare Worker named `enziwa`. It serves the built `dist/` folder as static assets and runs the Worker code first only for `/api/*`, `/stop`, `/desk` and `/desk/*`. |
+| Deploys | Cloudflare Workers Builds, connected to this repo, production branch `live`, root `/`. Build command `npm ci && npm run build`; deploy command `npx wrangler deploy -c tools/priority-list-wrangler.toml`; version command `npx wrangler versions upload -c tools/priority-list-wrangler.toml`. Node 22, from `.node-version`. Builds for non-production branches are off. The Production and Previews Base tabs share these settings. Static files and Worker code go out together; nobody deploys from a laptop. |
+| Build token | "Workers Builds - 2026-12-20 19:27", made by Rannie on 20 Dec 2026 after the old one turned out deleted. It belongs to Rannie's Cloudflare login: if that login loses access, builds fail until someone makes a new one (`enziwa` → Settings → Builds → API token → Create new token). |
 | Domain | houseofenziwa.com. Registered at Namecheap. DNS has been on Cloudflare since 17 Dec 2026. |
 | Email in | `contact@` and `accounts@` are forwarded by Cloudflare Email Routing to TJ's Gmail. |
 | Email out | Resend, free plan (100 a day, 3,000 a month). The Worker sends over Resend's HTTP API. From address: `ENZIWA <contact@houseofenziwa.com>`. |
@@ -56,9 +60,7 @@ The front end is plain HTML, CSS and JavaScript. (19 Dec 2026, `astro` branch: t
 | Timer | Cron `*/15 * * * *` (every 15 minutes). |
 | Secrets | Only `RESEND_KEY` is set (a Worker secret, never in the repo). `YCLOUD_KEY` and `YCLOUD_WEBHOOK_SECRET` are planned for WhatsApp and not set. |
 | WhatsApp | WhatsApp Business number +256 773 344 075 (`wa.me/256773344075`). Customers reach TJ there. |
-| Who owns what | TJ owns the GitHub account `subishop`, the Cloudflare account, Namecheap, Resend and the WhatsApp number. Rannie has write access to the repo and is an Administrator on the Cloudflare account. |
-
-**To confirm (Cloudflare dashboard):** open Workers and Pages, then `enziwa`, then Settings, then Build. Note down the connected repo, the production branch (should be `live`), the root directory, and the build and deploy commands. There is no wrangler config at the repo root. The only one is `tools/priority-list-wrangler.toml`, and its `directory = ".."` points up to the site folder, so the build must point at that file (probably something like `npx wrangler deploy -c tools/priority-list-wrangler.toml`). I could not read the dashboard from here, so the exact settings are unconfirmed. Please write what you find into this section.
+| Who owns what | TJ owns the GitHub account `subishop`, the Cloudflare account, Namecheap, Resend and the WhatsApp number. Rannie has write access to the repo (not admin, so not its settings) and is an Administrator on the Cloudflare account. |
 
 **To confirm:** that the production D1 schema matches `tools/priority-list-table.sql`. The file uses `CREATE ... IF NOT EXISTS`, and there is no migration system, so columns added over time would have been applied by hand.
 
@@ -66,55 +68,50 @@ The front end is plain HTML, CSS and JavaScript. (19 Dec 2026, `astro` branch: t
 
 ## 3. Folder and file map
 
-Diagram A (at the start of section 4) shows how the services connect. This section is the file by file map.
-
-### Generated versus hand edited
-
-`tools/build_pages.py` is the one build script. It does two different things:
-
-* **Writes whole files** (do not edit these by hand, your edits will be overwritten): `index.html` (Home), `collection/index.html`, `scents/<slug>/index.html` (seven pages), `quiz/index.html`, `privacy.html`, `terms.html` (the last three are small redirect pages), `sitemap.xml`, `robots.txt`.
-* **Refreshes only marked blocks** inside pages that have their own hand written content: `about/index.html`, `find-your-scent/index.html`, `privacy/index.html`, `terms/index.html`. The blocks are `<!--site:head-->...<!--/site:head-->`, `<!--site:menu-->...<!--/site:menu-->` and `<!--site:js-->...<!--/site:js-->`. Everything outside those markers is hand edited. The script asserts that each marker appears exactly once.
-
-The seven scents' names, numbers, notes and descriptions are **not** in `build_pages.py`. The script reads them out of `assets/scenes.js` with a regex (the `BL` list), so `scenes.js` is the single source. If you reformat the `{n:..,name:"..",top:[..],heart:[..],base:[..], desc:".."` lines in `scenes.js`, the regex will stop matching and the script will fail its assertion that it found seven scents.
+Diagram A (at the start of section 4) shows how the services connect. `docs/agents/codebase-map.md` names the modules and lists every place each kind of change touches (a new page, a new scent, emails, the database); this section is the overview.
 
 ### Top level
 
 | Path | What it is |
 |---|---|
-| `index.html` | Home. **Generated.** Hero scene plus the Collection grid. |
-| `collection/index.html` | The Collection page (grid of seven bottles). **Generated.** |
-| `scents/<slug>/index.html` | One page per scent. **Generated.** Slugs: `tamu-orchard`, `velvet-zawadi`, `ruby-oba`, `oud-panga`, `omeya-dew`, `timbila-truffle-royale`, `sabo-silk`. |
-| `about/index.html` | About page ("Our Own Story", with a Listen button). Hand edited, marked blocks refreshed. |
-| `find-your-scent/index.html` | The quiz and the join form, one large file (about 860 KB, mostly base64 images). Hand edited, marked blocks refreshed. |
-| `quiz/index.html` | Redirect to `find-your-scent/`. **Generated.** Kept because the address `houseofenziwa.com/quiz` has been given out. |
-| `privacy/index.html`, `terms/index.html` | Legal pages. Hand edited, marked blocks refreshed. |
-| `privacy.html`, `terms.html` | Redirects to the folders above. **Generated.** |
-| `sitemap.xml`, `robots.txt` | **Generated.** `robots.txt` disallows `/desk`, `/api/` and `/stop`. |
-| `favicon.ico` | Browser icon. |
-| `.assetsignore` | Tells Cloudflare which files not to publish: `.git`, `.nojekyll`, `.assetsignore`, `README.md`, `tools`. So this guide and the tools folder are not public on the live site. |
-| `.nojekyll` | Stops GitHub Pages from running Jekyll on the test site. |
-| `README.md` | This file. |
+| `src/` | What Astro builds the pages from (below). |
+| `public/` | Copied into the site as is: scripts, styles, pictures, sounds, and the serving rules (below). |
+| `dist/` | The built site. **Generated** by `npm run build`, not in git. This is what Cloudflare serves. |
+| `tools/` | The Worker, the database schema, the Worker config, and helper scripts (below). |
+| `tests/` | Unit tests and the parity suite (`tests/parity/`). |
+| `archive/` | Retired pictures and files, kept rather than deleted (owner's rule). |
+| `AGENTS.md`, `docs/agents/` | Instructions for coding agents. |
+| `.githooks/pre-push` | Refuses pushes to `live` (and on Rannie's machine to `main`, through `git config enziwa.protect "main live"`). Turn it on per copy with `git config core.hooksPath .githooks`. |
+| `.github/workflows/astro-checks.yml` | GitHub checks on every push to `main` or `astro`: build, Worker dry run, unit tests. Never deploys. |
+| `package.json`, `package-lock.json`, `astro.config.mjs`, `.node-version` | The build: Astro, Wrangler and Playwright, Node 22. |
 
-### `assets/`
+### `src/`
 
-| File | What it does |
+| Path | What it is |
 |---|---|
-| `site.js` | Shared by every page: the side menu, the one call to action setting (`CTA`), the WhatsApp round button on phones, the Home logo that shrinks into the header, the offer pop-up (`offerPop`), and a script that adds `noindex` when the host is `github.io` or `workers.dev`. |
-| `site.css` | Shared styles: top bar, menu, offer pop-up, WhatsApp button, small pages. |
-| `scenes.js`, `scenes.css` | The scene engine: Home hero, the scent pages, the About scene. About 1,700 lines. It holds the seven scents' data, the layered scene pictures, the sprite sheet loader, the spray and glass effects (canvas and WebGL), the notes pop-up and the Listen buttons. |
-| `grid.js`, `grid.css` | The Collection grid, the Home "frame dive" scroll effect, and the tap on a bottle (cap lifts, spray, scene reveal, then the scent page opens). |
-| `logo.svg`, `icon-180.png`, `icon-512.png` | Brand logo and icons. |
-| `email-logo-cream.png`, `email-logo-dark.png` | Logos used inside emails and on the Worker's small pages. Chosen by the scent's ink colour. |
-| `share-*.jpg` | Link preview pictures (one per page). They are jpg on purpose: WhatsApp and Facebook do not reliably show webp. |
-| `voice-<slug>.mp3` (seven), `our-own-story.mp3` | The spoken text behind the Listen buttons. Only fetched when pressed. |
+| `data/scents.json` | The seven scents: number, name, slug, description, notes, colours, order, share picture. The pages, the menu, the sitemap and the Worker all read it. The schema in `content.config.ts` fails the build on a bad entry. |
+| `data/site.ts` | Business constants shared by the pages and the Worker: price, money off (`FRIEND_OFF`, `MOST_OFF`), contact details, and the cache tags (section 4). |
+| `pages/` | One file per address: `index.astro` (Home), `collection/`, `scents/[slug].astro` (all seven scent pages), `about/`, `find-your-scent/` (the quiz and the join form), `privacy/`, `terms/`, and `sitemap.xml.ts`. |
+| `layouts/BaseLayout.astro`, `components/` | The shared page frame: head and SEO tags (`SeoHead`), top bar and menu (`TopbarAndMenu`), the Collection grid markup. |
 
-### `img/`
+### `public/`
 
-One flat folder, all WebP except `couple-breath.webm`. Rule from the owner: new pictures are made elsewhere and moved here only when TJ says put it on the site; unused ones are archived, not deleted. Groups you will see:
+| Path | What it is |
+|---|---|
+| `assets/site.js`, `site.css` | Shared by every page: the side menu, the one call to action setting (`CTA`), the WhatsApp round button on phones, the Home logo that shrinks into the header, the offer pop-up (`offerPop`), and `noindex` on `github.io` or `workers.dev` hosts. |
+| `assets/scenes.js`, `scenes.css` | The scene engine: Home hero, the scent pages, the About scene. About 1,700 lines. It still keeps its own copy of the scents' scene data (`BL`, `SLUGS`), separate from `scents.json`. |
+| `assets/grid.js`, `grid.css` | The Collection grid, the Home "frame dive" scroll effect, and the tap on a bottle into a scent page. |
+| `assets/` (other) | Logos and icons, email logos, `share-*.jpg` link previews (jpg on purpose, for WhatsApp and Facebook), `voice-<slug>.mp3` and `our-own-story.mp3`. |
+| `img/` | All pictures, flat (see the groups below). |
+| `_headers` | Browsers keep `/img/*` and `/assets/*` for one hour; pages are always checked. |
+| `_redirects` | Old addresses: `/quiz` and `/quiz/` to `/find-your-scent/`, `/privacy.html` and `/terms.html` to their folders. |
+| `robots.txt`, `favicon.ico` | As named. `robots.txt` disallows `/desk`, `/api/` and `/stop`. |
+
+Picture groups in `public/img/`. Rule from the owner: new pictures are made elsewhere and moved here only when TJ says put it on the site; unused ones are archived, not deleted.
 
 * `<slug>-sky.webp`, `<slug>-sky-tall.webp`, `<slug>-fg.webp`: scene layers (see section 8). "Tall" is for portrait phones.
 * `<note>.webp` and `<note>-depth.webp` (and `-wide` variants): the ingredient pictures in each scent's notes pop-up, with a depth map for the parallax effect.
-* `sheet-*.webp`: sprite sheets (bottle spin, spray mist, reveal masks). See section 8.
+* `sheet-*.webp`: sprite sheets (spray mist, reveal masks). See section 8.
 * `collection-*.webp`, `tile-*.webp`, `scent-bottle-*.webp`, `glass-*.webp`: the Collection grid, tap animation and the glass bottle effects.
 * `offer-sabo-silk.webp`, `offer-sabo-silk-phone.webp`: the pop-up pictures.
 * `couple-breath.webm`, `couple-still.webp`: the Home hero clip and its still.
@@ -123,11 +120,13 @@ One flat folder, all WebP except `couple-breath.webm`. Rule from the owner: new 
 
 | File | What it is |
 |---|---|
-| `build_pages.py` | The build script (see above). Needs only Python 3, no packages. |
 | `priority-list-worker.js` | The Cloudflare Worker (section 6). |
 | `priority-list-table.sql` | The D1 schema (section 7). |
-| `priority-list-wrangler.toml` | Worker config: name, assets folder, run-first routes, D1 binding, rate limit, cron, variables. |
-| `make_sheets.py`, `render_server.py`, `cut_note.py` | **Picture pipeline helpers, not part of the site build.** `make_sheets.py` packs animation frames into the `sheet-*.webp` files (needs Pillow and the original frames, which are not in this repo). `render_server.py` is a small Blender render server for a RunPod GPU. `cut_note.py` cuts an ingredient photo out of its background (needs OpenCV, NumPy, Pillow and a background removal model). You can ignore all three for a code review. |
+| `priority-list-wrangler.toml` | Worker config: name, assets folder (`../dist`), run-first routes, D1 binding, rate limit, cron, variables. |
+| `local_demo.mjs` | `npm run demo`. |
+| `site_check.mjs` | `npm run check:site -- <address>`: a read-only health check of a running site (every page, sitemap, robots, cache header, console errors, `/desk`). |
+| `check_sql_sync.mjs`, `check_asset_versions.mjs` | Build-time checks: the money off numbers in the SQL view match `site.ts`; every picture, clip and sound address carries `?v=`. |
+| `optimize_images.py`, `make_sheets.py`, `render_server.py`, `cut_note.py` | **Picture pipeline helpers, not part of the build.** `make_sheets.py` packs animation frames into `sheet-*.webp` (the source frames are not in this repo). `render_server.py` is a Blender render server for a RunPod GPU. `cut_note.py` cuts an ingredient photo out of its background. |
 
 ---
 
@@ -140,20 +139,22 @@ flowchart LR
   V["Visitor"] --> DNS["Cloudflare DNS<br/>houseofenziwa.com"]
   NC["Namecheap<br/>registrar only"] -. "nameservers point to Cloudflare" .-> DNS
   subgraph CF["Cloudflare account"]
-    DNS --> W["Worker enziwa<br/>static files + API"]
+    DNS --> W["Worker enziwa<br/>dist/ files + API"]
     W --> D1[("D1 database<br/>enziwa-priority-list")]
     ER["Email Routing<br/>contact@ and accounts@"]
-    BLD["Cloudflare build<br/>from branch live"]
+    BLD["Workers Builds<br/>npm ci && npm run build<br/>from branch live"]
   end
   DNS -. "mail for the domain" .-> ER
   ER --> GM["TJ's Gmail"]
   W -->|"HTTP API"| RS["Resend<br/>email out"]
   RS --> IN["Customer inbox"]
   subgraph GH["GitHub repo subishop/enziwa-flow"]
-    MAIN["branch main"]
-    LIVE["branch live"]
+    ASTRO["branch astro<br/>Rannie"]
+    MAIN["branch main<br/>TJ"]
+    LIVE["branch live<br/>production"]
   end
-  MAIN --> GP["GitHub Pages<br/>test site"]
+  ASTRO -->|"pull request"| MAIN
+  MAIN -->|"a person releases"| LIVE
   LIVE --> BLD
   BLD -->|"deploys files and worker together"| W
   V -->|"wa.me links"| WA["WhatsApp Business<br/>+256 773 344 075"]
@@ -165,41 +166,60 @@ flowchart LR
 
 ### The steps
 
-1. **Edit** files in the repo. Hand edited pages and `assets/` can be edited directly. Never hand edit the generated files listed in section 3.
-2. **Raise `V`** in `tools/build_pages.py` if you changed anything inside `assets/`. See the cache tag rule below.
-3. **Run the build:** `python tools/build_pages.py` from the repo root. It rewrites the generated pages, the marked blocks, `sitemap.xml` and `robots.txt`. Check `git diff` afterwards. Changes you did not expect usually mean the regex on `scenes.js` or a marker moved.
-4. **Push `main`:** `git push origin main`. GitHub Pages rebuilds the test site in about a minute (legacy build from `main`). Anyone with write access may do this without asking.
-5. **Check the test page** at https://subishop.github.io/enziwa-flow/ on a phone and a computer. Remember the test page's join form never sends anything (`TEST_SITE` in `find-your-scent/index.html`), so you cannot test sign ups there. Add `?popup=1` to any address to see the pop-up at once.
-6. **TJ says go.** Only TJ decides when `main` goes live.
-7. **Publish:** `git push origin main:live`. Cloudflare's build sees the push to `live` and deploys the static files and the Worker code together.
-8. **Check the live site** after a few minutes: https://houseofenziwa.com. Look at Home, a scent page, the quiz, and the menu. A real sign up has to be tested on the live site, with a real email address, because the test site does not send.
+1. **Edit** on your branch: `main` for TJ, `astro` for Rannie. `docs/agents/codebase-map.md` says which files a change touches.
+2. **Raise the cache tag** if you changed a file in `public/assets/` (the cache tag rule below).
+3. **Try it locally:** `npm run demo`, then open `http://localhost:8787`. Sign ups work there and every email prints in the terminal. Add `?popup=1` to any address to see the pop-up at once.
+4. **Check it:** `npm run build`, `node --test tests/*.mjs`, and before a release `npm run test:parity` (about 15 minutes; report in `parity-out/report.md`).
+5. **Push your branch.** It deploys nothing; GitHub runs the checks.
+6. **Rannie's work goes to `main`** through a pull request from `astro`, merged with **"Create a merge commit"**. Afterwards `astro` is brought level with `git pull origin main`. (Squash or rebase would make `main` and `astro` disagree, and the release would be refused.)
+7. **TJ says go.** Only TJ decides when `main` goes live.
+8. **Release**, by a person, at a quiet time, not at :00, :15, :30 or :45 (when the email timer runs). First note the active version at the top of Cloudflare → `enziwa` → Deployments: it is the rollback target. Then:
+   ```
+   git fetch origin
+   git push --no-verify origin origin/main:live
+   ```
+   It must be a fast-forward. If git refuses it, stop: `live` has something `main` lacks.
+9. **Check the live site** once the Cloudflare build is green (about a minute): `npm run check:site -- https://houseofenziwa.com` must print **PASS 20/20**. After a change to the quiz or the Worker, also do one real sign up with your own email.
+
+### Rolling back
+
+1. **First, the dashboard:** Cloudflare → `enziwa` → Deployments → `…` on the previous version → Rollback. Instant and needs no build. The database is shared, so no sign ups are lost.
+2. **Then fix it in git:** revert the change on `main` and release again. Releasing `main` later would otherwise bring the broken version back.
+3. Going back to the **pre-Astro site** permanently (`live` at `24dd9b6`) also needs the build command set back to None at the same time, because that code has no `package.json` and its build would fail.
+
+### Safe order for production changes
+
+* Change Cloudflare settings **before** the push that needs them. Saving a setting starts no build; only a push to `live` does.
+* Branches move one way: `astro` → `main` → `live`, always fast-forward on `live`.
+* A database change goes in before the code that uses it, and only adds columns or tables, so the previous version still works after a rollback (`docs/agents/codebase-map.md`, "Database").
 
 ### Diagram B: publishing flow
 
 ```mermaid
 flowchart TD
-  A["Edit files"] --> B{"Changed anything<br/>in assets?"}
-  B -- "yes" --> C["Raise V in build_pages.py"]
-  B -- "no" --> D["Run build_pages.py"]
+  A["Edit on your branch"] --> B{"Changed anything<br/>in public/assets?"}
+  B -- "yes" --> C["Raise the cache tag<br/>in src/data/site.ts"]
+  B -- "no" --> D["npm run demo<br/>and the checks"]
   C --> D
-  D --> E["git push origin main"]
-  E --> F["GitHub Pages rebuilds<br/>the test site"]
-  F --> G["Check the test page"]
-  G --> H{"TJ says go?"}
+  D --> E["Push your branch"]
+  E --> F{"Rannie's work?"}
+  F -- "yes" --> G["Pull request astro to main<br/>Create a merge commit"]
+  F -- "no" --> H{"TJ says go?"}
+  G --> H
   H -- "no" --> A
-  H -- "yes" --> I["git push origin main:live"]
-  I --> J["Cloudflare build runs<br/>from branch live"]
-  J --> K["Worker enziwa deployed<br/>files and code together"]
-  K --> L["Check houseofenziwa.com"]
+  H -- "yes" --> I["Person: git push --no-verify<br/>origin origin/main:live"]
+  I --> J["Workers Builds runs<br/>from branch live"]
+  J --> K["npm run check:site<br/>20/20 PASS"]
 ```
 
 *Caption: the path from an edit to the live site, with TJ's approval as the only gate.*
 
 ### The cache tag rule
 
-* `V` in `build_pages.py` is the cache tag for every file in `assets/` (`site.js`, `site.css`, `scenes.js`, `scenes.css`). The script writes it into each page as `?v=<V>` (currently 68). Raise it whenever any of those files change, otherwise returning visitors keep the old files.
-* `GV` is a separate tag for only `assets/grid.js` and `assets/grid.css`, and for the Collection bottle pictures that the grid markup loads. Raise it when you change those. (Currently 43.)
-* Pictures in `img/` are **not** covered by `V`. Where a picture is replaced, the code carries its own tag on the file name, for example `?v=orchard1`, `?v=22` or `?v=2` inside `scenes.js` and `site.js`. If you replace a picture without changing the file name, change its tag in the code too. (19 Dec 2026, `astro` branch: `public/_headers` lets browsers keep `img/` and `assets/` files for an hour, and `npm run build` fails on a picture, clip or sound address in `src/` or `public/assets/` without `?v=`; `tools/check_asset_versions.mjs` lists the few allowed exceptions.)
+* The tags live in `src/data/site.ts` and are written into every page as `?v=<tag>`. Raise one whenever a file it covers changes, otherwise returning visitors keep the old file for up to an hour (`public/_headers`).
+* `ASSET_V` (currently 71): `site.js`, `site.css`, `scenes.js`, `scenes.css`.
+* `GRID_V` (currently 44): `grid.css` and the Collection bottle pictures. `GRID_JS_V` (currently 46): `grid.js` only.
+* Pictures in `public/img/` carry their own tag in the code, for example `?v=orchard2`. If you replace a picture without changing its file name, change its tag too. `npm run build` fails on a picture, clip or sound address without `?v=`; `tools/check_asset_versions.mjs` lists the few allowed exceptions.
 
 ---
 
@@ -229,7 +249,7 @@ flowchart TD
 
 *Caption: what a visitor sees from arrival to booking, and which emails follow. Joiners without the quiz skip both emails.*
 
-### 5.1 The pop-up (`offerPop` in `assets/site.js`)
+### 5.1 The pop-up (`offerPop` in `public/assets/site.js`)
 
 * Shows once, after **20 seconds** (`WAIT`) of the visitor looking around, then not again for **14 days** (`REST`). The time of the last showing is kept in `localStorage` under `enziwa-offer`.
 * Never shown on `/find-your-scent/`, `/privacy/` or `/terms/`. Never shown if `localStorage` has `enziwa-joined` (set after a successful join).
@@ -238,7 +258,7 @@ flowchart TD
 * Two choices: **Join the list** goes to `find-your-scent/?join=1` (the form alone, no quiz). **Take the quiz** goes to `CTA.url` (`find-your-scent/`). No "no thanks" button. The X, the dimmed background or Escape closes it. Phones get the `-phone` picture (`max-width: 700px`).
 * All the words and timing are in that one function.
 
-### 5.2 The quiz (`find-your-scent/index.html`)
+### 5.2 The quiz (`src/pages/find-your-scent/index.astro`)
 
 * Every person sees five steps, in the order set by `ORDER` near the top of the script: style photos (sets a "lane" A to D), "Is there a smell you don't like?" (a checklist that takes `DISLIKE_PENALTY`, 2 points, off each scent a ticked box covers), a presence question depending on the lane, one random question (lane scene question or one of two other versions; `?q4=1`, `?q4=2`, `?q4=3` force it for testing), and a final "duel" between the two highest scents (`DUEL_POINTS`, 3).
 * The winner is shown as the result, with a turning bottle and the scent's scene.
@@ -252,7 +272,7 @@ flowchart TD
 * **Direct join:** `?join=1` makes the form the first screen (`state.step` starts at `"form"` instead of `"start"`) and sends `direct: true`. No scent, no ranking, no dislikes, no Back link.
 * **Friend link:** `?from=<SCENT CODE>&by=<CODE>`. `from` (a scent code such as `SS`) shows a line on the start and result screens ("Sabo Silk sent you this"). `by` is cleaned to four characters from the allowed alphabet and sent as `invitedBy`. A direct join ignores `by`.
 * **Device mark:** a random 32 hex string stored in `localStorage` as `enziwa-device` and sent with every join. The Worker uses it to allow a person to correct a typo (section 6) and to flag friends who joined from the same phone.
-* **On the test site** (`github.io`, `localhost`, `127.*`) `sendLead` returns success without sending anything.
+* **On a `github.io` address** `sendLead` returns success without sending anything (left from the old test site). On `localhost` (`npm run demo`) sign ups go to the local Worker.
 * A 409 from the Worker is shown as "This WhatsApp number is already on the list. Use the email you joined with." Any other failure shows "That did not go through...".
 
 ### 5.4 Thank you screen
@@ -519,9 +539,9 @@ Please do not "clean these up" blindly. Most were tuned by eye against phone and
 * **Home hero.** The couple video is fetched whole and turned into a blob so the breath animation can show any frame at once. Apple WebKit (Safari, and every browser on iPhone and iPad) cannot draw the clip's VP9 transparency, so `scenes.js` skips fetching it there and the couple stay as the still picture (`APPLE_WEBKIT` / `COUPLE_CLIP`). The couple box is scaled 1.53 and dropped 29.5 percent of the screen by comment, and the breath timing (`PER`, 9.4 s) drives the spray, the sprayer puff and the couple together.
 * **The frame dive (`grid.js`).** The Collection panel rises over the pinned hero as you scroll. Its length `D` is shared with the logo in `site.js` (`ENZ.frameD`), so the logo settling into the header and the panel filling the screen are one move. The track height comes from `grid.css` (`html.frame-on`). Reduced motion turns it off.
 * **Glass bottle (WebGL).** The tap and the quiz bottle bend the picture behind through a glass map (`glass-layers.webp`, `glass-bend.webp`). It is the most fragile part and it is untested on old phones.
-* **Quiz page.** `find-your-scent/index.html` embeds the start screen art, the style photos and the pattern as base64 inside the script. It is deliberate (no waiting for pictures on the quiz) but it makes the file hard to diff. The pattern is turned into a faint pressed look on a canvas (`makeWall`).
-* **Scent numbers.** The scents keep their numbers in the wider catalogue (2, 3, 13, 31, 34, 36, 37). `SLUG` in `site.js` maps number to page, and old links like `/#13` are redirected by a script that `build_pages.py` writes into Home. **Public addresses are permanent: never rename a folder or slug.** Links with these addresses have been sent in WhatsApp messages and search results.
-* **Duplicated numbers.** The scent codes, names and colours exist in the Worker (`SCENTS`) and in the quiz (`SCENTS`) and in `scenes.js`. The price (100,000) is in `PRICE` in `build_pages.py`, in the terms page text and in the pop-up and Home copy. The 5K and 20K rules appear in the SQL view, the Worker (`MOST`), the emails, the pop-up and the privacy and terms pages. Change one and check the rest.
+* **Quiz page.** `src/pages/find-your-scent/index.astro` embeds the start screen art, the style photos and the pattern as base64 inside the script. It is deliberate (no waiting for pictures on the quiz) but it makes the file hard to diff. The pattern is turned into a faint pressed look on a canvas (`makeWall`).
+* **Scent numbers.** The scents keep their numbers in the wider catalogue (2, 3, 13, 31, 34, 36, 37). `SLUG` in `site.js` maps number to page, and old links like `/#13` are redirected by a script in `src/pages/index.astro`. **Public addresses are permanent: never rename a folder or slug.** Links with these addresses have been sent in WhatsApp messages and search results.
+* **Duplicated numbers.** The scent codes, names and colours exist in the Worker (`SCENTS`) and in the quiz (`SCENTS`) and in `scenes.js`. The price (100,000) is in `PRICE` in `src/data/site.ts`, in the terms page text and in the pop-up and Home copy. The 5K and 20K rules appear in the SQL view, the Worker (`MOST`), the emails, the pop-up and the privacy and terms pages. Change one and check the rest.
 
 ---
 
@@ -534,13 +554,13 @@ From the owner's notes:
 * **Safari and iPhone.** The couple `webm` has no transparency on iPhone and Safari.
 * **Joiners without the quiz get no emails.** Three emails for them were proposed, none written.
 * **WhatsApp automation is asleep** (no `YCLOUD_KEY`), until the business is registered or a spare number is used.
-* **No end to end test of a real sign up on the live site** was recorded at the time of writing.
+* ~~No end to end test of a real sign up on the live site.~~ Done 20 Dec 2026: Rannie's real quiz sign up got the welcome email in the Gmail Inbox within minutes.
 * The first real money off email has only been seen in tests. The welcome email has landed in Gmail's Promotions tab.
 
 My observations from reading the code (not confirmed with TJ, please judge for yourself):
 
-* There were no automated tests and no package manifest. (19 Dec 2026, `astro` branch: `npm run test:parity` serves `main` and `astro` through `wrangler dev --local` and checks screenshots, page weight, SEO, redirects, the Worker with local D1 and an email sink, and the main interactions; the report goes to `parity-out/report.md`. First run: `npx playwright install chromium webkit`. `PARITY_ONLY=worker,interactive` (any of visual, preload, seo, worker, interactive) runs only those groups. GitHub Actions (`.github/workflows/astro-checks.yml`) builds and runs the unit tests on every push to `astro`; it never deploys. 20 Dec 2026: `npm run check:site -- <address>` checks a running site using reads only (every page and scent page, sitemap, robots, the one-hour cache header, console errors on Home, the Collection and a scent page, and `/desk`), for switch day against houseofenziwa.com or against the local demo at `http://localhost:8787`. `.node-version` pins the build to Node 22, for both Cloudflare and these checks.)
-* `find-your-scent/index.html` is about 860 KB and 997 lines, mostly base64 images in the script. This is likely the heaviest page on first load after Home.
+* There were no automated tests and no package manifest. (19 Dec 2026, `astro` branch: `npm run test:parity` serves `main` and `astro` through `wrangler dev --local` and checks screenshots, page weight, SEO, redirects, the Worker with local D1 and an email sink, and the main interactions; the report goes to `parity-out/report.md`. First run: `npx playwright install chromium webkit`. `PARITY_ONLY=worker,interactive` (any of visual, preload, seo, worker, interactive) runs only those groups. GitHub Actions (`.github/workflows/astro-checks.yml`) builds and runs the unit tests on every push to `main` or `astro`; it never deploys. 20 Dec 2026: `npm run check:site -- <address>` checks a running site using reads only (every page and scent page, sitemap, robots, the one-hour cache header, console errors on Home, the Collection and a scent page, and `/desk`), for switch day against houseofenziwa.com or against the local demo at `http://localhost:8787`. `.node-version` pins the build to Node 22, for both Cloudflare and these checks.)
+* `src/pages/find-your-scent/index.astro` is about 860 KB and 997 lines, mostly base64 images in the script. This is likely the heaviest page on first load after Home.
 * The money off email goes out 24 hours after joining to anyone with a scent and an email, even if their welcome never succeeded. The WhatsApp version requires the welcome to have been accepted.
 * The comment on `wa_delivered_at` in the SQL says it "is what makes a friend count", but the `money_off` view counts every friend that is not marked `not_counted`, with no check on delivery.
 * The constant `FRIEND = 5000` in the Worker is never used. The 5,000 is hard coded in the SQL view.
@@ -563,8 +583,8 @@ The code must respect these. I checked the visible text, and found none broken, 
 * Square corners everywhere. Titles are Jost Light; buttons and labels are Jost.
 * Colours: blue `#116B9E`, cream `#F2EACF`, accent orange `#FF5A1F`. (The Worker's small pages use `#11699D` for the page blue and the quiz and emails use `#173244` for ink.)
 * Never claim how long a scent lasts.
-* Test page first. Live only on TJ's word.
-* Do not push `main` to `live` yourself. Anyone may push `main`; only TJ decides when it goes to `live`.
+* Try it locally first (`npm run demo`). Live only on TJ's word.
+* TJ works on `main`, Rannie on `astro`. Only TJ decides when `main` goes to `live`, and a person (never an agent) does the release.
 * Talk about a visible change with TJ before building it. His own lesson from this project: do not build something customers will see without agreeing the look.
 * Keep the copy short and plain. TJ wants one job per screen.
 
