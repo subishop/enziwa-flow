@@ -25,6 +25,8 @@ npx playwright install chromium webkit   # browsers for the tests
 
 An existing copy: `git fetch origin && git checkout <your branch> && git pull --ff-only origin <your branch> && git config core.hooksPath .githooks && npm ci`. If git refuses because of local changes, stop and show them to a person; they may be work in progress.
 
+Adding or upgrading a package: run it with npm 10 (`npx -y npm@10 install <package>`), the npm that comes with Node 22 on GitHub and Cloudflare. A lock file written by a newer npm makes their `npm ci` fail.
+
 Node 22 is the pinned version (`.node-version`). Done when `git branch --show-current` prints your branch, `git config core.hooksPath` prints `.githooks`, and `npm run build` ends with `13 page(s) built` (one more per page added later).
 
 ## 2. The daily loop
