@@ -12,7 +12,7 @@
     "check:site": "node tools/site_check.mjs"
   },
   "dependencies": {
-    "astro": "^5.16.0"
+    "astro": "^7.5.2"
   },
   "devDependencies": {
     "playwright": "^1.66.1",
