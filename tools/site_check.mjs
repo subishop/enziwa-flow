@@ -19,8 +19,9 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FIXED_PAGES = ["/", "/collection/", "/about/", "/privacy/", "/terms/", "/find-your-scent/"];
-const CACHE = /(^|[\s,])max-age=3600(\s*(,|$))/;
-const ASSET = /^\/(img|assets)\/.+\.(webp|png|jpe?g|avif|gif|svg|ico|js|css)$/i;
+const ONE_HOUR = /(^|[\s,])max-age=3600(\s*(,|$))/;   // the Cache-Control that public/_headers sets on /img/* and /assets/*
+const PICTURE = /\.(webp|png|jpe?g|avif|gif|svg|ico)$/i;
+const SCRIPT = /\.(js|css)$/i;   // scripts and their style sheets, both under /assets/
 const TIMEOUT_MS = 20000;   // per request; a slow production page is still well under this
 const IDLE_MS = 3000;   // default idle after `load`: lets the scene scripts start, where a broken script would throw
 
@@ -30,9 +31,14 @@ export function sitePages() {
   return [...FIXED_PAGES, ...Object.values(scents).map((s) => `/scents/${s.slug}/`)];
 }
 
+/** One GET, tried again once if no answer came (a dropped connection on a slow line is not a broken site). */
 async function get(url, timeoutMs) {
-  const r = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(timeoutMs) });
-  return { status: r.status, headers: r.headers, text: await r.text() };
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(timeoutMs) });
+      return { status: r.status, headers: r.headers, text: await r.text() };
+    } catch (e) { if (i) throw e; }
+  }
 }
 
 function assetsIn(html, pageUrl) {
@@ -40,7 +46,7 @@ function assetsIn(html, pageUrl) {
   for (const m of html.matchAll(/\s(?:src|href|poster|srcset)="([^"]+)"/g)) {
     for (const ref of m[1].split(",").map((s) => s.trim().split(/\s+/)[0]).filter(Boolean)) {
       const u = new URL(ref, pageUrl);
-      if (u.origin === new URL(pageUrl).origin && ASSET.test(u.pathname)) out.add(u.href);
+      if (u.origin === new URL(pageUrl).origin && /^\/(img|assets)\//.test(u.pathname) && (PICTURE.test(u.pathname) || SCRIPT.test(u.pathname))) out.add(u.href);
     }
   }
   return out;
@@ -57,7 +63,7 @@ const reason = (e) => String(e?.cause?.code || e?.message || e).split("\n")[0];
 export async function checkSite(base, { log = console.log, idleMs = IDLE_MS, timeoutMs = TIMEOUT_MS } = {}) {
   base = new URL(base).origin;
   const checks = [];
-  let unreachable = "";   // set when Home gets no HTTP answer
+  let unreachable = "";   // set when Home gets no HTTP answer, even on the second try
   const check = async (name, fn) => {
     let c;
     if (unreachable) c = { name, ok: false, note: `site unreachable: ${unreachable}` };
@@ -101,12 +107,14 @@ export async function checkSite(base, { log = console.log, idleMs = IDLE_MS, tim
     for (const p of browsed) if (html.has(p)) for (const u of assetsIn(html.get(p), base + p)) urls.add(u);
     const list = [...urls];
     need(list.some((u) => /\.js$/i.test(new URL(u).pathname)), "no script found on Home, Collection or the scent page");
-    need(list.some((u) => /\.(webp|png|jpe?g|avif|gif|svg)$/i.test(new URL(u).pathname)), "no picture found on Home, Collection or the scent page");
+    need(list.some((u) => PICTURE.test(new URL(u).pathname)), "no picture found on Home, Collection or the scent page");
     const bad = [];
     for (const u of list) {
-      const r = await get(u, timeoutMs);
-      const cc = r.headers.get("cache-control") || "";
-      if (r.status !== 200 || !CACHE.test(cc)) bad.push(`${new URL(u).pathname} ${r.status} "${cc}"`);
+      const file = new URL(u).pathname;
+      let r;
+      try { r = await get(u, timeoutMs); } catch (e) { bad.push(`${file} no answer (${reason(e)})`); continue; }
+      const cacheControl = r.headers.get("cache-control") || "";
+      if (r.status !== 200 || !ONE_HOUR.test(cacheControl)) bad.push(`${file} ${r.status} "${cacheControl}"`);
     }
     need(!bad.length, `${bad.length} without it: ${bad.slice(0, 3).join("; ")}`);
     return `${list.length} files`;
@@ -114,9 +122,10 @@ export async function checkSite(base, { log = console.log, idleMs = IDLE_MS, tim
 
   let browser;
   try {
-    try { browser = await chromium.launch(); }
+    if (!unreachable) try { browser = await chromium.launch(); }
     catch (e) { await check("browser", () => { throw new Error(`Chromium did not start (npx playwright install chromium): ${reason(e)}`); }); }
-    if (browser) for (const p of browsed) await check(`no console errors on ${p}`, async () => {
+    for (const p of browsed) await check(`no console errors on ${p}`, async () => {
+      if (!browser) throw new Error("no browser");
       const ctx = await browser.newContext();
       const errors = [], writes = [];
       let note = "";
@@ -133,8 +142,11 @@ export async function checkSite(base, { log = console.log, idleMs = IDLE_MS, tim
         page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
         page.on("pageerror", (e) => errors.push(e.message));
         // the page must arrive and run its scripts; a slow `load` (big pictures on a slow line) is not a console error
-        await page.goto(base + p, { waitUntil: "domcontentloaded", timeout: 30000 });
-        await page.waitForLoadState("load", { timeout: timeoutMs }).catch(() => { note = `still loading after ${timeoutMs / 1000} s`; });
+        await page.goto(base + p, { waitUntil: "domcontentloaded", timeout: timeoutMs });
+        await page.waitForLoadState("load", { timeout: timeoutMs }).catch((e) => {
+          if (e.name !== "TimeoutError") throw e;
+          note = `still loading after ${timeoutMs / 1000} s`;
+        });
         await page.waitForTimeout(idleMs);
       } finally { await ctx.close(); }
       need(!writes.length, `page tried to send ${writes[0]} (blocked)`);
@@ -146,11 +158,16 @@ export async function checkSite(base, { log = console.log, idleMs = IDLE_MS, tim
   return { ok: checks.every((c) => c.ok), checks };
 }
 
+/** The site address: http(s), with no path (the site is served from the root of its domain), or null. */
+function siteAddress(arg) {
+  let u;
+  try { u = new URL(arg); } catch { return null; }
+  return /^https?:$/.test(u.protocol) && u.pathname === "/" && !u.search ? u.origin : null;
+}
+
 async function cli() {
-  const arg = process.argv[2];
-  let base;
-  try { base = new URL(arg).origin; if (!/^https?:$/.test(new URL(arg).protocol)) throw 0; }
-  catch {
+  const base = siteAddress(process.argv[2]);
+  if (!base) {
     console.error("usage: npm run check:site -- <site address>\n  e.g. npm run check:site -- https://houseofenziwa.com\n       npm run check:site -- http://localhost:8787");
     process.exit(2);
   }
