@@ -1,0 +1,12 @@
+#!/bin/sh
+# enziwa-flow: agents push the astro branch only. `live` deploys houseofenziwa.com through Cloudflare's build and `main`
+# is the step before it; a person releases to both by hand (docs/agents/getting-started.md, "Release").
+# Turn on once per copy: git config core.hooksPath .githooks
+while read local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/live)
+      echo "pre-push: refusing to push to ${remote_ref#refs/heads/}. Push the astro branch only: git push origin astro:astro" >&2
+      exit 1 ;;
+  esac
+done
+exit 0
