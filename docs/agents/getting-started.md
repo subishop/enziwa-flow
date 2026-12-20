@@ -1,6 +1,14 @@
-# Getting started: a working copy, the daily loop, and the release
+# Getting started: a working copy, the daily loop, sharing work, and the release
 
-For an agent (or a person) starting on enziwa-flow on a new machine. Repo: `https://github.com/subishop/enziwa-flow`. All work happens on the `astro` branch.
+For an agent (or a person) working on enziwa-flow. Repo: `https://github.com/subishop/enziwa-flow`.
+
+Three branches:
+
+- **`main`**: TJ's working branch. Everything released comes from here.
+- **`astro`**: Rannie's working branch.
+- **`live`**: production. Every push deploys houseofenziwa.com, so only a person pushes it (section 4).
+
+"Your branch" below is `main` when you work for TJ and `astro` when you work for Rannie.
 
 ## 1. Get the copy
 
@@ -9,36 +17,43 @@ First time:
 ```sh
 git clone https://github.com/subishop/enziwa-flow.git
 cd enziwa-flow
-git checkout astro
-git config core.hooksPath .githooks      # turns on the guard that refuses pushes to main and live
+git checkout <your branch>
+git config core.hooksPath .githooks      # turns on the guard that refuses pushes to live
 npm ci
 npx playwright install chromium webkit   # browsers for the tests
 ```
 
-An existing copy (made before the Astro rebuild, or on `main`): `git fetch origin && git checkout astro && git pull --ff-only origin astro && git config core.hooksPath .githooks && npm ci`. If git refuses because of local changes, stop and show them to a person; they may be work in progress.
+An existing copy: `git fetch origin && git checkout <your branch> && git pull --ff-only origin <your branch> && git config core.hooksPath .githooks && npm ci`. If git refuses because of local changes, stop and show them to a person; they may be work in progress.
 
-Done when `git branch --show-current` prints `astro`, `git config core.hooksPath` prints `.githooks`, and `npm run build` ends with `13 page(s) built` (one more per page you add later). Node 22 is the pinned version (`.node-version`).
+Node 22 is the pinned version (`.node-version`). Done when `git branch --show-current` prints your branch, `git config core.hooksPath` prints `.githooks`, and `npm run build` ends with `13 page(s) built` (one more per page added later).
 
 ## 2. The daily loop
 
-1. Pull: `git pull --ff-only origin astro`.
+1. Pull: `git pull --ff-only origin <your branch>`.
 2. Change the code. `docs/agents/codebase-map.md` says where each kind of change goes.
 3. Try it: `npm run demo` serves the whole site with the real Worker at `http://localhost:8787`, a local database, and a local email sink that prints every email in the terminal. Nothing reaches production or real inboxes. Desk sign-in: `demo@example.com`.
 4. Check it:
    - `npm run build` (also checks the SQL and the `?v=` tags)
    - `node --test tests/*.mjs`
    - `npm run test:parity`, the full side-by-side suite; slow (about 15 minutes). Run it before a release, or after changing a page, a script in `public/assets/` or the Worker. Report: `parity-out/report.md`.
-5. Commit, then push: `git push origin astro:astro`. GitHub runs the `astro checks` (`gh run list --branch astro --limit 1`).
+5. Commit, then push your branch: `git push origin <your branch>`. Pushing `main` or `astro` deploys nothing. GitHub runs the `astro checks` on both (`gh run list --branch <your branch> --limit 1`).
 
 Done when the checks you ran are green and the `astro checks` run on your last commit says `success`.
 
-## 3. Release (a person does this, never an agent)
+## 3. Sharing work between `main` and `astro`
 
-Production is `live`. Cloudflare builds and deploys it on every push (`npm ci && npm run build`, then `wrangler deploy`). `main` is moved first so it always equals what is live. An agent prepares and verifies; the person runs the two pushes:
+- **Rannie's work into `main`:** open a pull request from `astro` to `main` and merge it with **"Create a merge commit"**. Then bring `astro` level: on `astro`, `git pull origin main` and push.
+- **TJ's work into `astro`:** on `astro`, `git pull origin main`, fix any conflicts, run the checks, and push `astro`.
 
-1. Agent: `npm run test:parity` green, and `astro checks` green on the commit being released. Note the version at the top of Cloudflare → `enziwa` → Deployments (the rollback target).
-2. Person: `git push --no-verify origin astro:main`, then `git push --no-verify origin astro:live`. Both are fast-forwards. Avoid :00, :15, :30 and :45, when the email timer runs.
+Done when `git log origin/astro..origin/main` is empty (everything on `main` is also on `astro`).
+
+## 4. Release (a person does this, never an agent)
+
+`live` is released from `main` only, so it always moves forward in a straight line. Cloudflare builds and deploys it on every push (`npm ci && npm run build`, then `wrangler deploy`). An agent prepares and verifies; the person runs the push:
+
+1. Agent: anything from `astro` that should go out is merged into `main` (section 3); `npm run test:parity` is green on `main`; the `astro checks` are green on `main`'s last commit. Note the version at the top of Cloudflare → `enziwa` → Deployments: it is the rollback target.
+2. Person: `git push --no-verify origin main:live` (`--no-verify` passes the guard on purpose). Avoid :00, :15, :30 and :45, when the email timer runs. If git refuses it as "not a fast-forward", stop: `live` has something `main` lacks.
 3. Agent: when the build is green (about a minute), run `npm run check:site -- https://houseofenziwa.com`. **20/20 PASS** means done. A failing page means roll back.
-4. Roll back: Cloudflare → `enziwa` → Deployments → `…` on the previous version → Rollback. Instant, no build. Then fix forward on `astro`.
+4. Roll back: Cloudflare → `enziwa` → Deployments → `…` on the previous version → Rollback. Instant, no build. Then fix it on your branch and release again.
 
 The database is shared by every version, so a rollback loses no sign-ups. A schema change is the exception: see "Database" in the codebase map.
