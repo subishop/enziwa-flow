@@ -1,12 +1,15 @@
 #!/bin/sh
-# enziwa-flow: agents push the astro branch only. `live` deploys houseofenziwa.com through Cloudflare's build and `main`
-# is the step before it; a person releases to both by hand (docs/agents/getting-started.md, "Release").
+# enziwa-flow: `live` deploys houseofenziwa.com through Cloudflare's build, so no agent pushes it; a person releases
+# (docs/agents/getting-started.md, "Release"). A machine can protect more branches: git config enziwa.protect "main live"
 # Turn on once per copy: git config core.hooksPath .githooks
+protect=$(git config --get enziwa.protect || echo live)
 while read local_ref local_sha remote_ref remote_sha; do
-  case "$remote_ref" in
-    refs/heads/main|refs/heads/live)
-      echo "pre-push: refusing to push to ${remote_ref#refs/heads/}. Push the astro branch only: git push origin astro:astro" >&2
-      exit 1 ;;
-  esac
+  branch=${remote_ref#refs/heads/}
+  for p in $protect; do
+    if [ "$branch" = "$p" ]; then
+      echo "pre-push: refusing to push to $branch (protected on this machine: $protect). A person releases with --no-verify; see docs/agents/getting-started.md" >&2
+      exit 1
+    fi
+  done
 done
 exit 0

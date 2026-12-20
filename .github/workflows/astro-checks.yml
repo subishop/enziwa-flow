@@ -1,10 +1,10 @@
-# Checks for the astro branch only. Builds and tests; never deploys.
-# live deploys production through Cloudflare and main feeds the GitHub Pages test site: neither is listed here.
+# Checks for the two working branches: main (TJ) and astro (Rannie). Builds and tests; never deploys.
+# live deploys production through Cloudflare's own build and is not listed here.
 name: astro checks
 
 on:
   push:
-    branches: [astro]
+    branches: [main, astro]
 
 permissions:
   contents: read
