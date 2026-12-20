@@ -487,8 +487,11 @@ const Bottle = (function(){
     }
   }
   function draw(cv,code,phi,press){
-    if(cv.width!==W){cv.width=W;cv.height=H;} const g=cv.getContext("2d"); g.clearRect(0,0,W,H);
-    const tex=label(code); if(tex&&Math.cos(phi)<.6){ g.globalAlpha=.28; wrap(g,tex,phi,true); g.globalAlpha=1; }
+    const tex=label(code);
+    /* (20 Dec 2026) the bottle rests most of each turn: when nothing would change, keep the last picture instead of redrawing it (phones lagged) */
+    const key=code+"|"+phi.toFixed(4)+"|"+(press||0).toFixed(3)+"|"+!!tex+"|"+body.complete+"|"+caps.complete;
+    if(cv.width===W&&cv._k===key) return; cv._k=key;
+    if(cv.width!==W){cv.width=W;cv.height=H;} const g=cv.getContext("2d"); g.clearRect(0,0,W,H); if(tex&&Math.cos(phi)<.6){ g.globalAlpha=.28; wrap(g,tex,phi,true); g.globalAlpha=1; }
     if(body.complete) g.drawImage(body,0,0,W,H);
     if(caps.complete&&caps.naturalWidth){ const k=press>.05?23+Math.ceil(press*3):Math.round(((phi/(2*Math.PI))%1+1)%1*24)%24;
       g.clearRect(CAP.x,CAP.y,CAP.w,CAP.h); g.drawImage(caps,(k%9)*CAP.w,Math.floor(k/9)*CAP.h,CAP.w,CAP.h,CAP.x,CAP.y,CAP.w,CAP.h); }
@@ -580,7 +583,8 @@ void main(){
   function tick(now){
     if(state.step!=="start"){ on=false; return; }
     requestAnimationFrame(tick);
-    const W=innerWidth,Hh=innerHeight,dp=Math.min(1.25,devicePixelRatio||1),cw=Math.round(W*dp),ch=Math.round(Hh*dp);
+    const W=innerWidth,Hh=innerHeight,dp=W/innerHeight<.9?.75:Math.min(1.25,devicePixelRatio||1),cw=Math.round(W*dp),ch=Math.round(Hh*dp);
+    /* (20 Dec 2026) phones draw the smoke at 0.75, as on Home: same soft look, smooth on mid-range phones */
     if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;gl.viewport(0,0,cw,ch);}
     const dt=Math.min(.05,(now-(last||now))/1000); last=now;
     const t=RM?3:(now-t0)/1000, k=RM?.3:((now/1000-SPRAY_AT)%SPIN_PER)/SPIN_PER, sp=k*SPIN_PER, S=sp<.12?sp/.12:sp<SPRAY_END-SPRAY_AT?1:Math.exp(-(sp-(SPRAY_END-SPRAY_AT))*3.5), B=.5+.5*Math.sin(t*.67);
