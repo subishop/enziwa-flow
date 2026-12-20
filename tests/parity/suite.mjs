@@ -212,13 +212,25 @@ async function main() {
     const post = (p, body, type = "application/json", headers = {}) => request(A + p, { method: "POST", redirect: "manual", headers: { Origin: A, "Content-Type": type, ...headers }, body });
     const mailsTo = (addr) => sink.mails.filter((m) => [].concat(m.to).includes(addr));
     const lead = (o) => JSON.stringify({ country: "UG", agreed: "I agree", device: "0".repeat(32), ...o });
-    await check("Worker", "?join=1 form in the browser writes a direct lead, sends no email", async () => {
-      const ctx = await cr.newContext({ viewport: VIEWS.phone }); const page = await ctx.newPage(); const before = sink.mails.length;
-      await page.goto(A + "/find-your-scent/?join=1");
-      await page.fill("#fn", "Direct Parity"); await page.fill("#fw", "772000001"); await page.fill("#fe", "direct@example.com");
-      try { await page.click("#fgo"); await page.waitForResponse((r) => r.url().endsWith("/api/join") && r.status() === 200, { timeout: 10000 }); } finally { await ctx.close(); }
-      const row = q("SELECT source, scent FROM people WHERE email='direct@example.com'")[0];
-      assert(row && row.scent === null && row.source, "no direct row in D1"); await sleep(500); assert(sink.mails.length === before, "an email was sent");
+    // a form in a fresh browser (its own device mark), so the Worker sees a different person's browser each time
+    const joinForm = async (url, name, phone, email) => {
+      const ctx = await cr.newContext({ viewport: VIEWS.phone }); const page = await ctx.newPage();
+      try {
+        await page.goto(A + url); await page.fill("#fn", name); await page.fill("#fw", phone); await page.fill("#fe", email);
+        const answer = page.waitForResponse((r) => r.url().endsWith("/api/join"), { timeout: 10000 }).then((r) => r.status()).catch(() => "not sent");
+        await page.click("#fgo"); const status = await answer; await page.waitForTimeout(300);
+        return { status, err: (await page.textContent("#ferr").catch(() => "")) || "" };
+      } finally { await ctx.close(); }
+    };
+    await check("Worker", "?join=1 form in the browser writes a direct lead and sends a welcome with no scent (ticket 02)", async () => {
+      const { status } = await joinForm("/find-your-scent/?join=1", "Direct Parity", "772000001", "direct@example.com");
+      assert(status === 200, `status ${status}`);
+      const row = q("SELECT source, scent, welcome_at FROM people WHERE email='direct@example.com'")[0];
+      assert(row && row.scent === null && row.source, "no direct row in D1");
+      await sleep(300); const mail = mailsTo("direct@example.com").at(-1), body = mail ? (mail.text || "") : "";
+      assert(mail, "no welcome email for the direct joiner");
+      assert(/You're on the list, Direct Parity/.test(body) && /find-your-scent\//.test(body) && !/Your match is/.test(body), "welcome is not the no-scent version: " + body.slice(0, 120));
+      assert(row.welcome_at, "welcome_at not set");
     });
     await check("Worker", "quiz join writes D1 and sends the welcome email", async () => {
       const r = await post("/api/join", lead({ name: "Quiz Parity", phone: "+256772000002", email: "quiz@example.com", resultScent: "SS", ranked: ["SS"], dislikes: [] }));
@@ -238,6 +250,38 @@ async function main() {
       const before = mailsTo("quiz@example.com").length; const r = await request(A + "/cdn-cgi/handler/scheduled");
       assert(r.ok, `status ${r.status}`); assert(mailsTo("quiz@example.com").length > before, "no money off email to the quiz person");
       assert(q("SELECT offer_at FROM people WHERE email='quiz@example.com'")[0]?.offer_at, "offer_at not set");
+    });
+    await check("Worker", "cron holds the money off email while the welcome has not gone out (ticket 01)", async () => {
+      const r = await post("/api/join", lead({ name: "Held Parity", phone: "+256772000004", email: "held@example.com", resultScent: "RO", ranked: ["RO"], dislikes: [], device: "4".repeat(32) }));
+      assert(r.status === 200, `status ${r.status}`);
+      q("UPDATE people SET welcome_at=NULL, welcome_tries=5 WHERE email='held@example.com'");   // five failed welcomes: the timer has given up on it
+      const before = mailsTo("held@example.com").length; await request(A + "/cdn-cgi/handler/scheduled");
+      assert(mailsTo("held@example.com").length === before, "money off email sent without a welcome");
+      assert(!q("SELECT offer_at FROM people WHERE email='held@example.com'")[0]?.offer_at, "offer_at set");
+    });
+    await check("Worker", "joining again with a new phone from another browser says how to change it (ticket 03)", async () => {
+      const { status, err } = await joinForm("/find-your-scent/?join=1", "Direct Parity", "772000009", "direct@example.com");
+      assert(status === 409, `status ${status}`);
+      assert(/already on the list with another WhatsApp number/.test(err), `form says: ${err}`);
+      assert(q("SELECT phone FROM people WHERE email='direct@example.com'")[0]?.phone === "+256772000001", "phone changed");
+    });
+    await check("Worker", "doing the quiz with a pop-up joiner's email and a new phone from another browser keeps their number (ticket 03)", async () => {
+      const r = await post("/api/join", lead({ name: "Stranger", phone: "+256772000008", email: "direct@example.com", resultScent: "RO", ranked: ["RO"], dislikes: [], device: "8".repeat(32) }));
+      assert(r.status === 409, `status ${r.status}`);
+      const row = q("SELECT phone, scent FROM people WHERE email='direct@example.com'")[0];
+      assert(row?.phone === "+256772000001" && !row.scent, `row now ${JSON.stringify(row)}`);
+    });
+    await check("Worker", "a join without Origin is accepted from our own pages only (ticket 05)", async () => {
+      const raw = (headers, n) => request(A + "/api/join", { method: "POST", headers: { "Content-Type": "application/json", ...headers },
+        body: lead({ name: "Origin Parity", phone: `+25677200001${n}`, email: `origin${n}@example.com`, resultScent: "SS", ranked: ["SS"], dislikes: [], device: String(n).repeat(32) }) });
+      const same = await raw({ "Sec-Fetch-Site": "same-origin" }, 1), other = await raw({ Origin: "https://example.com" }, 2), cross = await raw({ "Sec-Fetch-Site": "cross-site" }, 3), none = await raw({}, 4);
+      assert(same.status === 200, `no Origin, same-origin: ${same.status}`);
+      assert(other.status === 403 && cross.status === 403 && none.status === 403, `other site ${other.status}, cross-site ${cross.status}, no headers ${none.status}`);
+    });
+    await check("Worker", "a foreign number without its code gets a message naming the country (ticket 06)", async () => {
+      const { status, err } = await joinForm("/find-your-scent/?join=1", "Abroad Parity", "09171234567", "abroad@example.com");
+      assert(status === "not sent", `sent: ${status}`);
+      assert(/doesn't look like a Uganda number\. Pick your country, or start with \+ and your country code\./.test(err), `form says: ${err}`);
     });
     // desk and stop go through the real pages in a browser: a hand-set Origin header hid "Origin: null" from no-referrer (19 Dec 2026)
     const browse = async (fn) => { const ctx = await cr.newContext({ viewport: VIEWS.phone }); const page = await ctx.newPage();

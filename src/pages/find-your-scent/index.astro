@@ -358,13 +358,15 @@ const TXT = {
          emailLabel:"Email", button:"Join", sending:"Joining...",
          agree:"By joining, you agree to get messages from ENZIWA on WhatsApp and email. You can stop them any time.",
          used:"This WhatsApp number is already on the list. Use the email you joined with.",
+         otherPhone:"This email is already on the list with another WhatsApp number. To change it, message us on WhatsApp.",
+         phoneAbroad:c=>`This doesn't look like a ${c} number. Pick your country, or start with + and your country code.`,
          failed:"That did not go through. Please check your connection and tap Join again." },
   /* Screen T (17 Dec 2026, TJ): one job only. The screen itself says where to smell the scents, so nobody waits for an answer; WhatsApp is only for booking, with her message already written. */
   thanks:{ in:"You're on the list", ask:"Now smell all 7 scents for free.",
          next:`Come to us at ${window.__QUIZ_DATA__.location}. Or we send them to you by boda in Kampala, and you only pay the boda.`,
          open:"Book on WhatsApp", spam:"We've also emailed you the details.", fix:"Wrong number or email? Change it",
          msg:(name,scent)=>`Hi ENZIWA, I'm ${name}. My match is ${scent}. I'd like to smell all 7 scents.`,
-         msgJoin:name=>`Hi ENZIWA, I'm ${name}. I'd like to smell all 7 scents.` }   /* joined from the pop-up without the quiz: no match to name, and no email is sent */
+         msgJoin:name=>`Hi ENZIWA, I'm ${name}. I'd like to smell all 7 scents.` }   /* joined from the pop-up without the quiz: no match to name; the email asks them to take the quiz */
 };
 const WA_CHAT = `https://wa.me/${window.__QUIZ_DATA__.whatsapp}?text=`;   /* opens the chat with ENZIWA, message written */
 /* a random mark kept in this browser, so the same phone joining many times can be noticed, and a typing mistake can be put right */
@@ -386,7 +388,7 @@ const JOIN_URL = "../api/join";
 const TEST_SITE = /(^|\.)github\.io$/.test(location.hostname);
 async function sendLead(lead){
   if(TEST_SITE) return true;
-  try{ const r = await fetch(JOIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(lead)}); return r.ok || (r.status===409 ? "used" : false); }
+  try{ const r = await fetch(JOIN_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(lead)}); if(r.status===409){ const e=(await r.json().catch(()=>({}))).error; return e==="other_phone" ? "other_phone" : "used"; } return r.ok; }
   catch(e){ return false; }
 }
 /* Phone numbers (17 Dec 2026, TJ): a country picker and a separate number box. Whatever way it is typed, it is saved one way, +256773344075,
@@ -905,14 +907,15 @@ function renderForm(){
   </div>`);
   const cs = $("fc"), showCc = ()=>{ $("ccs").textContent = cs.value+" +"+DIAL[cs.value]; $("fw").placeholder = cs.value==="UG" ? "700 000 000" : ""; };
   cs.onchange = showCc; showCc();
-  const settle = ()=>{ const v=$("fw").value; if(!/^\s*\(?(\+|00)/.test(v)) return; const r=readPhone(cs.value,v); if(r.num.length<6) return; cs.value=r.cc; $("fw").value=r.num; showCc(); };
+  const ownCode = v=>/^\s*\(?(\+|00)/.test(v);   /* typed with its own country code */
+  const settle = ()=>{ const v=$("fw").value; if(!ownCode(v)) return; const r=readPhone(cs.value,v); if(r.num.length<6) return; cs.value=r.cc; $("fw").value=r.num; showCc(); };
   $("fw").onchange = settle; $("fw").onpaste = ()=>setTimeout(settle,0);
   const bad = (id,m)=>{ $("ferr").textContent=m; $(id).focus(); };
   $("ff").onsubmit = async e=>{
     e.preventDefault(); $("ferr").textContent="";
     let nm = $("fn").value.trim(); settle(); const wa = tidyPhone(cs.value,$("fw").value), em = $("fe").value.trim().toLowerCase();
     if(!nm) return bad("fn","Please add your first name.");
-    if(!wa) return bad("fw","Please check your WhatsApp number.");
+    if(!wa) return bad("fw", !$("fw").value.trim() || ownCode($("fw").value) ? "Please check your WhatsApp number." : T.phoneAbroad(countryName(cs.value)));
     if(!em) return bad("fe","Please add your email. Your details go there.");
     if(!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;.]{2,}$/.test(em)) return bad("fe","Please check your email address.");
     if(nm.length>2 && nm===nm.toUpperCase()) nm = nm.toLowerCase().replace(/(^|[\s'-])\S/g,c=>c.toUpperCase());   /* phones and browsers often fill names in capitals */
@@ -922,7 +925,7 @@ function renderForm(){
     state.lead = lead; const b=$("fgo"); b.disabled=true; b.textContent=T.sending;
     const ok = await sendLead(lead);
     if(state.lead!==lead||state.step!=="form") return;
-    if(ok!==true){ b.disabled=false; b.textContent=T.button; $("ferr").textContent = ok==="used" ? T.used : T.failed; return; }
+    if(ok!==true){ b.disabled=false; b.textContent=T.button; $("ferr").textContent = ok==="used" ? T.used : ok==="other_phone" ? T.otherPhone : T.failed; return; }
     try{ localStorage.setItem("enziwa-joined","1"); }catch(e){}   /* no offer pop-up for someone who has joined */
     state.step="thanks"; render();
   };
@@ -937,7 +940,7 @@ function renderThanks(){
     <p class="ways">${esc(T.ask)}</p>
     <p class="lead">${esc(T.next)}</p>
     <a class="btn" id="inbox" target="_blank" rel="noopener" href="${WA_CHAT+encodeURIComponent(L.direct ? T.msgJoin(L.name) : T.msg(L.name,SCENTS[L.resultScent].name))}">${esc(T.open)}</a>
-    ${L.direct ? "" : `<p class="tiny">${esc(T.spam)}</p>`}
+    <p class="tiny">${esc(T.spam)}</p>
     <p class="tiny"><button class="lk" id="fix" type="button">${esc(T.fix)}</button></p>
   </div>`);
   $("fix").onclick = ()=>{ state.step="form"; render(); $("fw").focus(); };

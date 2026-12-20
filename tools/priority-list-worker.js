@@ -77,9 +77,17 @@ export default {
   async scheduled(event, env) { await sendWaiting(env); }
 };
 
+/* A POST from our own pages carries Origin: <our address>. Some privacy tools strip it (or send "null"); the browser's own
+   Sec-Fetch-Site: same-origin, which no web page can set, then proves the same thing (ticket 05, 20 Dec 2026). */
+function fromOurPages(req, url) {
+  const origin = req.headers.get("Origin");
+  if (origin && origin !== "null") return origin === url.origin;
+  return req.headers.get("Sec-Fetch-Site") === "same-origin";
+}
+
 /* ---------- joining ---------- */
 async function join(req, env, url) {
-  if (req.headers.get("Origin") !== url.origin) return json({ error: "origin" }, 403);          // only our own form may post here
+  if (!fromOurPages(req, url)) return json({ error: "origin" }, 403);                           // only our own form may post here
   const ip = req.headers.get("CF-Connecting-IP") || "local";
   if (env.JOIN_LIMIT && !(await env.JOIN_LIMIT.limit({ key: ip })).success) return json({ error: "busy" }, 429);
   const text = await req.text();
@@ -102,19 +110,21 @@ async function join(req, env, url) {
 
   /* One phone and one inbox per person. A mistyped phone or email can be put right by joining again, but only on the same device within a day,
      so nobody can change someone else's details. */
-  const known = byPhone || byMail;
+  const known = byPhone || byMail, mine = p => !!device && p.device === device && minutesSince(p.quiz_at || p.created_at) < 1440;
   if (known && !known.scent && !direct) {                         // already on the list another way (old launch page, WhatsApp, in person) and now did the quiz
     if (byPhone && byMail && byPhone.id !== byMail.id) return json({ error: "phone_used" }, 409);
+    if (byMail && byMail.phone !== phone && !mine(byMail)) return json({ error: "other_phone" }, 409);   // same rule as below: nobody else changes the number (ticket 03)
     const p = await env.DB.prepare(`UPDATE people SET name=?1, phone=?2, country=?3, email=?4, email_key=?5, scent=?6, ranked=?7, dislikes=?8, agreed=?9, agreed_at=?10, quiz_at=?10,
       device=?11, net=?12, invited_by=COALESCE(invited_by, CASE WHEN ?13=code THEN NULL ELSE ?13 END), stopped_at=NULL, welcome_at=NULL, welcome_tries=0 WHERE id=?14 AND scent IS NULL RETURNING *`)
       .bind(name, phone, str(b.country, 2), email, key, scent, codes(b.ranked), codes(b.dislikes), agreed, now(), device || null, net, by || null, known.id).first();
     if (p) await welcome(env, p, site);
     return json({ ok: true });
   }
-  const mine = p => !!device && p.device === device && minutesSince(p.quiz_at || p.created_at) < 1440;
   if (byMail) {                                        // this email is already on the list
+    // a new phone from someone else's browser could be anyone: keep the number, and the form says to message us (ticket 03)
+    if (byMail.phone !== phone && !mine(byMail)) return json({ error: "other_phone" }, 409);
     if (byMail.stopped_at) await env.DB.prepare("UPDATE people SET stopped_at=NULL, agreed=?1, agreed_at=?2 WHERE id=?3").bind(agreed, now(), byMail.id).run();
-    if (byMail.phone !== phone && mine(byMail)) {
+    if (byMail.phone !== phone) {                                                                   // same browser within a day: a typo being fixed
       if (byPhone) return json({ error: "phone_used" }, 409);                                       // that phone belongs to someone else
       await env.DB.prepare("UPDATE people SET name=?1, phone=?2, country=?3, wa_welcome_at=NULL, wa_welcome_tries=0, wa_delivered_at=NULL, wa_failed_at=NULL WHERE id=?4")
         .bind(name, phone, str(b.country, 2), byMail.id).run();
@@ -185,14 +195,26 @@ async function stopPage(req, env, url) {
   if (req.method !== "GET") return new Response(null, { status: 405 });
   return page("Stop ENZIWA messages?", "This stops both email and WhatsApp.", `<form method="post"><button>Stop all messages</button></form>`);
 }
-const visit = (p, want) => `Hi ENZIWA, I'm ${p.name}. My scent is ${SCENTS[p.scent][0]}. My code is ${p.code}. ${want}`;
+const visit = (p, want) => p.scent ? `Hi ENZIWA, I'm ${p.name}. My scent is ${SCENTS[p.scent][0]}. My code is ${p.code}. ${want}` : `Hi ENZIWA, I'm ${p.name}. ${want}`;
 const wa = msg => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
 const waButton = (msg, label) => `<a class="b" href="${esc(wa(msg))}">${esc(label || "Message us on WhatsApp")}</a>`;
 const shareLink = (p, site) => `${site}/find-your-scent/?from=${p.scent}&by=${p.code}`;
 
 /* ---------- the two messages ---------- */
 async function welcome(env, p, site, only = {}) {
-  if (!p.scent) return;                                // nobody without a scent gets the welcome: it names their match
+  if (!p.scent) {                                      // joined without the quiz (ticket 02): no match to name, so the email asks for the quiz; no WhatsApp
+    if (only.mail === false || !p.email) return;
+    const ok = await send(env, p, site, "You're on the list. Now smell all 7 for free", [
+      ["h", `You're on the list, ${p.name}.`],
+      ["p", "Not sure which of our 7 scents is yours? Take the 1 minute quiz and we'll match you."],
+      ["b", "Find your scent", `${site}/find-your-scent/`],
+      ["h2", "Now smell all 7 scents"],
+      ["card", "Come to us", `${LOCATION}. Free. Try them on your skin.`, "Tell us you're coming", wa(visit(p, "I want to come to MoTIV and smell all 7."))],
+      ["card", "We come to you", `Kampala only. We send 7 scented cloths, not bottles. You pay the boda, ${BODA_RANGE}. Buy a bottle and we take it off the price.`, "Ask for a boda", wa(visit(p, "Please send me all 7 by boda."))]
+    ]);
+    await env.DB.prepare("UPDATE people SET welcome_at=CASE WHEN ?1 THEN ?2 ELSE welcome_at END, welcome_tries=welcome_tries+1 WHERE id=?3").bind(ok ? 1 : 0, now(), p.id).run();
+    return;
+  }
   const jobs = [];
   if (only.wa !== false) jobs.push((async () => {
     const ok = await sendWA(env, p, "w", env.WA_WELCOME_TEMPLATE, [p.name, SCENTS[p.scent][0]]);
@@ -235,11 +257,12 @@ async function offer(env, p, site, only = {}) {
 async function sendWaiting(env) {
   const site = env.SITE, all = async (q, ...v) => (await env.DB.prepare(q).bind(...v).all()).results, canWA = !!env.YCLOUD_KEY, canMail = !!env.RESEND_KEY;
   if (canWA) for (const p of await all("SELECT * FROM people WHERE scent IS NOT NULL AND wa_welcome_at IS NULL AND wa_failed_at IS NULL AND stopped_at IS NULL AND wa_welcome_tries<?1 ORDER BY id LIMIT 5", MAX_TRIES)) await welcome(env, p, site, { mail: false });
-  if (canMail) for (const p of await all("SELECT * FROM people WHERE scent IS NOT NULL AND email IS NOT NULL AND welcome_at IS NULL AND stopped_at IS NULL AND welcome_tries<?1 ORDER BY id LIMIT 5", MAX_TRIES)) await welcome(env, p, site, { wa: false });
+  if (canMail) for (const p of await all(// no-scent rows only once their own welcome was tried and failed: people from the old launch page or before 20 Dec 2026 have 0 tries and stay quiet
+    "SELECT * FROM people WHERE (scent IS NOT NULL OR welcome_tries>0) AND email IS NOT NULL AND welcome_at IS NULL AND stopped_at IS NULL AND welcome_tries<?1 ORDER BY id LIMIT 5", MAX_TRIES)) await welcome(env, p, site, { wa: false });
   if (env.OFFER_MESSAGES !== "on") return;
   const before = new Date(Date.now() - Number(env.OFFER_AFTER_HOURS || 24) * 3600e3).toISOString();
   if (canWA) for (const p of await all("SELECT * FROM people WHERE scent IS NOT NULL AND COALESCE(quiz_at,created_at)<?1 AND wa_welcome_at IS NOT NULL AND wa_failed_at IS NULL AND wa_offer_at IS NULL AND stopped_at IS NULL AND wa_offer_tries<?2 ORDER BY id LIMIT 5", before, MAX_TRIES)) await offer(env, p, site, { mail: false });
-  if (canMail) for (const p of await all("SELECT * FROM people WHERE scent IS NOT NULL AND email IS NOT NULL AND COALESCE(quiz_at,created_at)<?1 AND offer_at IS NULL AND stopped_at IS NULL AND offer_tries<?2 ORDER BY id LIMIT 5", before, MAX_TRIES)) await offer(env, p, site, { wa: false });
+  if (canMail) for (const p of await all("SELECT * FROM people WHERE scent IS NOT NULL AND email IS NOT NULL AND welcome_at IS NOT NULL AND COALESCE(quiz_at,created_at)<?1 AND offer_at IS NULL AND stopped_at IS NULL AND offer_tries<?2 ORDER BY id LIMIT 5", before, MAX_TRIES)) await offer(env, p, site, { wa: false });
 }
 
 /* Each timer run does at most 5 people per list below, to stay inside the free plan's limit on calls in one run. */
@@ -277,7 +300,7 @@ async function post(env, mail) {
   } catch (e) { console.error("email failed", e); return false; }
 }
 function mailHtml(p, site, subject, parts, stop) {
-  const [, bg, ink] = SCENTS[p.scent], F = "font-family:Jost,'Century Gothic',Futura,Arial,sans-serif;", T = `${F}color:#173244;`;
+  const [, bg, ink] = SCENTS[p.scent] || ["", "#116B9E", "#F2EACF"], F = "font-family:Jost,'Century Gothic',Futura,Arial,sans-serif;", T = `${F}color:#173244;`;
   const btn = (label, href, solid) => `<a href="${esc(href)}" style="${F}display:block;text-align:center;text-decoration:none;font-size:17px;font-weight:500;padding:15px 18px;border:1px solid ${solid ? bg : "#173244"};${solid ? `background:${bg};color:${ink}` : "color:#173244"}">${esc(label)}</a>`;
   const draw = {
     h: t => `<h1 style="${T}font-weight:300;font-size:30px;line-height:1.15;margin:0 0 14px">${esc(t)}</h1>`,
@@ -302,7 +325,7 @@ const COOKIE = "enziwa_desk", FRIEND = FRIEND_OFF, MOST = MOST_OFF;
 async function desk(req, env, url) {
   const post_ = req.method === "POST";
   if (!post_ && req.method !== "GET") return new Response(null, { status: 405 });
-  if (post_ && req.headers.get("Origin") !== url.origin) return json({ error: "origin" }, 403);
+  if (post_ && !fromOurPages(req, url)) return json({ error: "origin" }, 403);
   const go = (to, cookie) => new Response(null, { status: 303, headers: { Location: to, "Cache-Control": "no-store", ...(cookie ? { "Set-Cookie": cookie } : {}) } });
   const f = post_ ? new URLSearchParams((await req.text()).slice(0, 2000)) : url.searchParams, get = k => (f.get(k) || "").trim();
 
