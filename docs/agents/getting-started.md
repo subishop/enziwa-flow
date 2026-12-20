@@ -15,7 +15,7 @@ npm ci
 npx playwright install chromium webkit   # browsers for the tests
 ```
 
-An existing copy: `git checkout astro && git pull --ff-only origin astro && npm ci`.
+An existing copy (made before the Astro rebuild, or on `main`): `git fetch origin && git checkout astro && git pull --ff-only origin astro && git config core.hooksPath .githooks && npm ci`. If git refuses because of local changes, stop and show them to a person; they may be work in progress.
 
 Done when `git branch --show-current` prints `astro`, `git config core.hooksPath` prints `.githooks`, and `npm run build` ends with `13 page(s) built` (one more per page you add later). Node 22 is the pinned version (`.node-version`).
 
