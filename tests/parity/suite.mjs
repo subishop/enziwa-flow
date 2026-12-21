@@ -26,7 +26,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const OUT = path.join(ROOT, "parity-out");
 const SHOTS = path.join(OUT, "shots");
-const SLUGS = ["tamu-orchard", "velvet-zawadi", "ruby-oba", "oud-panga", "omeya-dew", "timbila-truffle-royale", "sabo-silk"];
+const SLUGS = Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, "src", "data", "scents.json"), "utf8")))
+  .sort((a, b) => a.n - b.n).map((s) => s.slug);   // the site's own scent list, in number order
 const PAGES = ["/", "/collection/", ...SLUGS.map((s) => `/scents/${s}/`), "/about/", "/privacy/", "/terms/", "/find-your-scent/"];
 const VIEWS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
 const IDLE_MS = 6000;        // after `load`: covers the 1 s offer picture preload and the 2.5 s label warm-up

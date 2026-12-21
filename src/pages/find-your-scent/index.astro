@@ -17,6 +17,10 @@ const scentsMap = Object.fromEntries(
         top: entry.data.notes.top,
         heart: entry.data.notes.heart,
         base: entry.data.notes.base,
+        trait: entry.data.trait,
+        line: entry.data.line,
+        img: `../${entry.data.sky}`,
+        imgTall: `../${entry.data.skyTall}`,
       },
     ])
 );
@@ -211,8 +215,9 @@ html.maprd #topbar{position:absolute}
    Points are written as { CODE: points }. Codes are TO VZ RO OP OD TR SS.
    For picture tiles (style step), set img to a file path or web address to
    swap the placeholder colour block for a real photo.
-   Result pictures: img is the wide scene, imgTall is used on narrow screens.
-   Paths are relative to this file (the lab folder). Clear a path to fall
+   Each scent's trait, line and result pictures (its scene sky, wide and tall)
+   come from src/data/scents.json.
+   Paths are relative to this file (the lab folder). Clear a style-step path to fall
    back to a plain colour block.
    ===================================================================== */
 
@@ -225,28 +230,7 @@ html.maprd #topbar{position:absolute}
    duel     = the last two-way choice */
 const ORDER = ["style","dislike","presence","random","duel"];
 
-const QUIZ_SCENT_EXTRAS = {
-  TO:{trait:"the warmth", img:"../img/tamu-orchard-sky.webp?v=orchard2", imgTall:"../img/tamu-orchard-sky-tall.webp?v=orchard2",
-      line:"Every day is a sweet day, and you are the sweetest part of it."},
-  VZ:{trait:"the treat", img:"../img/velvet-zawadi-sky.webp?v=velvet3", imgTall:"../img/velvet-zawadi-sky-tall.webp?v=velvet3",
-      line:"You deserve to be spoiled, today and every day."},
-  RO:{trait:"the glamour", img:"../img/ruby-oba-sky.webp?v=carpet4", imgTall:"../img/ruby-oba-sky-tall.webp?v=carpet5",
-      line:"Every day is a red carpet day."},
-  OP:{trait:"the entrance", img:"../img/oud-panga-sky.webp?v=scarf4", imgTall:"../img/oud-panga-sky-tall.webp?v=scarf4",
-      line:"Some people enter a room. You arrive."},
-  OD:{trait:"the calm", img:"../img/omeya-dew-sky.webp?v=opt1", imgTall:"../img/omeya-dew-sky-tall.webp?v=opt1",
-      line:"Every morning is yours, bright and brand new."},
-  TR:{trait:"the quiet power", img:"../img/timbila-royale-sky.webp?v=royale2", imgTall:"../img/timbila-royale-sky-tall.webp?v=royale3",
-      line:"Tonight, every room is yours."},
-  SS:{trait:"the spark", img:"../img/sabo-silk-sky.webp?v=wide3", imgTall:"../img/sabo-silk-sky-tall.webp?v=centre2",
-      line:"Tonight you are on top of the world."}
-};
-const SCENTS = Object.fromEntries(
-  Object.entries(window.__QUIZ_DATA__.scents).map(([code, s]) => [
-    code,
-    { n: s.n, name: s.name, colour: s.colour, top: s.top, heart: s.heart, base: s.base, ...QUIZ_SCENT_EXTRAS[code] }
-  ])
-);
+const SCENTS = window.__QUIZ_DATA__.scents;
 
 const QUIZ = {
   /* STYLE (photo step): everyone. The answer sets the lane. tint and ink are the placeholder block colours. */
@@ -457,7 +441,7 @@ const Bottle = (function(){
      377 x 633 picture at 2x). Measured against the main site bottle (body x 87..288, ink x 100..276.5 and y 303..456, foot at y 530):
      the ink is 0.88 of the body's width, so it reaches asin(.88) = 1.08 rad round the glass. On this 408 x 938 glass (body x 18..389, foot y 915, 1.846 times the size)
      the same proportions put the ink at y 496..778 before the 10 percent shrink about its own centre (16 Dec, TJ: the glass walls here are thicker); the shrink is the /.9 below, so the ink now ends at 0.79 of the body width. LAB_ROWS: the part of the mask used, a little wider than the ink, and the quiz rows it fills. */
-  const SLUG=Object.fromEntries(Object.entries(window.__QUIZ_DATA__.scents).map(([c,s])=>[c,s.slug]));
+  const SLUG=Object.fromEntries(Object.entries(SCENTS).map(([c,s])=>[c,s.slug]));
   const masks={}; if(!JOIN){ for(const c in SLUG) masks[c]=load("../img/glass-label-"+SLUG[c]+".webp?v=1"); }
   const W=408,H=938,CX=203.5,RAD=185.5,HZ=-71,Y0=485,Y1=789.5,TH=1.14;
   const MR=100.5, MCX=187.5, MY0=287.83, MY1=471.17, TW=720, TH_=330;   /* MR: the main site body's half width; MCX its centre; MY0..MY1 the mask rows used (377 x 633 units) */

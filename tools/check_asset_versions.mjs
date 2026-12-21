@@ -26,7 +26,7 @@ function files(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) files(p, out);
-    else if (/\.(js|mjs|ts|css|astro|html)$/.test(e.name)) out.push(p);
+    else if (/\.(js|mjs|ts|css|astro|html|json)$/.test(e.name)) out.push(p);   // json: the scene sky pictures in src/data/scents.json
   }
   return out;
 }
@@ -36,7 +36,8 @@ function stripComments(text) {
 
 const bad = [];
 for (const f of [...files(path.join(ROOT, "src")), ...files(path.join(ROOT, "public", "assets"))]) {
-  const text = stripComments(fs.readFileSync(f, "utf8"));
+  const raw = fs.readFileSync(f, "utf8");
+  const text = f.endsWith(".json") ? raw : stripComments(raw);
   for (const m of text.matchAll(MEDIA)) {
     const addr = m[0].replace(/\?v=$/, "");
     if (!m[1] && !(addr in ALLOW)) bad.push(`${path.relative(ROOT, f)}: ${addr}`);

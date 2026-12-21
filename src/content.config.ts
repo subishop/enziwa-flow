@@ -1,6 +1,8 @@
 import { defineCollection, z } from "astro:content";
 import { file } from "astro/loaders";
 
+const skyImage = z.string().regex(/^img\/[a-z0-9-]+\.webp\?v=[A-Za-z0-9]+$/);
+
 const scents = defineCollection({
   loader: file("src/data/scents.json"),
   schema: z.object({
@@ -18,6 +20,17 @@ const scents = defineCollection({
     wallOrder: z.number().int().min(1),
     gridOrder: z.number().int().min(1),
     shareImage: z.string().regex(/^share-[a-z0-9-]+\.jpg$/),
+    // the scene pop-up's first words, cut off just before the name's meaning ("Tamu means")
+    tease: z.string().min(1),
+    // the live glass bottle: share of light left after the thickest part of the juice (red, green, blue, 0 to 1), and the juice colour TJ approved
+    juice: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1)]),
+    body: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+    // the quiz result: "<name> brings <trait>", and the line under the match
+    trait: z.string().min(1),
+    line: z.string().min(1),
+    // the scene sky picture, wide (computers) and tall (phones); the scenes and the quiz result both use it. Keep the ?v= tag.
+    sky: skyImage,
+    skyTall: skyImage,
   }),
 });
 
