@@ -16,7 +16,7 @@ import { checkSite } from "../tools/site_check.mjs";
 
 const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "tools", "site_check.mjs");
 // written out by hand (not from the tool), so a wrong address in the tool cannot agree with the fake site
-const PAGES = ["/", "/collection/", "/about/", "/privacy/", "/terms/", "/find-your-scent/", "/scents/tamu-orchard/", "/scents/velvet-zawadi/",
+const PAGES = ["/", "/find-your-scent/", "/collection/", "/about/", "/privacy/", "/terms/", "/scents/tamu-orchard/", "/scents/velvet-zawadi/",
   "/scents/ruby-oba/", "/scents/oud-panga/", "/scents/omeya-dew/", "/scents/timbila-truffle-royale/", "/scents/sabo-silk/"];
 const PAGE = (extra = "") => `<!doctype html><html><head><title>t</title><link rel="stylesheet" href="/assets/grid.css?v=1">
 <script src="/assets/scenes.js?v=1" defer></script></head><body><img src="/img/bottle.webp" alt="">${extra}</body></html>`;

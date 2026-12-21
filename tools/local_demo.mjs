@@ -1,8 +1,8 @@
 /**
  * One-command local demo runner for enziwa-flow (strictly local, zero production contact):
  *   1. Builds the static Astro site into dist/ (including the D1 SQL drift check).
- *   2. Initializes a persisted local D1 database from tools/priority-list-table.sql
- *      and seeds a demo /desk staff email if desk_people is empty.
+ *   2. Initializes a persisted local D1 database by applying migrations from
+ *      migrations/ and seeds a demo /desk staff email if desk_people is empty.
  *   3. Starts a local loopback HTTP email sink on 127.0.0.1:9999 that logs all
  *      outgoing emails (welcome, money-off, /desk magic links) to the terminal.
  *   4. Starts `wrangler dev --local` on port 8787 with `--test-scheduled`.
@@ -18,7 +18,6 @@ import { portInUse } from "./port_in_use.mjs";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const wranglerConfig = path.join("tools", "priority-list-wrangler.toml");
 const persistDir = path.join(".wrangler", "local-demo");
-const schemaFile = path.join("tools", "priority-list-table.sql");
 const demoDeskEmail = "demo@example.com";
 const emailSinkPort = Number(process.env.DEMO_EMAIL_PORT || 9999);
 const webPort = Number(process.env.DEMO_PORT || 8787);
@@ -79,6 +78,26 @@ function startEmailSink(port) {
   });
 }
 
+function applyLocalD1Migrations(label) {
+  runSync(
+    npxCmd,
+    [
+      "wrangler",
+      "d1",
+      "migrations",
+      "apply",
+      "DB",
+      "--local",
+      "--force",
+      "--config",
+      wranglerConfig,
+      "--persist-to",
+      persistDir,
+    ],
+    label
+  );
+}
+
 function execLocalD1File(file, label) {
   runSync(
     npxCmd,
@@ -105,7 +124,7 @@ async function main() {
   }
   runSync(npmCmd, ["run", "build"], "Building static Astro site + checking SQL sync");
 
-  execLocalD1File(schemaFile, "Applying local D1 schema");
+  applyLocalD1Migrations("Applying local D1 migrations");
 
   const seedFile = path.join(repoRoot, persistDir, "seed-desk.sql");
   fs.mkdirSync(path.dirname(seedFile), { recursive: true });

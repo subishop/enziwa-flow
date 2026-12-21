@@ -7,15 +7,15 @@ export const GET: APIRoute = async () => {
     .map((entry) => entry.data)
     .sort((a, b) => a.n - b.n);
 
+  const fixed = (await getCollection("pages"))
+    .map((entry) => entry.data)
+    .sort((a, b) => a.order - b.order);
+
   const live = `${SITE_ORIGIN}/`;
   const pages = [
-    "",
-    "find-your-scent/",
-    "collection/",
+    ...fixed.filter((p) => p.sitemapGroup === "beforeScents").map((p) => p.path),
     ...scents.map((s) => `scents/${s.slug}/`),
-    "about/",
-    "privacy/",
-    "terms/",
+    ...fixed.filter((p) => p.sitemapGroup === "afterScents").map((p) => p.path),
   ];
 
   const xml =

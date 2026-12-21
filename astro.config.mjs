@@ -1,4 +1,5 @@
 import { defineConfig } from "astro/config";
+import { assetVersionsIntegration } from "./tools/asset_versions.mjs";
 
 export default defineConfig({
   site: "https://houseofenziwa.com",
@@ -7,4 +8,5 @@ export default defineConfig({
   build: {
     format: "directory",
   },
+  integrations: [assetVersionsIntegration()],
 });

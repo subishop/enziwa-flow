@@ -52,7 +52,7 @@
   var still=window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---- numbers that belong to the pictures (change them only with the pictures) ---- */
-  var ROOT=(window.ENZ&&ENZ.ROOT)||"", VQ=(document.currentScript&&document.currentScript.src.split("?")[1])||"";
+  var ROOT=(window.ENZ&&window.ENZ.ROOT)||"", A=(window.ENZ&&window.ENZ.url)||function(u){ return ROOT+u; };
   var SPR={n:22, cols:6, rows:4};      // cap lift sheet: frames, columns, rows
   var NOZ={x:0.497, y:0.12};   // (15 Dec) the spray hole, now facing the viewer, in the bottle picture   // (14 Dec) the spray starts at the top of the bottle in the wall picture                   // the pump's spray hole as a share of the bottle picture (from the left, from the top)
   var MC={cols:10, per:50, cw:427, ch:240, ax:213.5, ay:110, f0:24, f1:118};   // mist sheets: cell, where the nozzle sits in a cell, frames used
@@ -60,30 +60,31 @@
   var MK={cols:15, cw:214, ch:240, n:75};          // reveal mask sheet (sheet-k8-m.webp): columns, cell, frames
   /* The first-screen scene of each scent page. This mirrors BL in assets/scenes.js (layers, headW/head, zoom, zoomW, headGap, midX, keepR, fgd)
      and the name's width and height (WORDS), because the reveal frames the picture the same way the page does. Change them together.
-     a: name width / height, wide and tall. sky/fg: picture files; fg "" is the empty placeholder. */
+     a: name width / height, wide and tall. fg: front layer picture ("" is the empty placeholder). sky/skyTall are filled from window.ENZ_SCENTS. */
   var SC={
    "tamu-orchard":{a:[7313,712],
-     wide:{w:3840,h:2143,headW:0.329,keepR:0.875,fgd:0.15,sky:"img/tamu-orchard-sky.webp?v=orchard2",fg:"img/tamu-orchard-fg.webp?v=orchard2"},
-     tall:{w:1440,h:2560,head:0.400,sky:"img/tamu-orchard-sky-tall.webp?v=orchard2",fg:""}},
+     wide:{w:3840,h:2143,headW:0.329,keepR:0.875,fgd:0.15,fg:"img/tamu-orchard-fg.webp"},
+     tall:{w:1440,h:2560,head:0.400,fg:""}},
    "velvet-zawadi":{a:[7347,717],
-     wide:{w:3455,h:1846,headW:0.232,sky:"img/velvet-zawadi-sky.webp?v=velvet3",fg:""},
-     tall:{w:1880,h:3368,head:0.451,zoom:1.0,midX:0.53,sky:"img/velvet-zawadi-sky-tall.webp?v=velvet3",fg:""}},
+     wide:{w:3455,h:1846,headW:0.232,fg:""},
+     tall:{w:1880,h:3368,head:0.451,zoom:1.0,midX:0.53,fg:""}},
    "ruby-oba":{a:[4374,712],
-     wide:{w:4140,h:2343,headW:0.36,fgd:0.15,sky:"img/ruby-oba-sky.webp?v=carpet4",fg:"img/ruby-oba-fg.webp?v=carpet4"},
-     tall:{w:1800,h:3400,head:0.412,sky:"img/ruby-oba-sky-tall.webp?v=carpet5",fg:""}},
+     wide:{w:4140,h:2343,headW:0.36,fgd:0.15,fg:"img/ruby-oba-fg.webp"},
+     tall:{w:1800,h:3400,head:0.412,fg:""}},
    "oud-panga":{a:[5163,717],
-     wide:{w:2048,h:1143,keepR:0.955,sky:"img/oud-panga-sky.webp?v=scarf4",fg:""},
-     tall:{w:1080,h:2160,head:0.44,sky:"img/oud-panga-sky-tall.webp?v=scarf4",fg:""}},
+     wide:{w:2048,h:1143,keepR:0.955,fg:""},
+     tall:{w:1080,h:2160,head:0.44,fg:""}},
    "omeya-dew":{a:[5525,717],
-     wide:{w:2752,h:1536,sky:"img/omeya-dew-sky.webp?v=opt1",fg:"img/omeya-dew-fg.webp?v=opt1"},
-     tall:{w:1536,h:2752,sky:"img/omeya-dew-sky-tall.webp?v=opt1",fg:"img/omeya-dew-fg-tall.webp?v=opt1"}},
+     wide:{w:2752,h:1536,fg:"img/omeya-dew-fg.webp"},
+     tall:{w:1536,h:2752,fg:"img/omeya-dew-fg-tall.webp"}},
    "timbila-truffle-royale":{a:[11710,712],at:[7595,1654],
-     wide:{w:3584,h:2016,headW:0.30,zoomW:1.15,headGap:16,sky:"img/timbila-royale-sky.webp?v=royale2",fg:""},
-     tall:{w:2178,h:4852,head:0.452,zoom:0.94,midX:0.4875,sky:"img/timbila-royale-sky-tall.webp?v=royale3",fg:""}},
+     wide:{w:3584,h:2016,headW:0.30,zoomW:1.15,headGap:16,fg:""},
+     tall:{w:2178,h:4852,head:0.452,zoom:0.94,midX:0.4875,fg:""}},
    "sabo-silk":{a:[4499,725],
-     wide:{w:3615,h:2067,headW:0.9,fgd:0.15,sky:"img/sabo-silk-sky.webp?v=wide3",fg:"img/sabo-silk-fg.webp?v=cut2"},
-     tall:{w:2144,h:3072,head:0.421,zoom:1.0,midX:0.541,sky:"img/sabo-silk-sky-tall.webp?v=centre2",fg:""}}
+     wide:{w:3615,h:2067,headW:0.9,fgd:0.15,fg:"img/sabo-silk-fg.webp"},
+     tall:{w:2144,h:3072,head:0.421,zoom:1.0,midX:0.541,fg:""}}
   };
+  (window.ENZ_SCENTS||[]).forEach(function(s){ var d=SC[s.slug]; if(d){ if(s.sky) d.wide.sky=s.sky; if(s.skyTall) d.tall.sky=s.skyTall; } });
 
   function ease(x){ x=x<0?0:x>1?1:x; return x*x*(3-2*x); }
   function rng(x,a,b){ return (x-a)/(b-a); }
@@ -92,8 +93,8 @@
   var sprite=null, mist=[], maskIm=null, warmed=false;
   function warm(){
     if(warmed) return; warmed=true;
-        for(var i=0;i<3;i++){ var im=new Image(); im.decoding="async"; im.src=ROOT+"img/sheet-k8-w"+i+".webp?v=2"; mist.push(im); }
-    maskIm=new Image(); maskIm.decoding="async"; maskIm.src=ROOT+"img/sheet-k8-m.webp?v=2";
+        for(var i=0;i<3;i++){ var im=new Image(); im.decoding="async"; im.src=A("img/sheet-k8-w"+i+".webp"); mist.push(im); }
+    maskIm=new Image(); maskIm.decoding="async"; maskIm.src=A("img/sheet-k8-m.webp");
   }
   if("requestIdleCallback" in window) requestIdleCallback(warm,{timeout:3000}); else setTimeout(warm,1500);
   /* the scene pictures of the scent a tile opens: fetched as soon as a finger or pointer is on the tile, and again on the tap */
@@ -103,23 +104,22 @@
   function scenePre(slug){
     var d=SC[slug]; if(!d) return null; var shape=tall()?"tall":"wide", k=slug+"|"+shape;
     if(!scn[k]){ var s=d[shape], o={sky:new Image(),fg:s.fg?new Image():null};
-      o.sky.fetchPriority="high"; o.sky.src=ROOT+s.sky; if(o.fg){ o.fg.fetchPriority="high"; o.fg.src=ROOT+s.fg; }
+      o.sky.fetchPriority="high"; o.sky.src=A(s.sky); if(o.fg){ o.fg.fetchPriority="high"; o.fg.src=A(s.fg); }
       scn[k]=o; }
     return scn[k];
   }
   /* (19 Dec 2026) the scent page and its Live Glass bottle: the page, scenes.js, scenes.css and the glass pictures were only asked for
      after the page change, so the bottle came in about 1.3 s after the scene. Fetched here instead, during the touch and the 1.9 s mist;
      nothing for a visitor who never touches a bottle. Fetching only: nothing is built in the background, so the mist stays smooth.
-     The ?v= tags must match scenes.js (LG: glass-bend, glass-layers, glass-label-*), and scenes.js has the same ?v as site.js (ASSET_V). */
+     All URLs resolve through ENZ.url() so prefetched files share the exact ?v=<hash> cache tag the scent page requests. */
   var glassAsked={}, glassKeep=[];
   function fetchNext(href,as){ if(glassAsked[href]) return; glassAsked[href]=1; var l=document.createElement("link"); l.rel="prefetch"; if(as) l.as=as; l.href=href; document.head.appendChild(l); }
   function glassPre(a){
     var slug=slugOf(a);
-    function img(u){ if(glassAsked[u]) return; glassAsked[u]=1; var im=new Image(); im.decoding="async"; im.src=ROOT+"img/"+u; glassKeep.push(im); }
+    function img(u){ if(glassAsked[u]) return; glassAsked[u]=1; var im=new Image(); im.decoding="async"; im.src=A("img/"+u); glassKeep.push(im); }
     fetchNext(a.href,"document");                    // the page itself, so it does not wait a round trip after the mist
-    var s=document.querySelector('script[src*="assets/site.js"]');
-    if(s){ fetchNext(s.src.replace("site.js","scenes.js"),"script"); fetchNext(s.src.replace("site.js","scenes.css"),"style"); }
-    img("glass-bend.webp?v=1"); img("glass-layers.webp?v=2"); if(slug) img("glass-label-"+slug+".webp?v=1");
+    fetchNext(A("assets/scenes.js"),"script"); fetchNext(A("assets/scenes.css"),"style");
+    img("glass-bend.webp"); img("glass-layers.webp"); if(slug) img("glass-label-"+slug+".webp");
   }
   function near(e){ var t=e.target; var a=t&&t.closest&&t.closest("a.tile"); if(a){ warm(); scenePre(slugOf(a)); glassPre(a); } }
   document.addEventListener("pointerover",near,{passive:true});

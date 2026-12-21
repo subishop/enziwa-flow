@@ -19,15 +19,22 @@ import { PNG } from "pngjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { d1, mainWorktree, startEmailSink, startWorker } from "./servers.mjs";
+import { d1, d1Migrate, mainWorktree, startEmailSink, startWorker } from "./servers.mjs";
 import { measureTapFlash, TAP_FLASH_LIMIT_MS } from "./tap-flash.mjs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const OUT = path.join(ROOT, "parity-out");
 const SHOTS = path.join(OUT, "shots");
-const SLUGS = ["tamu-orchard", "velvet-zawadi", "ruby-oba", "oud-panga", "omeya-dew", "timbila-truffle-royale", "sabo-silk"];
-const PAGES = ["/", "/collection/", ...SLUGS.map((s) => `/scents/${s}/`), "/about/", "/privacy/", "/terms/", "/find-your-scent/"];
+const SLUGS = Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, "src", "data", "scents.json"), "utf8")))
+  .sort((a, b) => a.n - b.n).map((s) => s.slug);   // the site's own scent list, in number order
+const FIXED_PAGES = JSON.parse(fs.readFileSync(path.join(ROOT, "src", "data", "pages.json"), "utf8"))
+  .sort((a, b) => a.order - b.order);
+const PAGES = [
+  ...FIXED_PAGES.filter((p) => p.sitemapGroup === "beforeScents").map((p) => `/${p.path}`),
+  ...SLUGS.map((s) => `/scents/${s}/`),
+  ...FIXED_PAGES.filter((p) => p.sitemapGroup === "afterScents").map((p) => `/${p.path}`),
+];
 const VIEWS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
 const IDLE_MS = 6000;        // after `load`: covers the 1 s offer picture preload and the 2.5 s label warm-up
 const DIFF_FAIL = 2;         // percent of pixels changed (any channel off by more than 40) that fails a screenshot pair
@@ -121,11 +128,41 @@ async function main() {
 
   // a fresh local D1 for astro, with the desk sign-in seeded
   const astroDb = path.join(OUT, "d1-astro");
-  d1(ROOT, ROOT, astroDb, path.join("tools", "priority-list-table.sql"), { file: true });
+  d1Migrate(ROOT, ROOT, astroDb);
   d1(ROOT, ROOT, astroDb, `INSERT INTO desk_people (email) VALUES ('${DESK_EMAIL}')`);
 
   let sink, astro, mainSrv, cr, wk;   // everything started is stopped in finally, even when startup fails
   const weight = [];   // {page, view, main, astro}
+  const isCrash = (e) => /Target crashed|Target closed|browser has been closed/i.test(String(e?.message || e));
+  async function visitSafe(kind, base, pagePath, view, opts) {
+    for (let i = 0; ; i++) {
+      try { return await visit(kind === "wk" ? wk : cr, base, pagePath, view, opts); }
+      catch (e) {
+        if (i || !isCrash(e)) throw e;
+        console.log(`[parity] ${kind} crashed on ${pagePath} ${view}; relaunching and retrying once`);
+        if (kind === "wk") { await wk?.close().catch(() => {}); wk = await webkit.launch(); }
+        else { await cr?.close().catch(() => {}); cr = await chromium.launch(); }
+      }
+    }
+  }
+  function writeReport() {
+    const sum = (k, f) => weight.filter(f).reduce((a, w) => a + w[k], 0);
+    const lines = ["# Parity report: `main` vs `astro`", "", `Run ${new Date().toISOString()} (groups: ${ONLY.join(", ")}) through \`wrangler dev --local\`. Bytes are every local response (body + headers) from load to ${IDLE_MS / 1000} s idle, no interaction, as served by \`wrangler dev\` (uncompressed, so text files are larger than over Cloudflare); Google Fonts are not counted. Screenshots are full page under reduced motion.`, "",
+      "## Page weight", "", "| Page | View | main | astro | Saved | Requests (main → astro) | Pixel diff |", "|---|---|---:|---:|---:|---:|---:|"];
+    for (const w of weight) lines.push(`| \`${w.page}\` | ${w.view} | ${mb(w.main)} | ${mb(w.astro)} | ${w.main ? Math.round(100 * (1 - w.astro / w.main)) : 0}% | ${w.mainN} → ${w.astroN} | ${w.diff == null ? "–" : w.diff.toFixed(2) + "%"} |`);
+    const tm = sum("main", () => true), ta = sum("astro", () => true);
+    if (weight.length) lines.push(`| **All rows** | | **${mb(tm)}** | **${mb(ta)}** | **${Math.round(100 * (1 - ta / tm))}%** | | |`, "");
+    else lines.push("Not measured in this run (PARITY_ONLY without visual or preload).", "");
+    const mainErr = weight.filter((w) => w.mainErrors).map((w) => `${w.page} ${w.view}`);
+    if (mainErr.length) lines.push(`Errors seen on \`main\` (not asserted): ${mainErr.join(", ")}`, "");
+    lines.push("## Checks", "", "| Group | Check | Result | Note |", "|---|---|---|---|");
+    for (const r of results) lines.push(`| ${r.group} | ${r.name} | ${r.ok ? "pass" : "**FAIL**"} | ${r.note.replace(/\|/g, "\\|")} |`);
+    const failed = results.filter((r) => !r.ok);
+    lines.push("", `**${results.length - failed.length}/${results.length} checks passed.** Screenshots: \`parity-out/shots/<page>_<view>.png\` (main | astro | changed pixels in red).`);
+    fs.writeFileSync(path.join(OUT, "report.md"), lines.join("\n") + "\n");
+    console.log(lines.join("\n"));
+    if (failed.length) process.exitCode = 1;
+  }
   try {
     sink = await startEmailSink();
     astro = await startWorker(ROOT, { cwd: ROOT, port: 8811, inspectorPort: 9311, persistDir: astroDb, log: path.join(OUT, "wrangler-astro.log"),
@@ -139,7 +176,7 @@ async function main() {
     if (run("visual")) for (const [n, [p, v]] of PAGES.flatMap((p) => Object.keys(VIEWS).map((v) => [p, v])).entries()) {
       console.log(`[parity] visual ${n + 1}/${PAGES.length * 2}: ${p} ${v}`);
       const base = `${slugOf(p)}_${v}`, mainShot = path.join(SHOTS, base + "_main.png"), astroShot = path.join(SHOTS, base + "_astro.png");
-      const m = await visit(cr, M, p, v, { shot: mainShot }), a = await visit(cr, A, p, v, { shot: astroShot });   // one at a time, so neither starves the other
+      const m = await visitSafe("cr", M, p, v, { shot: mainShot }), a = await visitSafe("cr", A, p, v, { shot: astroShot });   // one at a time, so neither starves the other
       const pct = diffShots(mainShot, astroShot, path.join(SHOTS, base + ".png"));
       fs.rmSync(mainShot); fs.rmSync(astroShot);
       weight.push({ page: p, view: v, main: m.bytes, astro: a.bytes, mainN: m.urls.length, astroN: a.urls.length, diff: pct, mainErrors: m.errors.length });
@@ -150,7 +187,7 @@ async function main() {
       await check("Runtime", `${p} ${v}: no errors on astro`, () => { assert(!a.errors.length, a.errors.slice(0, 3).join(" | ")); });
     }
     if (run("preload")) for (const v of Object.keys(VIEWS)) {
-      const m = await visit(wk, M, "/", v), a = await visit(wk, A, "/", v);
+      const m = await visitSafe("wk", M, "/", v), a = await visitSafe("wk", A, "/", v);
       weight.push({ page: "/ (WebKit)", view: v, main: m.bytes, astro: a.bytes, mainN: m.urls.length, astroN: a.urls.length, diff: null });
       await check("Preload", `WebKit ${v}: Home skips couple-breath.webm`, () => {
         assert(!a.urls.some((u) => u.includes("couple-breath")), "astro fetched the clip");
@@ -159,13 +196,13 @@ async function main() {
       await check("Runtime", `WebKit / ${v}: no errors on astro`, () => { assert(!a.errors.length, a.errors.slice(0, 3).join(" | ")); });
     }
     if (run("preload")) await check("Preload", "Chromium: Home still plays couple-breath.webm", async () => {
-      const a = await visit(cr, A, "/", "desktop"); assert(a.urls.some((u) => u.includes("couple-breath")), "clip not fetched");
+      const a = await visitSafe("cr", A, "/", "desktop"); assert(a.urls.some((u) => u.includes("couple-breath")), "clip not fetched");
     });
     if (run("preload")) await check("Preload", "?join=1 skips Q1 lanes, bottle, cap and labels", async () => {
-      const a = await visit(cr, A, "/find-your-scent/?join=1", "phone");
+      const a = await visitSafe("cr", A, "/find-your-scent/?join=1", "phone");
       const bad = a.urls.filter((u) => /quiz-lane-|quiz-bottle-|collection-cap|glass-label-/.test(u));
       assert(!bad.length, "fetched " + bad.join(", "));
-      const q = await visit(cr, A, "/find-your-scent/", "phone");
+      const q = await visitSafe("cr", A, "/find-your-scent/", "phone");
       assert(q.urls.filter((u) => /quiz-lane-/.test(u)).length === 4, "control: normal start did not preload the 4 Q1 lanes");
     });
 
@@ -353,25 +390,8 @@ async function main() {
     }
   } finally {
     await cr?.close(); await wk?.close(); await astro?.stop(); await mainSrv?.stop(); sink?.stop();
+    if (results.length) writeReport();
   }
-
-  /* report */
-  const sum = (k, f) => weight.filter(f).reduce((a, w) => a + w[k], 0);
-  const lines = ["# Parity report: `main` vs `astro`", "", `Run ${new Date().toISOString()} (groups: ${ONLY.join(", ")}) through \`wrangler dev --local\`. Bytes are every local response (body + headers) from load to ${IDLE_MS / 1000} s idle, no interaction, as served by \`wrangler dev\` (uncompressed, so text files are larger than over Cloudflare); Google Fonts are not counted. Screenshots are full page under reduced motion.`, "",
-    "## Page weight", "", "| Page | View | main | astro | Saved | Requests (main → astro) | Pixel diff |", "|---|---|---:|---:|---:|---:|---:|"];
-  for (const w of weight) lines.push(`| \`${w.page}\` | ${w.view} | ${mb(w.main)} | ${mb(w.astro)} | ${w.main ? Math.round(100 * (1 - w.astro / w.main)) : 0}% | ${w.mainN} → ${w.astroN} | ${w.diff == null ? "–" : w.diff.toFixed(2) + "%"} |`);
-  const tm = sum("main", () => true), ta = sum("astro", () => true);
-  if (weight.length) lines.push(`| **All rows** | | **${mb(tm)}** | **${mb(ta)}** | **${Math.round(100 * (1 - ta / tm))}%** | | |`, "");
-  else lines.push("Not measured in this run (PARITY_ONLY without visual or preload).", "");
-  const mainErr = weight.filter((w) => w.mainErrors).map((w) => `${w.page} ${w.view}`);
-  if (mainErr.length) lines.push(`Errors seen on \`main\` (not asserted): ${mainErr.join(", ")}`, "");
-  lines.push("## Checks", "", "| Group | Check | Result | Note |", "|---|---|---|---|");
-  for (const r of results) lines.push(`| ${r.group} | ${r.name} | ${r.ok ? "pass" : "**FAIL**"} | ${r.note.replace(/\|/g, "\\|")} |`);
-  const failed = results.filter((r) => !r.ok);
-  lines.push("", `**${results.length - failed.length}/${results.length} checks passed.** Screenshots: \`parity-out/shots/<page>_<view>.png\` (main | astro | changed pixels in red).`);
-  fs.writeFileSync(path.join(OUT, "report.md"), lines.join("\n") + "\n");
-  console.log(lines.join("\n"));
-  if (failed.length) process.exitCode = 1;
 }
 
 main().catch((e) => { console.error("[parity] " + (e.stack || e)); process.exit(1); });

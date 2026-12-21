@@ -25,7 +25,14 @@
     "ink": "#173244",
     "wallOrder": 5,
     "gridOrder": 5,
-    "shareImage": "share-tamu-orchard.jpg"
+    "shareImage": "share-tamu-orchard.jpg",
+    "tease": "Tamu means",
+    "juice": [0.995, 0.984, 0.862],
+    "body": "#F8F1D2",
+    "trait": "the warmth",
+    "line": "Every day is a sweet day, and you are the sweetest part of it.",
+    "sky": "img/tamu-orchard-sky.webp",
+    "skyTall": "img/tamu-orchard-sky-tall.webp"
   },
   "VZ": {
     "n": 3,
@@ -53,7 +60,14 @@
     "ink": "#F2EACF",
     "wallOrder": 4,
     "gridOrder": 4,
-    "shareImage": "share-velvet-zawadi.jpg"
+    "shareImage": "share-velvet-zawadi.jpg",
+    "tease": "Zawadi is Swahili for",
+    "juice": [0.995, 0.992, 0.855],
+    "body": "#F8F1D2",
+    "trait": "the treat",
+    "line": "You deserve to be spoiled, today and every day.",
+    "sky": "img/velvet-zawadi-sky.webp",
+    "skyTall": "img/velvet-zawadi-sky-tall.webp"
   },
   "RO": {
     "n": 13,
@@ -81,7 +95,14 @@
     "ink": "#F2EACF",
     "wallOrder": 6,
     "gridOrder": 6,
-    "shareImage": "share-ruby-oba.jpg"
+    "shareImage": "share-ruby-oba.jpg",
+    "tease": "Oba means",
+    "juice": [0.995, 0.974, 0.847],
+    "body": "#F8F1D2",
+    "trait": "the glamour",
+    "line": "Every day is a red carpet day.",
+    "sky": "img/ruby-oba-sky.webp",
+    "skyTall": "img/ruby-oba-sky-tall.webp"
   },
   "OP": {
     "n": 31,
@@ -109,7 +130,14 @@
     "ink": "#F2EACF",
     "wallOrder": 2,
     "gridOrder": 2,
-    "shareImage": "share-oud-panga.jpg"
+    "shareImage": "share-oud-panga.jpg",
+    "tease": "Panga is the word for",
+    "juice": [0.857, 0.467, 0.004],
+    "body": "#E2B53C",
+    "trait": "the entrance",
+    "line": "Some people enter a room. You arrive.",
+    "sky": "img/oud-panga-sky.webp",
+    "skyTall": "img/oud-panga-sky-tall.webp"
   },
   "OD": {
     "n": 34,
@@ -137,7 +165,14 @@
     "ink": "#F2EACF",
     "wallOrder": 1,
     "gridOrder": 1,
-    "shareImage": "share-omeya-dew.jpg"
+    "shareImage": "share-omeya-dew.jpg",
+    "tease": "Omeya means",
+    "juice": [0.995, 0.92, 0.526],
+    "body": "#F5E8B0",
+    "trait": "the calm",
+    "line": "Every morning is yours, bright and brand new.",
+    "sky": "img/omeya-dew-sky.webp",
+    "skyTall": "img/omeya-dew-sky-tall.webp"
   },
   "TR": {
     "n": 36,
@@ -165,7 +200,14 @@
     "ink": "#F2EACF",
     "wallOrder": 7,
     "gridOrder": 7,
-    "shareImage": "share-timbila-truffle-royale.jpg"
+    "shareImage": "share-timbila-truffle-royale.jpg",
+    "tease": "Timbila is",
+    "juice": [0.857, 0.435, 0.004],
+    "body": "#E2B53C",
+    "trait": "the quiet power",
+    "line": "Tonight, every room is yours.",
+    "sky": "img/timbila-royale-sky.webp",
+    "skyTall": "img/timbila-royale-sky-tall.webp"
   },
   "SS": {
     "n": 37,
@@ -193,6 +235,13 @@
     "ink": "#F2EACF",
     "wallOrder": 3,
     "gridOrder": 3,
-    "shareImage": "share-sabo-silk.jpg"
+    "shareImage": "share-sabo-silk.jpg",
+    "tease": "Sabo means",
+    "juice": [1, 1, 1],
+    "body": "#EEF0EC",
+    "trait": "the spark",
+    "line": "Tonight you are on top of the world.",
+    "sky": "img/sabo-silk-sky.webp",
+    "skyTall": "img/sabo-silk-sky-tall.webp"
   }
 }

@@ -1,7 +1,8 @@
 ---
 import SeoHead, { type ProductMeta } from "../components/SeoHead.astro";
 import TopbarAndMenu from "../components/TopbarAndMenu.astro";
-import { ASSET_V, GRID_JS_V, GRID_V } from "../data/site";
+import { getCollection } from "astro:content";
+import { assetUrl, getOfferManifest, getRuntimeManifest } from "../lib/assets";
 
 export interface Props {
   title: string;
@@ -34,6 +35,22 @@ const {
   includeGrid = false,
   bodyClass,
 } = Astro.props;
+
+/* The scent facts and content-hash asset manifest the front-end scripts use (site.js, scenes.js, grid.js), set before site.js runs.
+   Non-scene/non-grid pages receive only { n, slug } and the two offer pop-up hashes; grid pages add sky/skyTall; scene pages get full facts. */
+const scentsForScripts = (await getCollection("scents"))
+  .map((e) => e.data)
+  .sort((a, b) => a.n - b.n)
+  .map((s) =>
+    includeScenes
+      ? { n: s.n, name: s.name, slug: s.slug, desc: s.desc, top: s.notes.top, heart: s.notes.heart, base: s.notes.base,
+          tease: s.tease, juice: s.juice, body: s.body, sky: s.sky, skyTall: s.skyTall }
+      : includeGrid
+        ? { n: s.n, slug: s.slug, sky: s.sky, skyTall: s.skyTall }
+        : { n: s.n, slug: s.slug }
+  );
+const assetsForScripts = includeScenes || includeGrid ? getRuntimeManifest() : getOfferManifest();
+const bootScript = `window.ENZ_SCENTS=${JSON.stringify(scentsForScripts).replaceAll("</", "<\\/")};window.ENZ_ASSETS=${JSON.stringify(assetsForScripts).replaceAll("</", "<\\/")};`;
 ---
 <!doctype html>
 <html lang="en">
@@ -54,18 +71,19 @@ const {
 />
 <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-{includeScenesCss && <link rel="stylesheet" href={`${rootPrefix}assets/scenes.css?v=${ASSET_V}`} />}
-<link rel="stylesheet" href={`${rootPrefix}assets/site.css?v=${ASSET_V}`} />
-{includeGrid && <link rel="stylesheet" href={`${rootPrefix}assets/grid.css?v=${GRID_V}`} />}
+{includeScenesCss && <link rel="stylesheet" href={assetUrl("assets/scenes.css", rootPrefix)} />}
+<link rel="stylesheet" href={assetUrl("assets/site.css", rootPrefix)} />
+{includeGrid && <link rel="stylesheet" href={assetUrl("assets/grid.css", rootPrefix)} />}
 <slot name="head" />
 </head>
 <body data-page={dataPage} data-scent={dataScent} class={bodyClass}>
 <slot name="before-topbar" />
 <TopbarAndMenu rootPrefix={rootPrefix} current={current} />
 <slot />
-<script is:inline src={`${rootPrefix}assets/site.js?v=${ASSET_V}`}></script>
-{includeScenes && <script is:inline src={`${rootPrefix}assets/scenes.js?v=${ASSET_V}`}></script>}
-{includeGrid && <script is:inline src={`${rootPrefix}assets/grid.js?v=${GRID_JS_V}`}></script>}
+<script is:inline set:html={bootScript}></script>
+<script is:inline src={assetUrl("assets/site.js", rootPrefix)}></script>
+{includeScenes && <script is:inline src={assetUrl("assets/scenes.js", rootPrefix)}></script>}
+{includeGrid && <script is:inline src={assetUrl("assets/grid.js", rootPrefix)}></script>}
 <slot name="scripts" />
 </body>
 </html>

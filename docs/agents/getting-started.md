@@ -35,9 +35,11 @@ Node 22 is the pinned version (`.node-version`). Done when `git branch --show-cu
 2. Change the code. `docs/agents/codebase-map.md` says where each kind of change goes.
 3. Try it: `npm run demo` serves the whole site with the real Worker at `http://localhost:8787`, a local database, and a local email sink that prints every email in the terminal. Nothing reaches production or real inboxes. Desk sign-in: `demo@example.com`.
 4. Check it:
-   - `npm run build` (also checks the SQL and the `?v=` tags)
+   - `npm run build` (also checks the SQL, the `?v=` tags, scent sync and page sync)
    - `node --test tests/*.mjs`
    - `npm run test:parity`, the full side-by-side suite; slow (about 15 minutes). Run it before a release, or after changing a page, a script in `public/assets/` or the Worker. Report: `parity-out/report.md`.
+   - For fast iteration before the full run, filter groups with `PARITY_ONLY=interactive` (or `visual`, `preload`, `seo`, `worker`), and set `PARITY_MAIN_REF=origin/main` to compare against GitHub's `main`.
+   - When diffing or reviewing on `astro`, compare against `origin/main` (local `main` may still point to the pre-Astro snapshot).
 5. Commit, then push your branch: `git push origin <your branch>`. Pushing `main` or `astro` deploys nothing. GitHub runs the `astro checks` on both (`gh run list --branch <your branch> --limit 1`).
 
 Done when the checks you ran are green and the `astro checks` run on your last commit says `success`.
@@ -51,11 +53,13 @@ Done when `git log origin/astro..origin/main` is empty (everything on `main` is 
 
 ## 4. Release (a person does this, never an agent)
 
-`live` is released from `main` only, so it always moves forward in a straight line. Cloudflare builds and deploys it on every push (`npm ci && npm run build`, then `wrangler deploy`). An agent prepares and verifies; the person runs the push:
+`live` is released from `main` only. Cloudflare builds and deploys it on every push or merge (`npm ci && npm run build`, then `wrangler deploy`). An agent prepares and verifies; a person performs the release:
 
-1. Agent: anything from `astro` that should go out is merged into `main` (section 3); `npm run test:parity` is green on `main`; the `astro checks` are green on `main`'s last commit. Note the version at the top of Cloudflare → `enziwa` → Deployments: it is the rollback target.
-2. Person: `git fetch origin`, then `git push --no-verify origin origin/main:live`. This releases `main` as it is on GitHub, whatever the local copy holds; `--no-verify` passes the guard on purpose. Avoid :00, :15, :30 and :45, when the email timer runs. If git refuses it as "not a fast-forward", stop: `live` has something `main` lacks.
-3. Agent: when the build is green (about a minute), run `npm run check:site -- https://houseofenziwa.com`. **20/20 PASS** means done. A failing page means roll back.
-4. Roll back: Cloudflare → `enziwa` → Deployments → `…` on the previous version → Rollback. Instant, no build. Then fix it on your branch and release again.
+1. Agent: anything from `astro` that should go out is merged into `main` (section 3); `npm run test:parity` is green on `main`; the `astro checks` run is green on `main`'s last commit. Note the version at the top of Cloudflare → `enziwa` → Deployments: it is the rollback target.
+2. Person: if the release adds a new file under `migrations/`, apply it first with `npx wrangler d1 migrations apply enziwa-priority-list --remote --config tools/priority-list-wrangler.toml` (see "Database" in `codebase-map.md`). Avoid :00, :15, :30 and :45, when the email timer runs. Then release in one of two ways (pick one style and stick with it):
+   - **Recommended (PR flow):** open a pull request from `main` to `live`, wait for `astro checks` to pass on the PR, and merge it with **"Create a merge commit"** (never squash or rebase).
+   - **CLI fast-forward flow:** `git fetch origin`, then `git push --no-verify origin origin/main:live`. This releases `main` as it is on GitHub; `--no-verify` passes the guard on purpose. If git refuses it as "not a fast-forward", stop: `live` has something `main` lacks (note: mixing merge-commit PRs to `live` with CLI fast-forward pushes requires syncing `live` back into `main`).
+3. Automatic verification and release notes: when `live` updates, `.github/workflows/live-release.yml` waits for Cloudflare Workers Builds, runs `npm run check:site -- https://houseofenziwa.com` (retrying once if the build is still finishing), and creates a dated GitHub Release (`vYYYY.MM.DD`, or `vYYYY.MM.DD.2` for a second release the same UTC day) with auto-generated PR notes once **20/20 PASS** succeeds. A failing check means roll back.
+4. Roll back: Cloudflare → `enziwa` → Deployments → `…` on the previous version → Rollback. Instant, no build. Then fix it on your branch and release again (use GitHub **Releases** to compare the broken tag against the previous healthy tag).
 
 The database is shared by every version, so a rollback loses no sign-ups. A schema change is the exception: see "Database" in the codebase map.

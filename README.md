@@ -62,7 +62,7 @@ The pages are built by Astro (static output, nothing rendered per request) from 
 | WhatsApp | WhatsApp Business number +256 773 344 075 (`wa.me/256773344075`). Customers reach TJ there. |
 | Who owns what | TJ owns the GitHub account `subishop`, the Cloudflare account, Namecheap, Resend and the WhatsApp number. Rannie has write access to the repo (not admin, so not its settings) and is an Administrator on the Cloudflare account. |
 
-**To confirm:** that the production D1 schema matches `tools/priority-list-table.sql`. The file uses `CREATE ... IF NOT EXISTS`, and there is no migration system, so columns added over time would have been applied by hand.
+**Migrations baseline:** `migrations/0001_initial.sql` was applied to production `enziwa-priority-list` on 21 Dec 2026 (`d1_migrations` now tracks future numbered migrations under `migrations/`).
 
 ---
 
@@ -77,12 +77,14 @@ Diagram A (at the start of section 4) shows how the services connect. `docs/agen
 | `src/` | What Astro builds the pages from (below). |
 | `public/` | Copied into the site as is: scripts, styles, pictures, sounds, and the serving rules (below). |
 | `dist/` | The built site. **Generated** by `npm run build`, not in git. This is what Cloudflare serves. |
-| `tools/` | The Worker, the database schema, the Worker config, and helper scripts (below). |
+| `migrations/` | Numbered D1 SQL migrations (baseline `0001_initial.sql`), configured via `migrations_dir = "../migrations"` in `tools/priority-list-wrangler.toml`. |
+| `tools/` | The Worker, the Worker config, and helper scripts (below). |
 | `tests/` | Unit tests and the parity suite (`tests/parity/`). |
 | `archive/` | Retired pictures and files, kept rather than deleted (owner's rule). |
 | `AGENTS.md`, `docs/agents/` | Instructions for coding agents. |
 | `.githooks/pre-push` | Refuses pushes to `live` (and on Rannie's machine to `main`, through `git config enziwa.protect "main live"`). Turn it on per copy with `git config core.hooksPath .githooks`. |
-| `.github/workflows/astro-checks.yml` | GitHub checks on every push to `main` or `astro`: build, Worker dry run, unit tests. Never deploys. |
+| `.github/workflows/astro-checks.yml` | GitHub checks on pushes to `main`/`astro` and PRs into `main`/`live`: build, Worker dry run, unit tests. Never deploys. |
+| `.github/workflows/live-release.yml` | Post-deploy workflow on pushes to `live`: verifies `houseofenziwa.com` with `npm run check:site` and creates a dated GitHub Release (`vYYYY.MM.DD`) with auto-generated PR notes. |
 | `package.json`, `package-lock.json`, `astro.config.mjs`, `.node-version` | The build: Astro, Wrangler and Playwright, Node 22. |
 
 ### `src/`
@@ -90,7 +92,8 @@ Diagram A (at the start of section 4) shows how the services connect. `docs/agen
 | Path | What it is |
 |---|---|
 | `data/scents.json` | The seven scents: number, name, slug, description, notes, colours, order, share picture. The pages, the menu, the sitemap and the Worker all read it. The schema in `content.config.ts` fails the build on a bad entry. |
-| `data/site.ts` | Business constants shared by the pages and the Worker: price, money off (`FRIEND_OFF`, `MOST_OFF`), contact details, and the cache tags (section 4). |
+| `data/pages.json` | The six fixed pages: `id`, `path`, `order`, `sitemapGroup`, and optional `menu`/`label`. The sitemap, menu, site check and parity suite all read it; `tools/check_pages_sync.mjs` fails the build if it drifts from `src/pages/`. |
+| `data/site.ts` | Business constants shared by the pages and the Worker: price, money off (`FRIEND_OFF`, `MOST_OFF`), and contact details. |
 | `pages/` | One file per address: `index.astro` (Home), `collection/`, `scents/[slug].astro` (all seven scent pages), `about/`, `find-your-scent/` (the quiz and the join form), `privacy/`, `terms/`, and `sitemap.xml.ts`. |
 | `layouts/BaseLayout.astro`, `components/` | The shared page frame: head and SEO tags (`SeoHead`), top bar and menu (`TopbarAndMenu`), the Collection grid markup. |
 
@@ -121,11 +124,11 @@ Picture groups in `public/img/`. Rule from the owner: new pictures are made else
 | File | What it is |
 |---|---|
 | `priority-list-worker.js` | The Cloudflare Worker (section 6). |
-| `priority-list-table.sql` | The D1 schema (section 7). |
-| `priority-list-wrangler.toml` | Worker config: name, assets folder (`../dist`), run-first routes, D1 binding, rate limit, cron, variables. |
+| `priority-list-wrangler.toml` | Worker config: name, assets folder (`../dist`), run-first routes, D1 binding and `migrations_dir` (`../migrations`), rate limit, cron, variables. |
 | `local_demo.mjs` | `npm run demo`. |
 | `site_check.mjs` | `npm run check:site -- <address>`: a read-only health check of a running site (every page, sitemap, robots, cache header, console errors, `/desk`). |
-| `check_sql_sync.mjs`, `check_asset_versions.mjs` | Build-time checks: the money off numbers in the SQL view match `site.ts`; every picture, clip and sound address carries `?v=`. |
+| `next_release_tag.mjs` | Computes the next dated GitHub Release tag (`vYYYY.MM.DD`, or `.2`, `.3` on same-day repeats) for `.github/workflows/live-release.yml`. |
+| `asset_versions.mjs`, `check_sql_sync.mjs`, `check_asset_versions.mjs`, `check_scent_sync.mjs`, `check_pages_sync.mjs` | Automatic content-hash cache tags (`?v=<8-hex>`) and build-time checks: numbered migrations in `migrations/` are valid, `migrations_dir` is set, and the effective `money_off` view matches `site.ts`; source has no manual `?v=` or missing files; scents match across `scenes.js`, `grid.js`, the quiz and `tap-flash.mjs`; fixed pages match `src/pages/`; built `dist/` HTML, CSS, and boot manifests carry matching hashes. |
 | `optimize_images.py`, `make_sheets.py`, `render_server.py`, `cut_note.py` | **Picture pipeline helpers, not part of the build.** `make_sheets.py` packs animation frames into `sheet-*.webp` (the source frames are not in this repo). `render_server.py` is a Blender render server for a RunPod GPU. `cut_note.py` cuts an ingredient photo out of its background. |
 
 ---
@@ -167,19 +170,13 @@ flowchart LR
 ### The steps
 
 1. **Edit** on your branch: `main` for TJ, `astro` for Rannie. `docs/agents/codebase-map.md` says which files a change touches.
-2. **Raise the cache tag** if you changed a file in `public/assets/` (the cache tag rule below).
-3. **Try it locally:** `npm run demo`, then open `http://localhost:8787`. Sign ups work there and every email prints in the terminal. Add `?popup=1` to any address to see the pop-up at once.
-4. **Check it:** `npm run build`, `node --test tests/*.mjs`, and before a release `npm run test:parity` (about 15 minutes; report in `parity-out/report.md`).
-5. **Push your branch.** It deploys nothing; GitHub runs the checks.
-6. **Rannie's work goes to `main`** through a pull request from `astro`, merged with **"Create a merge commit"**. Afterwards `astro` is brought level with `git pull origin main`. (Squash or rebase would make `main` and `astro` disagree, and the release would be refused.)
-7. **TJ says go.** Only TJ decides when `main` goes live.
-8. **Release**, by a person, at a quiet time, not at :00, :15, :30 or :45 (when the email timer runs). First note the active version at the top of Cloudflare → `enziwa` → Deployments: it is the rollback target. Then:
-   ```
-   git fetch origin
-   git push --no-verify origin origin/main:live
-   ```
-   It must be a fast-forward. If git refuses it, stop: `live` has something `main` lacks.
-9. **Check the live site** once the Cloudflare build is green (about a minute): `npm run check:site -- https://houseofenziwa.com` must print **PASS 20/20**. After a change to the quiz or the Worker, also do one real sign up with your own email.
+2. **Try it locally:** `npm run demo`, then open `http://localhost:8787`. Sign ups work there and every email prints in the terminal. Add `?popup=1` to any address to see the pop-up at once.
+3. **Check it:** `npm run build` (updates and verifies automatic `?v=` cache tags), `node --test tests/*.mjs`, and before a release `npm run test:parity` (about 15 minutes; report in `parity-out/report.md`).
+4. **Push your branch.** It deploys nothing; GitHub runs the checks.
+5. **Rannie's work goes to `main`** through a pull request from `astro`, merged with **"Create a merge commit"**. Afterwards `astro` is brought level with `git pull origin main`. (Squash or rebase would make `main` and `astro` disagree, and the release would be refused.)
+6. **TJ says go.** Only TJ decides when `main` goes live.
+7. **Release**, by a person, at a quiet time, not at :00, :15, :30 or :45 (when the email timer runs). First note the active version at the top of Cloudflare → `enziwa` → Deployments: it is the rollback target. Then open a **PR from `main` to `live`** and merge it with **"Create a merge commit"** (never squash or rebase) once `astro checks` is green. Alternatively, use a fast-forward CLI push (`git fetch origin && git push --no-verify origin origin/main:live`), though do not mix merge-commit PRs to `live` with CLI fast-forward pushes unless `live` is synced back into `main`.
+8. **Automatic check and release notes:** once `live` updates, `.github/workflows/live-release.yml` waits for Cloudflare Workers Builds, runs `npm run check:site -- https://houseofenziwa.com` (retrying once if needed), and publishes a dated GitHub Release (`vYYYY.MM.DD`) with auto-generated PR notes on **PASS 20/20**. After a change to the quiz or the Worker, also do one real sign up with your own email.
 
 ### Rolling back
 
@@ -197,29 +194,25 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  A["Edit on your branch"] --> B{"Changed anything<br/>in public/assets?"}
-  B -- "yes" --> C["Raise the cache tag<br/>in src/data/site.ts"]
-  B -- "no" --> D["npm run demo<br/>and the checks"]
-  C --> D
+  A["Edit on your branch"] --> D["npm run demo<br/>and the checks"]
   D --> E["Push your branch"]
   E --> F{"Rannie's work?"}
   F -- "yes" --> G["Pull request astro to main<br/>Create a merge commit"]
   F -- "no" --> H{"TJ says go?"}
   G --> H
   H -- "no" --> A
-  H -- "yes" --> I["Person: git push --no-verify<br/>origin origin/main:live"]
+  H -- "yes" --> I["Person releases main to live<br/>PR (merge commit) or CLI fast-forward"]
   I --> J["Workers Builds runs<br/>from branch live"]
-  J --> K["npm run check:site<br/>20/20 PASS"]
+  J --> K["live-release.yml runs check:site<br/>20/20 PASS + dated GitHub Release"]
 ```
 
 *Caption: the path from an edit to the live site, with TJ's approval as the only gate.*
 
 ### The cache tag rule
 
-* The tags live in `src/data/site.ts` and are written into every page as `?v=<tag>`. Raise one whenever a file it covers changes, otherwise returning visitors keep the old file for up to an hour (`public/_headers`).
-* `ASSET_V` (currently 71): `site.js`, `site.css`, `scenes.js`, `scenes.css`.
-* `GRID_V` (currently 44): `grid.css` and the Collection bottle pictures. `GRID_JS_V` (currently 46): `grid.js` only.
-* Pictures in `public/img/` carry their own tag in the code, for example `?v=orchard2`. If you replace a picture without changing its file name, change its tag too. `npm run build` fails on a picture, clip or sound address without `?v=`; `tools/check_asset_versions.mjs` lists the few allowed exceptions.
+* Cache tags are automatic: `tools/asset_versions.mjs` hashes every runtime file in `public/img/` and `public/assets/` into `?v=<8-char sha256>`.
+* Astro templates stamp HTML URLs directly, an integration in `astro.config.mjs` rewrites CSS `url(...)` references and cascades image/SVG changes into the stylesheet's own hash, and `BaseLayout.astro` inlines `window.ENZ_ASSETS` so vanilla scripts resolve URLs through `ENZ.url()`.
+* Never write `?v=` by hand. `npm run build` fails on manual `?v=` tags, missing referenced files, or stale hashes in `dist/`. SEO and email URLs (`share-*.jpg`, `icon-*.png`, `email-logo-*.png`, JSON-LD bottle) stay untagged.
 
 ---
 
@@ -410,7 +403,7 @@ sequenceDiagram
 
 ## 7. The database
 
-Cloudflare D1 (SQLite). Schema in `tools/priority-list-table.sql`. One list for everyone: `people.source` says how someone joined. Code sets `quiz`, `friend` and `website`. The other values (`launch page`, `whatsapp`, `in person`, `other`) are for rows added by hand or by Claude through the Cloudflare connector, because no code path writes them.
+Cloudflare D1 (SQLite). Numbered migrations live in `migrations/` (baseline `migrations/0001_initial.sql`). One list for everyone: `people.source` says how someone joined. Code sets `quiz`, `friend` and `website`. The other values (`launch page`, `whatsapp`, `in person`, `other`) are for rows added by hand or by Claude through the Cloudflare connector, because no code path writes them.
 
 ### Diagram E: tables
 
@@ -566,7 +559,7 @@ My observations from reading the code (not confirmed with TJ, please judge for y
 * The comment on `wa_delivered_at` in the SQL says it "is what makes a friend count", but the `money_off` view counts every friend that is not marked `not_counted`, with no check on delivery.
 * The constant `FRIEND = 5000` in the Worker is never used. The 5,000 is hard coded in the SQL view.
 * ~~In case B a new phone from another browser was silently not saved.~~ Done 20 Dec 2026: the form tells them to message us on WhatsApp.
-* There is no migration system. The schema file is run with `IF NOT EXISTS`, so a changed column in the file will not change an existing table.
+* ~~There is no migration system. The schema file is run with `IF NOT EXISTS`, so a changed column in the file will not change an existing table.~~ Done 21 Dec 2026: D1 migrations in `migrations/` (baseline `migrations/0001_initial.sql`); baseline applied to production on 21 Dec 2026.
 * ~~A privacy tool that strips `Origin` got a 403.~~ Done 20 Dec 2026: `Sec-Fetch-Site: same-origin` is accepted instead.
 * Fonts load from Google Fonts on every page, including the Worker's small pages. That is a third party request, and it matters to the privacy page's wording.
 * `site.css` gives the round WhatsApp button 13px corners, `grid.js` rounds the top corners of the Collection panel while it is a frame, and `scenes.css` uses circles for dots. These are the only rounded corners I found, against the "square corners everywhere" rule (section 10). The WhatsApp button was an explicit choice in the git log ("rounded square in WhatsApp green"); the frame corners say "(TJ)" in a comment too.
