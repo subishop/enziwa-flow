@@ -1,13 +1,18 @@
-# Checks for the two working branches: main (TJ) and astro (Rannie). Builds and tests; never deploys.
-# live deploys production through Cloudflare's own build and is not listed here.
+# Checks for main, astro, and PRs into main or live. Builds and tests; never deploys.
 name: astro checks
 
 on:
   push:
     branches: [main, astro]
+  pull_request:
+    branches: [main, live]
 
 permissions:
   contents: read
+
+concurrency:
+  group: astro-checks-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
@@ -26,7 +31,7 @@ jobs:
       - run: npm run build
       # wrangler --dry-run: bundles the worker, uploads nothing
       - run: npm run check:worker
-      - run: node --test tests/test_sql_sync.mjs tests/test_scent_sync.mjs tests/test_pages_sync.mjs tests/test_asset_versions.mjs
+      - run: node --test tests/test_sql_sync.mjs tests/test_scent_sync.mjs tests/test_pages_sync.mjs tests/test_asset_versions.mjs tests/test_release_tag.mjs
       # the read-only site check (npm run check:site) against a fake local site; needs Chromium
       - run: npx playwright install --with-deps chromium
       - run: node --test tests/test_site_check.mjs

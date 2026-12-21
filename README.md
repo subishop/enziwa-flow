@@ -83,7 +83,8 @@ Diagram A (at the start of section 4) shows how the services connect. `docs/agen
 | `archive/` | Retired pictures and files, kept rather than deleted (owner's rule). |
 | `AGENTS.md`, `docs/agents/` | Instructions for coding agents. |
 | `.githooks/pre-push` | Refuses pushes to `live` (and on Rannie's machine to `main`, through `git config enziwa.protect "main live"`). Turn it on per copy with `git config core.hooksPath .githooks`. |
-| `.github/workflows/astro-checks.yml` | GitHub checks on every push to `main` or `astro`: build, Worker dry run, unit tests. Never deploys. |
+| `.github/workflows/astro-checks.yml` | GitHub checks on pushes to `main`/`astro` and PRs into `main`/`live`: build, Worker dry run, unit tests. Never deploys. |
+| `.github/workflows/live-release.yml` | Post-deploy workflow on pushes to `live`: verifies `houseofenziwa.com` with `npm run check:site` and creates a dated GitHub Release (`vYYYY.MM.DD`) with auto-generated PR notes. |
 | `package.json`, `package-lock.json`, `astro.config.mjs`, `.node-version` | The build: Astro, Wrangler and Playwright, Node 22. |
 
 ### `src/`
@@ -126,6 +127,7 @@ Picture groups in `public/img/`. Rule from the owner: new pictures are made else
 | `priority-list-wrangler.toml` | Worker config: name, assets folder (`../dist`), run-first routes, D1 binding and `migrations_dir` (`../migrations`), rate limit, cron, variables. |
 | `local_demo.mjs` | `npm run demo`. |
 | `site_check.mjs` | `npm run check:site -- <address>`: a read-only health check of a running site (every page, sitemap, robots, cache header, console errors, `/desk`). |
+| `next_release_tag.mjs` | Computes the next dated GitHub Release tag (`vYYYY.MM.DD`, or `.2`, `.3` on same-day repeats) for `.github/workflows/live-release.yml`. |
 | `asset_versions.mjs`, `check_sql_sync.mjs`, `check_asset_versions.mjs`, `check_scent_sync.mjs`, `check_pages_sync.mjs` | Automatic content-hash cache tags (`?v=<8-hex>`) and build-time checks: numbered migrations in `migrations/` are valid, `migrations_dir` is set, and the effective `money_off` view matches `site.ts`; source has no manual `?v=` or missing files; scents match across `scenes.js`, `grid.js`, the quiz and `tap-flash.mjs`; fixed pages match `src/pages/`; built `dist/` HTML, CSS, and boot manifests carry matching hashes. |
 | `optimize_images.py`, `make_sheets.py`, `render_server.py`, `cut_note.py` | **Picture pipeline helpers, not part of the build.** `make_sheets.py` packs animation frames into `sheet-*.webp` (the source frames are not in this repo). `render_server.py` is a Blender render server for a RunPod GPU. `cut_note.py` cuts an ingredient photo out of its background. |
 
@@ -173,13 +175,8 @@ flowchart LR
 4. **Push your branch.** It deploys nothing; GitHub runs the checks.
 5. **Rannie's work goes to `main`** through a pull request from `astro`, merged with **"Create a merge commit"**. Afterwards `astro` is brought level with `git pull origin main`. (Squash or rebase would make `main` and `astro` disagree, and the release would be refused.)
 6. **TJ says go.** Only TJ decides when `main` goes live.
-7. **Release**, by a person, at a quiet time, not at :00, :15, :30 or :45 (when the email timer runs). First note the active version at the top of Cloudflare → `enziwa` → Deployments: it is the rollback target. Then:
-   ```
-   git fetch origin
-   git push --no-verify origin origin/main:live
-   ```
-   It must be a fast-forward. If git refuses it, stop: `live` has something `main` lacks.
-8. **Check the live site** once the Cloudflare build is green (about a minute): `npm run check:site -- https://houseofenziwa.com` must print **PASS 20/20**. After a change to the quiz or the Worker, also do one real sign up with your own email.
+7. **Release**, by a person, at a quiet time, not at :00, :15, :30 or :45 (when the email timer runs). First note the active version at the top of Cloudflare → `enziwa` → Deployments: it is the rollback target. Then open a **PR from `main` to `live`** and merge it with **"Create a merge commit"** (never squash or rebase) once `astro checks` is green. Alternatively, use a fast-forward CLI push (`git fetch origin && git push --no-verify origin origin/main:live`), though do not mix merge-commit PRs to `live` with CLI fast-forward pushes unless `live` is synced back into `main`.
+8. **Automatic check and release notes:** once `live` updates, `.github/workflows/live-release.yml` waits for Cloudflare Workers Builds, runs `npm run check:site -- https://houseofenziwa.com` (retrying once if needed), and publishes a dated GitHub Release (`vYYYY.MM.DD`) with auto-generated PR notes on **PASS 20/20**. After a change to the quiz or the Worker, also do one real sign up with your own email.
 
 ### Rolling back
 
@@ -204,9 +201,9 @@ flowchart TD
   F -- "no" --> H{"TJ says go?"}
   G --> H
   H -- "no" --> A
-  H -- "yes" --> I["Person: git push --no-verify<br/>origin origin/main:live"]
+  H -- "yes" --> I["Person releases main to live<br/>PR (merge commit) or CLI fast-forward"]
   I --> J["Workers Builds runs<br/>from branch live"]
-  J --> K["npm run check:site<br/>20/20 PASS"]
+  J --> K["live-release.yml runs check:site<br/>20/20 PASS + dated GitHub Release"]
 ```
 
 *Caption: the path from an edit to the live site, with TJ's approval as the only gate.*

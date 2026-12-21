@@ -1,0 +1,79 @@
+# Runs after production branch live changes: verifies houseofenziwa.com with check:site
+# and creates a dated GitHub Release (vYYYY.MM.DD) with auto-generated PR notes.
+name: live release
+
+on:
+  push:
+    branches: [live]
+  workflow_dispatch:
+    inputs:
+      skip_release:
+        description: "Only run the live site check (skip creating a GitHub Release)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-release
+  cancel-in-progress: false
+
+jobs:
+  verify-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Verify houseofenziwa.com (read-only)
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            echo "Waiting 30s for Cloudflare Workers Builds to finish deploying..."
+            sleep 30
+            if ! npm run check:site -- https://houseofenziwa.com; then
+              echo "First check failed; waiting 45s and retrying once..."
+              sleep 45
+              npm run check:site -- https://houseofenziwa.com
+            fi
+          else
+            npm run check:site -- https://houseofenziwa.com
+          fi
+
+  publish-release:
+    needs: [verify-live]
+    if: ${{ github.event_name == 'push' || inputs.skip_release != true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: Compute release tag
+        id: tag
+        shell: bash
+        run: node tools/next_release_tag.mjs --github-output >> "$GITHUB_OUTPUT"
+      - name: Create GitHub Release
+        if: ${{ steps.tag.outputs.already_tagged != 'true' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ steps.tag.outputs.tag }}" \
+            --target "${{ github.sha }}" \
+            --title "${{ steps.tag.outputs.tag }}" \
+            --notes "Verified live on https://houseofenziwa.com (\`npm run check:site\` passed): ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --generate-notes
+      - name: Skip duplicate release
+        if: ${{ steps.tag.outputs.already_tagged == 'true' }}
+        shell: bash
+        run: echo "Commit ${{ github.sha }} already has release tag ${{ steps.tag.outputs.tag }}; skipping duplicate release."
