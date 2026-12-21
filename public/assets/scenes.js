@@ -13,8 +13,8 @@ var SCENT=PAGE==="scent";
    a grey box, so there the clip is never fetched and the couple stay as the still picture (couple-still.webp, set in scenes.css) */
 var UA=navigator.userAgent, APPLE_WEBKIT=/AppleWebKit\//.test(UA) && !/Chrome\/|Chromium\/|Edg\/|OPR\/|Android/.test(UA);
 var COUPLE_CLIP=PAGE==="home" && !APPLE_WEBKIT;
-function A(u){ return (typeof u==="string" && u.slice(0,4)==="img/") ? ROOT+u : u; }
-document.body.insertAdjacentHTML("afterbegin", MARKUP.split("{ROOT}").join(ROOT).split("{VID}").join(COUPLE_CLIP?'src="'+ROOT+'img/couple-breath.webm?v=small1"':""));
+function A(u){ return ENZ.url(u); }
+document.body.insertAdjacentHTML("afterbegin", MARKUP.split("{ROOT}").join(ROOT).split("{VID}").join(COUPLE_CLIP?'src="'+A("img/couple-breath.webm")+'"':""));
 if(COUPLE_CLIP){ /* load the couple clip whole, so the breath can show any frame at once on any server */
   (function(){ var v=document.getElementById("coupleVid"); fetch(v.getAttribute("src")).then(function(r){return r.blob()}).then(function(b){ v.src=URL.createObjectURL(b);
     v.addEventListener("seeked",function(){ document.getElementById("heroCouple").classList.add("vok"); },{once:true}); }).catch(function(){}); })(); }
@@ -52,7 +52,7 @@ var SCENE = {
    // headW (TJ, 3 Dec, lighter after seeing it at 1280 x 800): his hat crown and her curls only touch the foot of the letters, as on Ruby Oba,
    // so every letter reads, the last D included. No zoom needed for that (zoomW 1.12 was tried first and covered half the letters). keepR: the man and dog end at 0.859.
    // Sources and work files: Downloads tamu-orchard-scene (scene-final-mist.png, scene-tall-extend.png). head: the man's hat top in the tall picture.
-   layers:{wide:{w:3840,h:2143,headW:0.329,keepR:0.875,fg:"img/tamu-orchard-fg.webp?v=orchard2",fgd:0.15},
+   layers:{wide:{w:3840,h:2143,headW:0.329,keepR:0.875,fg:"img/tamu-orchard-fg.webp",fgd:0.15},
            tall:{w:1440,h:2560,head:0.400,fg:"img/empty-fg.webp"}}},
   "velvet-zawadi":{
    col:["#e0606e","#7a4a32","#b87a3a"], sc:["#e58a95","#8a3a3f","#3a1a17"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
@@ -76,7 +76,7 @@ var SCENE = {
    // scene (TJ, 26 Nov): red carpet staircase, she on the left, he on the right, three photographers along the bottom edge.
    // Desktop only: the whole picture is the sky and a cut out of the two standing people is the front layer, so the name sits behind their heads.
    // The picture is the original widened by mirrored curtain on both sides and a darkened extension on top, so the people sit smaller with more room above. The picture is the empty staircase plate with the two people cut out and set back in, moved sideways so their heads cross solid strokes of the name, with a soft light haze on the drape behind it. Sources: Downloads ruby-oba-red-carpet-scene.jpg (Gemini, free). The phone picture (27 Nov) is built from the empty tall staircase plate (Gemini, free) with the same two cut out people scaled to 0.80 (her) and 0.76 (him), her in front on the floor, him behind her right shoulder with his raised foot on the first step, contact shadows painted in, the top extended with darkened drape and a warm blurred light haze behind the name. Work files: Downloads ruby-oba-red-carpet.
-   layers:{wide:{w:4140,h:2343,headW:0.36,fg:"img/ruby-oba-fg.webp?v=carpet4",fgd:0.15},
+   layers:{wide:{w:4140,h:2343,headW:0.36,fg:"img/ruby-oba-fg.webp",fgd:0.15},
            tall:{w:1800,h:3400,head:0.412,fg:"img/empty-fg.webp"}}},
   "oud-panga":{
    col:["#d98a7a","#c0745c","#8a5640"], sc:["#d9894a","#a8452a","#5c1f14"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
@@ -101,8 +101,8 @@ var SCENE = {
    // order of the note pictures in the pop-up, tall and low alternating (scents.json keeps its own order)
    row:{top:["Blackcurrant","Neroli","African marigold"], heart:["Violet","Jasmine","Cyclamen"], base:["Vetiver","Cedar","Musk"]},
    // three layer scene: sky with the people and tree taken out, then the glass name, then people, lion, tree and land in front
-   layers:{wide:{w:2752,h:1536,fg:"img/omeya-dew-fg.webp?v=opt1"},
-           tall:{w:1536,h:2752,fg:"img/omeya-dew-fg-tall.webp?v=opt1"}}},
+   layers:{wide:{w:2752,h:1536,fg:"img/omeya-dew-fg.webp"},
+           tall:{w:1536,h:2752,fg:"img/omeya-dew-fg-tall.webp"}}},
   "timbila-truffle-royale":{
    col:["#c88a3a","#a07a50","#6a4a2a"], sc:["#d9a35a","#8a5a28","#3a2410"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette (4 Dec): a near black carved room, so warm gold words and edges, ember orange for the lit number, near black brown glass
@@ -135,7 +135,7 @@ var SCENE = {
    // right, her sheer silk streaming across the centre to him. Phone: both on the right, the silk lifting up and to the left.
    // Sources: Downloads sabo-silk-scene-desktop.jpg and sabo-silk-scene-phone.jpg (Gemini, free). The tall picture has 225px of
    // sky added on top; head: the man's head top (TJ, 22 Nov: his head under the bottle, not his hand; zoom back to 1.0 later the same day so their feet and the pool show on most phones). headW: the man's head top in the wide picture.
-   layers:{wide:{w:3615,h:2067,headW:0.9,fg:"img/sabo-silk-fg.webp?v=cut2",fgd:0.15},
+   layers:{wide:{w:3615,h:2067,headW:0.9,fg:"img/sabo-silk-fg.webp",fgd:0.15},
            tall:{w:2144,h:3072,head:0.421,zoom:1.0,midX:0.541,fg:"img/empty-fg.webp"}}},
 };
 /* (21 Dec 2026) the scent facts (number, name, notes, description, tease, sky pictures) come from src/data/scents.json through
@@ -204,9 +204,9 @@ function qstart(it){ LACT++;
     it.im.onerror=function(e){ LACT--; it.im.onload=okf; it.im.onerror=errf;
       if(it.tries<1){ it.tries++; setTimeout(function(){ LQ.unshift(it); pump(); },1500); } else if(errf) errf.call(this,e);
       pump(); };
-    it.im.src=A(it.url)+(it.tries?(it.url.indexOf("?")>=0?"&":"?")+"r="+it.tries:""); }
+    var u=A(it.url); it.im.src=u+(it.tries?(u.indexOf("?")>=0?"&":"?")+"r="+it.tries:""); }
 function pump(){ while(LACT<3 && LQ.length) qstart(LQ.shift()); }
-function sheetSeq(file,n,cols,cw,ch,c,prio){ var im=new Image(); im.decoding="async"; qload(im,"img/"+file+"?v=2",prio==null?3:prio); var a=[];
+function sheetSeq(file,n,cols,cw,ch,c,prio){ var im=new Image(); im.decoding="async"; qload(im,"img/"+file,prio==null?3:prio); var a=[];
   for(var k=0;k<n;k++) a.push({img:im, sx:(k%cols)*cw, sy:Math.floor(k/cols)*ch, sw:cw, sh:ch, c:c}); return a; }
 function drawF(ctx,f,x,y,w,h){ var c=f.c; ctx.drawImage(f.img,f.sx,f.sy,f.sw,f.sh,x+c[0]*w,y+c[1]*h,c[2]*w,c[3]*h); }
 /* (19 Dec 2026) the old 3D bottle frame sheets (sheet-b*, sheet-ob*) are retired to archive/img: Home shows only the hero and the
@@ -574,7 +574,7 @@ function noteAsset(nm,wide){        // wide: the lying-down version made for the
   var k=slug(nm)+(wide?"-wide":""); if(NOTES[k]) return NOTES[k];
   var n=NOTES[k]={img:new Image(), dep:new Image(), ok:0, tex:null};
   n.img.onload=function(){n.ok|=1}; n.dep.onload=function(){n.ok|=2}; n.img.onerror=n.dep.onerror=function(){n.ok=-1};
-  qload(n.img,"img/"+k+".webp?v=3",6); qload(n.dep,"img/"+k+"-depth.webp?v=3",6); return n;   // notes come last unless the pop-up is opened
+  qload(n.img,"img/"+k+".webp",6); qload(n.dep,"img/"+k+"-depth.webp",6); return n;   // notes come last unless the pop-up is opened
 }
 function fillPop(j){
   readMore(0); var b=BL[j]; $("pNum").textContent="No. "+b.n; $("pName").textContent=b.name; $("pDesc").textContent=b.desc; pTx.textContent=b.tease+"..."; voSet(j);
@@ -617,7 +617,7 @@ function voDraw(){ var d=VO&&isFinite(VO.duration)&&VO.duration?VO.duration:(VLE
 function voStop(){ var a=VO; VO=null; if(a){ a.pause(); a.removeAttribute("src"); a.load(); } lsn.classList.remove("on"); }
 function voSet(j){ voStop(); voK=slug(BL[j].name); lsn.style.display=VLEN[voK]?"":"none"; voSay("Listen"); voDraw(); }
 lsn.onclick=function(e){ e.stopPropagation();
-  if(!VO){ var a=VO=new Audio(ROOT+"assets/voice-"+voK+".mp3?v=2"), mine=function(f){ return function(){ if(VO===a) f(); }; };
+  if(!VO){ var a=VO=new Audio(A("assets/voice-"+voK+".mp3")), mine=function(f){ return function(){ if(VO===a) f(); }; };
     a.addEventListener("playing",mine(function(){ lsn.classList.add("on"); voSay("Pause"); voDraw(); }));
     a.addEventListener("pause",mine(function(){ lsn.classList.remove("on"); if(!a.ended) voSay("Keep listening"); }));
     a.addEventListener("ended",mine(function(){ a.currentTime=0; lsn.classList.remove("on"); voSay("Listen again"); voDraw(); }));
@@ -1105,7 +1105,7 @@ void main(){
     var bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
     var al=gl.getAttribLocation(pr,"a");gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
     ["R","T","B","S","F","PF","plu","lo","hi","K","BI","sprR","spr","RISE","ang","rip","rf","uEmb","uGrain","uSmoke","uScale","patA","src","face","pat","uFade"].forEach(function(k){U[k]=gl.getUniformLocation(pr,k)});
-    if(PAGE==="home"){ tex(0,"img/hero-pattern.webp?v=2",gl.LUMINANCE); tex(1,"img/hero-sprayer.webp?v=2",gl.RGBA); }   // (12 Dec) the hero only shows on Home
+    if(PAGE==="home"){ tex(0,"img/hero-pattern.webp",gl.LUMINANCE); tex(1,"img/hero-sprayer.webp",gl.RGBA); }   // (12 Dec) the hero only shows on Home
     sp.style.visibility="hidden";                 // the shader draws the sprayer; the plain image stays only as the fallback
   }catch(e){ ok=false; } }
   function breath(ph){ var e=function(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2};
@@ -1414,8 +1414,8 @@ if(SCENT && document.documentElement.classList.contains("tapveil")) (function(){
     de.classList.add("tapveil-out"); setTimeout(function(){ de.classList.remove("tapveil","tapveil-out"); de.style.removeProperty("--tapimg"); },600);
   })();
 })();
-function realBottle(i){ if(!SBOTS[i]){ var im=SBOTS[i]=new Image(); im.decoding="async"; im.onload=function(){ key=""; bDrawn=""; }; im.src=ROOT+"img/scent-bottle-"+SLUGS[i]+".webp?v=1"; } return SBOTS[i]; }
-if(SCENT){ SCAP=new Image(); SCAP.decoding="async"; SCAP.onload=function(){ key=""; bDrawn=""; }; SCAP.src=ROOT+"img/collection-cap.webp?v=44";   // same ?v as GRID_V (src/data/site.ts), so the cached copy is reused 
+function realBottle(i){ if(!SBOTS[i]){ var im=SBOTS[i]=new Image(); im.decoding="async"; im.onload=function(){ key=""; bDrawn=""; }; im.src=A("img/scent-bottle-"+SLUGS[i]+".webp"); } return SBOTS[i]; }
+if(SCENT){ SCAP=new Image(); SCAP.decoding="async"; SCAP.onload=function(){ key=""; bDrawn=""; }; SCAP.src=A("img/collection-cap.webp");   // ENZ.url matches CollectionGrid's hash, so the cached copy is reused 
   setTimeout(function(){ LG.warm(); },2500); }   // the other labels, ready for the chevrons
 /* LIVE GLASS (16 Dec 2026, TJ): the scent bottle is drawn fresh each time it moves or the scene behind it does. The 3D bottle was
    measured once: how each point of the glass bends what is behind it (glass-bend), and how much gets through, how thick the juice is,
@@ -1459,7 +1459,7 @@ var LG=(function(){
    " c+=mix(vec3(1.),tint,.5)*a*a*(.08+.5*ed)*step(.24,q.y)*(.35+.65*sqrt(min(g,1.)))*shine;",
    " float ink=min(1.,pow(texture(lab,q,-.6).r,.6)*1.15);c=mix(c,vec3(.002),ink);",
    " c=pow(clamp(c,0.,1.),vec3(1./2.2));o=vec4(c*m,m);}"].join("\n");
-  function im(u,f){ var i=new Image(); i.decoding="async"; i.onload=function(){ try{ f(i); }catch(e){ dead=true; } key=""; bDrawn=""; }; i.onerror=function(){ dead=true; key=""; }; i.src=ROOT+"img/"+u; }
+  function im(u,f){ var i=new Image(); i.decoding="async"; i.onload=function(){ try{ f(i); }catch(e){ dead=true; } key=""; bDrawn=""; }; i.onerror=function(){ dead=true; key=""; }; i.src=A("img/"+u); }
   function T(n,wrap){ var t=tex[n]=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,wrap||gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,wrap||gl.CLAMP_TO_EDGE]].forEach(function(a){ gl.texParameteri(gl.TEXTURE_2D,a[0],a[1]); }); return t; }
   function mip(){ gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); }
   function init(){
@@ -1471,13 +1471,13 @@ var LG=(function(){
     ["bend","lay","lab","scn","blr","pic","scr","juice","body","amL","amR","v","shine","glow","warm","lift","soft","deep","clr"].forEach(function(n){ U[n]=gl.getUniformLocation(prog,n); });
     ["bend","lay","lab","scn","blr"].forEach(function(n,k){ gl.uniform1i(U[n],k); });
     T("scn",gl.MIRRORED_REPEAT); T("blr",gl.MIRRORED_REPEAT);
-    im("glass-bend.webp?v=1",function(i){    // two halves side by side: the coarse and the fine part of each number
+    im("glass-bend.webp",function(i){    // two halves side by side: the coarse and the fine part of each number
       var w=i.naturalWidth/2, h=i.naturalHeight, c=mk(w*2,h), x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(i,0,0); var d=x.getImageData(0,0,w*2,h).data, f=new Float32Array(w*h*4);
       for(var r=0;r<h;r++) for(var k=0;k<w;k++){ var A=(r*w*2+k)*4, B=A+w*4, o=(r*w+k)*4; f[o]=(d[A]*16+d[B]/16)/4095; f[o+1]=(d[A+1]*16+d[B+1]/16)/4095; f[o+3]=1; }
       T("bend"); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.FLOAT,f); ready++; });
-    im("glass-layers.webp?v=2",function(i){ T("lay"); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,i); mip(); ready++; });
+    im("glass-layers.webp",function(i){ T("lay"); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,i); mip(); ready++; });
   }
-  function label(i){ if(labels[i]===undefined){ labels[i]=0; im("glass-label-"+SLUGS[i]+".webp?v=1",function(m){ labels[i]=T("lab"+i); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,m); mip(); }); } return labels[i]; }
+  function label(i){ if(labels[i]===undefined){ labels[i]=0; im("glass-label-"+SLUGS[i]+".webp",function(m){ labels[i]=T("lab"+i); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,m); mip(); }); } return labels[i]; }
   function put(n,c){ gl.bindTexture(gl.TEXTURE_2D,tex[n]); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c); }
   function scene(i){                          // the picture behind, sharp and as the frosted panel shows it
     var ps=PS[i]; if(!ps||!SC[i].width||SC[i].width<3) return false; var k=i+"|"+ps.done, veil=getComputedStyle(document.documentElement).getPropertyValue("--veil"); k+=veil; if(k===done) return true;

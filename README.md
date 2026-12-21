@@ -90,7 +90,7 @@ Diagram A (at the start of section 4) shows how the services connect. `docs/agen
 | Path | What it is |
 |---|---|
 | `data/scents.json` | The seven scents: number, name, slug, description, notes, colours, order, share picture. The pages, the menu, the sitemap and the Worker all read it. The schema in `content.config.ts` fails the build on a bad entry. |
-| `data/site.ts` | Business constants shared by the pages and the Worker: price, money off (`FRIEND_OFF`, `MOST_OFF`), contact details, and the cache tags (section 4). |
+| `data/site.ts` | Business constants shared by the pages and the Worker: price, money off (`FRIEND_OFF`, `MOST_OFF`), and contact details. |
 | `pages/` | One file per address: `index.astro` (Home), `collection/`, `scents/[slug].astro` (all seven scent pages), `about/`, `find-your-scent/` (the quiz and the join form), `privacy/`, `terms/`, and `sitemap.xml.ts`. |
 | `layouts/BaseLayout.astro`, `components/` | The shared page frame: head and SEO tags (`SeoHead`), top bar and menu (`TopbarAndMenu`), the Collection grid markup. |
 
@@ -125,7 +125,7 @@ Picture groups in `public/img/`. Rule from the owner: new pictures are made else
 | `priority-list-wrangler.toml` | Worker config: name, assets folder (`../dist`), run-first routes, D1 binding, rate limit, cron, variables. |
 | `local_demo.mjs` | `npm run demo`. |
 | `site_check.mjs` | `npm run check:site -- <address>`: a read-only health check of a running site (every page, sitemap, robots, cache header, console errors, `/desk`). |
-| `check_sql_sync.mjs`, `check_asset_versions.mjs` | Build-time checks: the money off numbers in the SQL view match `site.ts`; every picture, clip and sound address carries `?v=`. |
+| `asset_versions.mjs`, `check_sql_sync.mjs`, `check_asset_versions.mjs` | Automatic content-hash cache tags (`?v=<8-hex>`) and build-time checks: the money off numbers in the SQL view match `site.ts`; source has no manual `?v=` or missing files; built `dist/` HTML, CSS, and boot manifests carry matching hashes. |
 | `optimize_images.py`, `make_sheets.py`, `render_server.py`, `cut_note.py` | **Picture pipeline helpers, not part of the build.** `make_sheets.py` packs animation frames into `sheet-*.webp` (the source frames are not in this repo). `render_server.py` is a Blender render server for a RunPod GPU. `cut_note.py` cuts an ingredient photo out of its background. |
 
 ---
@@ -167,19 +167,18 @@ flowchart LR
 ### The steps
 
 1. **Edit** on your branch: `main` for TJ, `astro` for Rannie. `docs/agents/codebase-map.md` says which files a change touches.
-2. **Raise the cache tag** if you changed a file in `public/assets/` (the cache tag rule below).
-3. **Try it locally:** `npm run demo`, then open `http://localhost:8787`. Sign ups work there and every email prints in the terminal. Add `?popup=1` to any address to see the pop-up at once.
-4. **Check it:** `npm run build`, `node --test tests/*.mjs`, and before a release `npm run test:parity` (about 15 minutes; report in `parity-out/report.md`).
-5. **Push your branch.** It deploys nothing; GitHub runs the checks.
-6. **Rannie's work goes to `main`** through a pull request from `astro`, merged with **"Create a merge commit"**. Afterwards `astro` is brought level with `git pull origin main`. (Squash or rebase would make `main` and `astro` disagree, and the release would be refused.)
-7. **TJ says go.** Only TJ decides when `main` goes live.
-8. **Release**, by a person, at a quiet time, not at :00, :15, :30 or :45 (when the email timer runs). First note the active version at the top of Cloudflare → `enziwa` → Deployments: it is the rollback target. Then:
+2. **Try it locally:** `npm run demo`, then open `http://localhost:8787`. Sign ups work there and every email prints in the terminal. Add `?popup=1` to any address to see the pop-up at once.
+3. **Check it:** `npm run build` (updates and verifies automatic `?v=` cache tags), `node --test tests/*.mjs`, and before a release `npm run test:parity` (about 15 minutes; report in `parity-out/report.md`).
+4. **Push your branch.** It deploys nothing; GitHub runs the checks.
+5. **Rannie's work goes to `main`** through a pull request from `astro`, merged with **"Create a merge commit"**. Afterwards `astro` is brought level with `git pull origin main`. (Squash or rebase would make `main` and `astro` disagree, and the release would be refused.)
+6. **TJ says go.** Only TJ decides when `main` goes live.
+7. **Release**, by a person, at a quiet time, not at :00, :15, :30 or :45 (when the email timer runs). First note the active version at the top of Cloudflare → `enziwa` → Deployments: it is the rollback target. Then:
    ```
    git fetch origin
    git push --no-verify origin origin/main:live
    ```
    It must be a fast-forward. If git refuses it, stop: `live` has something `main` lacks.
-9. **Check the live site** once the Cloudflare build is green (about a minute): `npm run check:site -- https://houseofenziwa.com` must print **PASS 20/20**. After a change to the quiz or the Worker, also do one real sign up with your own email.
+8. **Check the live site** once the Cloudflare build is green (about a minute): `npm run check:site -- https://houseofenziwa.com` must print **PASS 20/20**. After a change to the quiz or the Worker, also do one real sign up with your own email.
 
 ### Rolling back
 
@@ -197,10 +196,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  A["Edit on your branch"] --> B{"Changed anything<br/>in public/assets?"}
-  B -- "yes" --> C["Raise the cache tag<br/>in src/data/site.ts"]
-  B -- "no" --> D["npm run demo<br/>and the checks"]
-  C --> D
+  A["Edit on your branch"] --> D["npm run demo<br/>and the checks"]
   D --> E["Push your branch"]
   E --> F{"Rannie's work?"}
   F -- "yes" --> G["Pull request astro to main<br/>Create a merge commit"]
@@ -216,10 +212,9 @@ flowchart TD
 
 ### The cache tag rule
 
-* The tags live in `src/data/site.ts` and are written into every page as `?v=<tag>`. Raise one whenever a file it covers changes, otherwise returning visitors keep the old file for up to an hour (`public/_headers`).
-* `ASSET_V` (currently 71): `site.js`, `site.css`, `scenes.js`, `scenes.css`.
-* `GRID_V` (currently 44): `grid.css` and the Collection bottle pictures. `GRID_JS_V` (currently 46): `grid.js` only.
-* Pictures in `public/img/` carry their own tag in the code, for example `?v=orchard2`. If you replace a picture without changing its file name, change its tag too. `npm run build` fails on a picture, clip or sound address without `?v=`; `tools/check_asset_versions.mjs` lists the few allowed exceptions.
+* Cache tags are automatic: `tools/asset_versions.mjs` hashes every runtime file in `public/img/` and `public/assets/` into `?v=<8-char sha256>`.
+* Astro templates stamp HTML URLs directly, an integration in `astro.config.mjs` rewrites CSS `url(...)` references and cascades image/SVG changes into the stylesheet's own hash, and `BaseLayout.astro` inlines `window.ENZ_ASSETS` so vanilla scripts resolve URLs through `ENZ.url()`.
+* Never write `?v=` by hand. `npm run build` fails on manual `?v=` tags, missing referenced files, or stale hashes in `dist/`. SEO and email URLs (`share-*.jpg`, `icon-*.png`, `email-logo-*.png`, JSON-LD bottle) stay untagged.
 
 ---
 

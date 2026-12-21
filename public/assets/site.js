@@ -12,7 +12,10 @@ if(/(^|\.)(github\.io|workers\.dev)$/.test(location.hostname)){ var nx=document.
      mode "order": they go back to Order on WhatsApp with the message builder below. */
   var CTA={mode:"list", label:"Find your scent", url:ROOT+"find-your-scent/"};
   var SLUG={}; (window.ENZ_SCENTS||[]).forEach(function(s){ SLUG[s.n]=s.slug; });   /* scent number to slug, from src/data/scents.json (BaseLayout sets ENZ_SCENTS) */
-  window.ENZ={ROOT:ROOT, CTA:CTA, SLUG:SLUG, frameD:0};
+  var ASSETS=window.ENZ_ASSETS||{};
+  /* resolves an img/ or assets/ path against ROOT with its build-time content hash (?v=...) */
+  function assetUrl(u){ if(typeof u!=="string" || !/^(?:img|assets)\//.test(u)) return u; var h=ASSETS[u]; return ROOT+u+(h?"?v="+h:""); }
+  window.ENZ={ROOT:ROOT, CTA:CTA, SLUG:SLUG, url:assetUrl, frameD:0};
   var de=document.documentElement;
 
   /* every link written relative to its page is fixed to a full address now, so the menu and footer keep working
@@ -125,7 +128,7 @@ if(/(^|\.)(github\.io|workers\.dev)$/.test(location.hostname)){ var nx=document.
      Add ?popup=1 to any address to see it straight away. Words and timing are all here.
      It offers two choices: join the Priority List straight away (the form alone, find-your-scent/?join=1) or take the one minute scent quiz. */
   function offerPop(){
-    var WAIT=20, REST=14, PIC=ROOT+"img/offer-sabo-silk"+(matchMedia("(max-width:700px)").matches?"-phone":"")+".webp?v=2", test=/[?&]popup=1/.test(location.search), mem=function(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } };
+    var WAIT=20, REST=14, PIC=assetUrl("img/offer-sabo-silk"+(matchMedia("(max-width:700px)").matches?"-phone":"")+".webp"), test=/[?&]popup=1/.test(location.search), mem=function(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } };
     if(/\/(find-your-scent|privacy|terms)\//.test(location.pathname)) return;
     if(!test && (mem("enziwa-joined") || Date.now()-(+mem("enziwa-offer")||0) < REST*864e5)) return;
     var seen=0, box=null, back=null;

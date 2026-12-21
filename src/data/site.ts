@@ -1,7 +1,7 @@
 /**
- * Shared business constants and asset cache-buster versions for both Astro
- * templates and the Cloudflare Worker. Keep this file plain TypeScript with
- * zero Astro- or Vite-only imports so Wrangler's esbuild bundles it cleanly.
+ * Shared business constants for both Astro templates and the Cloudflare Worker.
+ * Keep this file plain TypeScript with zero Astro- or Vite-only imports so
+ * Wrangler's esbuild bundles it cleanly.
  */
 
 export const PRICE = 100000;
@@ -21,9 +21,6 @@ export const LOCATION = "MoTIV, Bugolobi";
 export const BODA_RANGE = "4k to 10k Ush";
 export const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-export const ASSET_V = "73";
-export const GRID_V = "44";
-export const GRID_JS_V = "46";   // grid.js only: raise it when grid.js changes (GRID_V also tags the bottle pictures, so raising that re-downloads them)
 export const BOTTLE_W = 377;
 export const BOTTLE_H = 633;
 
