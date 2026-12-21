@@ -22,11 +22,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm ci
-      # check_sql_sync + check_asset_versions (--source) + check_scent_sync + astro build + check_asset_versions (--dist)
+      # check_sql_sync + check_asset_versions (--source) + check_scent_sync + check_pages_sync + astro build + check_asset_versions (--dist)
       - run: npm run build
       # wrangler --dry-run: bundles the worker, uploads nothing
       - run: npm run check:worker
-      - run: node --test tests/test_sql_sync.mjs tests/test_scent_sync.mjs tests/test_asset_versions.mjs
+      - run: node --test tests/test_sql_sync.mjs tests/test_scent_sync.mjs tests/test_pages_sync.mjs tests/test_asset_versions.mjs
       # the read-only site check (npm run check:site) against a fake local site; needs Chromium
       - run: npx playwright install --with-deps chromium
       - run: node --test tests/test_site_check.mjs

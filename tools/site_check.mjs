@@ -6,7 +6,7 @@
  *   npm run check:site -- https://houseofenziwa.com
  *   npm run check:site -- http://localhost:8787        (the local demo: npm run demo)
  *
- * Checks: every page and every scent page (from src/data/scents.json) answers 200; sitemap.xml and robots.txt are
+ * Checks: every page (from src/data/pages.json) and every scent page (from src/data/scents.json) answers 200; sitemap.xml and robots.txt are
  * served; the pictures and scripts that Home, the Collection and one scent page refer to carry the one-hour cache
  * header (public/_headers); no console errors on those three pages; /desk answers with its sign-in form.
  * Prints one line per check and a final PASS or FAIL; exits 1 on any failure, 2 on bad usage.
@@ -18,17 +18,19 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const FIXED_PAGES = ["/", "/collection/", "/about/", "/privacy/", "/terms/", "/find-your-scent/"];
 const ONE_HOUR = /(^|[\s,])max-age=3600(\s*(,|$))/;   // the Cache-Control that public/_headers sets on /img/* and /assets/*
 const PICTURE = /\.(webp|png|jpe?g|avif|gif|svg|ico)$/i;
 const SCRIPT = /\.(js|css)$/i;   // scripts and their style sheets, both under /assets/
 const TIMEOUT_MS = 20000;   // per request; a slow production page is still well under this
 const IDLE_MS = 3000;   // default idle after `load`: lets the scene scripts start, where a broken script would throw
 
-/** Every page path the site must serve: the fixed pages plus one per scent in the site's own scent data. */
+/** Every page path the site must serve: the fixed pages (from src/data/pages.json, Home first) plus one per scent in src/data/scents.json. */
 export function sitePages() {
+  const fixed = JSON.parse(fs.readFileSync(path.join(ROOT, "src", "data", "pages.json"), "utf8"))
+    .sort((a, b) => a.order - b.order)
+    .map((p) => `/${p.path}`);
   const scents = JSON.parse(fs.readFileSync(path.join(ROOT, "src", "data", "scents.json"), "utf8"));
-  return [...FIXED_PAGES, ...Object.values(scents).map((s) => `/scents/${s.slug}/`)];
+  return [...fixed, ...Object.values(scents).map((s) => `/scents/${s.slug}/`)];
 }
 
 /** One GET, tried again once if no answer came (a dropped connection on a slow line is not a broken site). */

@@ -34,4 +34,20 @@ const scents = defineCollection({
   }),
 });
 
-export const collections = { scents };
+const pages = defineCollection({
+  loader: file("src/data/pages.json"),
+  schema: z
+    .object({
+      id: z.string().regex(/^[a-z0-9-]+$/),
+      path: z.union([z.literal(""), z.string().regex(/^[a-z0-9-]+(?:\/[a-z0-9-]+)*\/$/)]),
+      order: z.number().int().positive(),
+      sitemapGroup: z.enum(["beforeScents", "afterScents"]),
+      menu: z.enum(["pages", "legal"]).optional(),
+      label: z.string().min(1).optional(),
+    })
+    .refine((p) => (p.menu === undefined) === (p.label === undefined), {
+      message: "menu and label must be set together",
+    }),
+});
+
+export const collections = { scents, pages };

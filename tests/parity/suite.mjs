@@ -28,7 +28,13 @@ const OUT = path.join(ROOT, "parity-out");
 const SHOTS = path.join(OUT, "shots");
 const SLUGS = Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, "src", "data", "scents.json"), "utf8")))
   .sort((a, b) => a.n - b.n).map((s) => s.slug);   // the site's own scent list, in number order
-const PAGES = ["/", "/collection/", ...SLUGS.map((s) => `/scents/${s}/`), "/about/", "/privacy/", "/terms/", "/find-your-scent/"];
+const FIXED_PAGES = JSON.parse(fs.readFileSync(path.join(ROOT, "src", "data", "pages.json"), "utf8"))
+  .sort((a, b) => a.order - b.order);
+const PAGES = [
+  ...FIXED_PAGES.filter((p) => p.sitemapGroup === "beforeScents").map((p) => `/${p.path}`),
+  ...SLUGS.map((s) => `/scents/${s}/`),
+  ...FIXED_PAGES.filter((p) => p.sitemapGroup === "afterScents").map((p) => `/${p.path}`),
+];
 const VIEWS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
 const IDLE_MS = 6000;        // after `load`: covers the 1 s offer picture preload and the 2.5 s label warm-up
 const DIFF_FAIL = 2;         // percent of pixels changed (any channel off by more than 40) that fails a screenshot pair
