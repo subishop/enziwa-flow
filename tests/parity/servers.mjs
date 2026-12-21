@@ -28,14 +28,24 @@ function run(cmd, args, cwd, label) {
 export function mainWorktree(repoRoot, ref = "main") {
   const dir = path.join(repoRoot, ".parity-main");
   const want = run("git", ["rev-parse", ref], repoRoot, `git rev-parse ${ref}`).trim();
-  const intact = () => fs.existsSync(path.join(dir, ".git")) && fs.existsSync(path.join(dir, "index.html"))
+  const isAstro = () => fs.existsSync(path.join(dir, "astro.config.mjs"));
+  const hasEntry = () => fs.existsSync(path.join(dir, isAstro() ? path.join("dist", "index.html") : "index.html"));
+  const headMatches = () => fs.existsSync(path.join(dir, ".git"))
     && spawnSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8" }).stdout?.trim() === want;
+  const intact = () => headMatches() && hasEntry();
   if (fs.existsSync(dir) && !fs.existsSync(path.join(dir, ".git"))) fs.rmSync(dir, { recursive: true, force: true });   // a broken copy
   spawnSync("git", ["worktree", "prune"], { cwd: repoRoot });
+  const sameCommit = headMatches();
   if (!fs.existsSync(dir)) run("git", ["worktree", "add", "--detach", dir, ref], repoRoot, `git worktree add ${ref}`);
   else {
     run("git", ["checkout", "--detach", "--force", ref], dir, `git checkout ${ref}`);
-    run("git", ["clean", "-fd", "-e", ".wrangler"], dir, "git clean");   // the main Worker serves the whole worktree root
+    // keep dist/ when HEAD is unchanged so repeated runs against an Astro ref skip rebuilding
+    const cleanArgs = sameCommit ? ["clean", "-fd", "-e", ".wrangler", "-e", "dist"] : ["clean", "-fd", "-e", ".wrangler"];
+    run("git", cleanArgs, dir, "git clean");   // the main Worker serves the whole worktree root
+  }
+  if (isAstro() && !hasEntry()) {
+    const astroBin = path.join(repoRoot, "node_modules", "astro", "bin", "astro.mjs");
+    run(process.execPath, [astroBin, "build"], dir, `astro build (${ref})`);
   }
   if (!intact()) throw new Error(`the ${ref} worktree in ${dir} is not intact`);
   return dir;
