@@ -51,6 +51,12 @@ export function mainWorktree(repoRoot, ref = "main") {
   return dir;
 }
 
+export function d1Migrate(repoRoot, cwd, persistDir) {
+  const args = [wranglerBin(repoRoot), "d1", "migrations", "apply", "DB", "--local", "--force",
+    "--config", WRANGLER_CONFIG, "--persist-to", persistDir];
+  return run(process.execPath, args, cwd, "wrangler d1 migrations apply");
+}
+
 export function d1(repoRoot, cwd, persistDir, sqlOrFile, { file = false } = {}) {
   const args = [wranglerBin(repoRoot), "d1", "execute", "DB", "--local", "--config", WRANGLER_CONFIG,
     "--persist-to", persistDir, "--json", file ? "--file" : "--command", sqlOrFile];

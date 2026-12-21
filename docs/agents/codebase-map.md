@@ -23,7 +23,7 @@ Astro runs only at build time. It renders `src/` into plain HTML in `dist/`, and
 | **Front-end scripts** | `public/assets/site.js`, `scenes.js`, `grid.js` (+ their `.css`) | `site.js` loads on every page: the site root (`ENZ.ROOT`), content-hash asset resolver (`ENZ.url()`, backed by `window.ENZ_ASSETS`), the one call-to-action setting (`CTA`: `"list"` until the January release, then `"order"`), the menu, the offer pop-up (`offerPop`) and WhatsApp buttons. `scenes.js` is the scent scene engine (WebGL glass, the wheel, the frame dive); pages tell it what they are with `data-page` / `data-scent` on `<body>`. `grid.js` is the Collection grid and the tap-into-a-scent transition. All three read scent facts from `window.ENZ_SCENTS`, which `BaseLayout` writes from `scents.json` before `site.js` (`{ n, slug }` on text/quiz pages, plus `sky`/`skyTall` on grid pages and full scene facts when `includeScenes` is set). |
 | **Quiz and join form** | `src/pages/find-your-scent/index.astro` | Questions and their points per scent code, the result, then the form, which posts JSON to `/api/join`. `?join=1` skips the quiz (a "direct" join: no scent; one welcome email that invites the quiz). `?from=XX&by=CODE` is a friend's share link. |
 | **Worker** | `tools/priority-list-worker.js`, config `tools/priority-list-wrangler.toml` | Routes `POST /api/join`, `/stop`, `/desk` (TJ's sales page, sign-in by email link to addresses in `desk_people`), and the cron. POSTs must come from our own pages: `fromOurPages()` checks `Origin`, or `Sec-Fetch-Site: same-origin` when a privacy tool removed it. Emails go through `send()` to Resend; `welcome()` and `offer()` build them. Secret `RESEND_KEY` lives in Cloudflare, never in a file. |
-| **Database** | `tools/priority-list-table.sql` | Tables `people`, `uses`, `desk_people`, `desk_keys`, `settings`; views `friends` and `money_off`. **No migration system**: the file uses `CREATE … IF NOT EXISTS`, so editing a column there changes nothing in production. |
+| **Database** | `migrations/` (baseline `migrations/0001_initial.sql`) | Numbered D1 SQL migrations configured via `migrations_dir = "../migrations"` in `tools/priority-list-wrangler.toml` and guarded by `tools/check_sql_sync.mjs`. Tables `people`, `uses`, `desk_people`, `desk_keys`, `settings`; views `friends` and `money_off`. |
 | **Serving rules** | `public/_headers`, `public/_redirects`, `public/robots.txt`, `src/pages/sitemap.xml.ts` | One-hour browser cache on `/img/*` and `/assets/*`; old-address redirects; the sitemap list. |
 | **Media pipeline** | `tools/optimize_images.py`, `make_sheets.py`, `cut_note.py`; files in `public/img/` | Makes the `.webp` pictures and the mist sprite sheets. Content-hash `?v=<8-hex>` tags are added automatically at build/dev time by `tools/asset_versions.mjs` and verified in source and `dist/` by `tools/check_asset_versions.mjs`. |
 | **Checks** | `tests/parity/`, `tests/test_*.mjs`, `tests/test_*.py`, `tools/check_*.mjs`, `tools/site_check.mjs` | Parity suite (real Worker, local D1, email sink, browsers); unit tests; build-time checks; `npm run check:site -- <address>` (read-only, for after a release). |
@@ -34,7 +34,7 @@ Follow the list for your kind of change. Every item in it is a place the change 
 
 **Words, prices, contact details**
 - Prices, money off, phone, location: `src/data/site.ts`.
-- If `FRIEND_OFF` or `MOST_OFF` changes, also change the `money_off` view in `tools/priority-list-table.sql` (the build refuses a mismatch) and update production by hand (see Database).
+- If `FRIEND_OFF` or `MOST_OFF` changes, add a new migration in `migrations/` that drops and recreates the `money_off` view (the build refuses a mismatch) and apply it to production via `wrangler d1 migrations apply --remote` (see Database).
 - Scent descriptions and notes: `src/data/scents.json`. Page text: the page's `.astro` file. Email text: `welcome()` / `offer()` in the Worker.
 
 **A change to a script, style, picture, video or audio file in `public/`**
@@ -68,8 +68,10 @@ Follow the list for your kind of change. Every item in it is a place the change 
 - Add a Worker check to `tests/parity/suite.mjs` (group `worker`).
 
 **Database**
-- Edit `tools/priority-list-table.sql` for new copies, **and** run the matching `ALTER TABLE` / `CREATE` once on production in Cloudflare → D1 → `enziwa-priority-list` → Console. A person does that step.
+- Create a new numbered migration: `npx wrangler d1 migrations create enziwa-priority-list <short_name> --config tools/priority-list-wrangler.toml`. Never edit a migration already applied to production.
 - Add columns and tables; avoid renaming or dropping them. The previous version of the Worker keeps working on the new schema, so a rollback stays safe.
+- Test locally with `npm run demo` or `PARITY_ONLY=worker node tests/parity/suite.mjs` (both run `wrangler d1 migrations apply DB --local`).
+- Before pushing a release with a new migration to `live`, a person checks pending migrations (`npx wrangler d1 migrations list enziwa-priority-list --remote --config tools/priority-list-wrangler.toml`) and applies them (`npx wrangler d1 migrations apply enziwa-priority-list --remote --config tools/priority-list-wrangler.toml`).
 
 ## Known rough edges
 

@@ -62,7 +62,7 @@ The pages are built by Astro (static output, nothing rendered per request) from 
 | WhatsApp | WhatsApp Business number +256 773 344 075 (`wa.me/256773344075`). Customers reach TJ there. |
 | Who owns what | TJ owns the GitHub account `subishop`, the Cloudflare account, Namecheap, Resend and the WhatsApp number. Rannie has write access to the repo (not admin, so not its settings) and is an Administrator on the Cloudflare account. |
 
-**To confirm:** that the production D1 schema matches `tools/priority-list-table.sql`. The file uses `CREATE ... IF NOT EXISTS`, and there is no migration system, so columns added over time would have been applied by hand.
+**Migrations baseline:** `migrations/0001_initial.sql` was applied to production `enziwa-priority-list` on 21 Dec 2026 (`d1_migrations` now tracks future numbered migrations under `migrations/`).
 
 ---
 
@@ -77,7 +77,8 @@ Diagram A (at the start of section 4) shows how the services connect. `docs/agen
 | `src/` | What Astro builds the pages from (below). |
 | `public/` | Copied into the site as is: scripts, styles, pictures, sounds, and the serving rules (below). |
 | `dist/` | The built site. **Generated** by `npm run build`, not in git. This is what Cloudflare serves. |
-| `tools/` | The Worker, the database schema, the Worker config, and helper scripts (below). |
+| `migrations/` | Numbered D1 SQL migrations (baseline `0001_initial.sql`), configured via `migrations_dir = "../migrations"` in `tools/priority-list-wrangler.toml`. |
+| `tools/` | The Worker, the Worker config, and helper scripts (below). |
 | `tests/` | Unit tests and the parity suite (`tests/parity/`). |
 | `archive/` | Retired pictures and files, kept rather than deleted (owner's rule). |
 | `AGENTS.md`, `docs/agents/` | Instructions for coding agents. |
@@ -122,11 +123,10 @@ Picture groups in `public/img/`. Rule from the owner: new pictures are made else
 | File | What it is |
 |---|---|
 | `priority-list-worker.js` | The Cloudflare Worker (section 6). |
-| `priority-list-table.sql` | The D1 schema (section 7). |
-| `priority-list-wrangler.toml` | Worker config: name, assets folder (`../dist`), run-first routes, D1 binding, rate limit, cron, variables. |
+| `priority-list-wrangler.toml` | Worker config: name, assets folder (`../dist`), run-first routes, D1 binding and `migrations_dir` (`../migrations`), rate limit, cron, variables. |
 | `local_demo.mjs` | `npm run demo`. |
 | `site_check.mjs` | `npm run check:site -- <address>`: a read-only health check of a running site (every page, sitemap, robots, cache header, console errors, `/desk`). |
-| `asset_versions.mjs`, `check_sql_sync.mjs`, `check_asset_versions.mjs`, `check_scent_sync.mjs`, `check_pages_sync.mjs` | Automatic content-hash cache tags (`?v=<8-hex>`) and build-time checks: the money off numbers in the SQL view match `site.ts`; source has no manual `?v=` or missing files; scents match across `scenes.js`, `grid.js`, the quiz and `tap-flash.mjs`; fixed pages match `src/pages/`; built `dist/` HTML, CSS, and boot manifests carry matching hashes. |
+| `asset_versions.mjs`, `check_sql_sync.mjs`, `check_asset_versions.mjs`, `check_scent_sync.mjs`, `check_pages_sync.mjs` | Automatic content-hash cache tags (`?v=<8-hex>`) and build-time checks: numbered migrations in `migrations/` are valid, `migrations_dir` is set, and the effective `money_off` view matches `site.ts`; source has no manual `?v=` or missing files; scents match across `scenes.js`, `grid.js`, the quiz and `tap-flash.mjs`; fixed pages match `src/pages/`; built `dist/` HTML, CSS, and boot manifests carry matching hashes. |
 | `optimize_images.py`, `make_sheets.py`, `render_server.py`, `cut_note.py` | **Picture pipeline helpers, not part of the build.** `make_sheets.py` packs animation frames into `sheet-*.webp` (the source frames are not in this repo). `render_server.py` is a Blender render server for a RunPod GPU. `cut_note.py` cuts an ingredient photo out of its background. |
 
 ---
@@ -406,7 +406,7 @@ sequenceDiagram
 
 ## 7. The database
 
-Cloudflare D1 (SQLite). Schema in `tools/priority-list-table.sql`. One list for everyone: `people.source` says how someone joined. Code sets `quiz`, `friend` and `website`. The other values (`launch page`, `whatsapp`, `in person`, `other`) are for rows added by hand or by Claude through the Cloudflare connector, because no code path writes them.
+Cloudflare D1 (SQLite). Numbered migrations live in `migrations/` (baseline `migrations/0001_initial.sql`). One list for everyone: `people.source` says how someone joined. Code sets `quiz`, `friend` and `website`. The other values (`launch page`, `whatsapp`, `in person`, `other`) are for rows added by hand or by Claude through the Cloudflare connector, because no code path writes them.
 
 ### Diagram E: tables
 
@@ -562,7 +562,7 @@ My observations from reading the code (not confirmed with TJ, please judge for y
 * The comment on `wa_delivered_at` in the SQL says it "is what makes a friend count", but the `money_off` view counts every friend that is not marked `not_counted`, with no check on delivery.
 * The constant `FRIEND = 5000` in the Worker is never used. The 5,000 is hard coded in the SQL view.
 * ~~In case B a new phone from another browser was silently not saved.~~ Done 20 Dec 2026: the form tells them to message us on WhatsApp.
-* There is no migration system. The schema file is run with `IF NOT EXISTS`, so a changed column in the file will not change an existing table.
+* ~~There is no migration system. The schema file is run with `IF NOT EXISTS`, so a changed column in the file will not change an existing table.~~ Done 21 Dec 2026: D1 migrations in `migrations/` (baseline `migrations/0001_initial.sql`); baseline applied to production on 21 Dec 2026.
 * ~~A privacy tool that strips `Origin` got a 403.~~ Done 20 Dec 2026: `Sec-Fetch-Site: same-origin` is accepted instead.
 * Fonts load from Google Fonts on every page, including the Worker's small pages. That is a third party request, and it matters to the privacy page's wording.
 * `site.css` gives the round WhatsApp button 13px corners, `grid.js` rounds the top corners of the Collection panel while it is a frame, and `scenes.css` uses circles for dots. These are the only rounded corners I found, against the "square corners everywhere" rule (section 10). The WhatsApp button was an explicit choice in the git log ("rounded square in WhatsApp green"); the frame corners say "(TJ)" in a comment too.

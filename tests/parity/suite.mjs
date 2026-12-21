@@ -19,7 +19,7 @@ import { PNG } from "pngjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { d1, mainWorktree, startEmailSink, startWorker } from "./servers.mjs";
+import { d1, d1Migrate, mainWorktree, startEmailSink, startWorker } from "./servers.mjs";
 import { measureTapFlash, TAP_FLASH_LIMIT_MS } from "./tap-flash.mjs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -128,7 +128,7 @@ async function main() {
 
   // a fresh local D1 for astro, with the desk sign-in seeded
   const astroDb = path.join(OUT, "d1-astro");
-  d1(ROOT, ROOT, astroDb, path.join("tools", "priority-list-table.sql"), { file: true });
+  d1Migrate(ROOT, ROOT, astroDb);
   d1(ROOT, ROOT, astroDb, `INSERT INTO desk_people (email) VALUES ('${DESK_EMAIL}')`);
 
   let sink, astro, mainSrv, cr, wk;   // everything started is stopped in finally, even when startup fails
