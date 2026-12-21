@@ -35,7 +35,7 @@ Node 22 is the pinned version (`.node-version`). Done when `git branch --show-cu
 2. Change the code. `docs/agents/codebase-map.md` says where each kind of change goes.
 3. Try it: `npm run demo` serves the whole site with the real Worker at `http://localhost:8787`, a local database, and a local email sink that prints every email in the terminal. Nothing reaches production or real inboxes. Desk sign-in: `demo@example.com`.
 4. Check it:
-   - `npm run build` (also checks the SQL, the `?v=` tags and scent sync)
+   - `npm run build` (also checks the SQL, the `?v=` tags, scent sync and page sync)
    - `node --test tests/*.mjs`
    - `npm run test:parity`, the full side-by-side suite; slow (about 15 minutes). Run it before a release, or after changing a page, a script in `public/assets/` or the Worker. Report: `parity-out/report.md`.
    - For fast iteration before the full run, filter groups with `PARITY_ONLY=interactive` (or `visual`, `preload`, `seo`, `worker`), and set `PARITY_MAIN_REF=origin/main` to compare against GitHub's `main`.

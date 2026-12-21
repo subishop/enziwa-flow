@@ -90,6 +90,7 @@ Diagram A (at the start of section 4) shows how the services connect. `docs/agen
 | Path | What it is |
 |---|---|
 | `data/scents.json` | The seven scents: number, name, slug, description, notes, colours, order, share picture. The pages, the menu, the sitemap and the Worker all read it. The schema in `content.config.ts` fails the build on a bad entry. |
+| `data/pages.json` | The six fixed pages: `id`, `path`, `order`, `sitemapGroup`, and optional `menu`/`label`. The sitemap, menu, site check and parity suite all read it; `tools/check_pages_sync.mjs` fails the build if it drifts from `src/pages/`. |
 | `data/site.ts` | Business constants shared by the pages and the Worker: price, money off (`FRIEND_OFF`, `MOST_OFF`), and contact details. |
 | `pages/` | One file per address: `index.astro` (Home), `collection/`, `scents/[slug].astro` (all seven scent pages), `about/`, `find-your-scent/` (the quiz and the join form), `privacy/`, `terms/`, and `sitemap.xml.ts`. |
 | `layouts/BaseLayout.astro`, `components/` | The shared page frame: head and SEO tags (`SeoHead`), top bar and menu (`TopbarAndMenu`), the Collection grid markup. |
@@ -125,7 +126,7 @@ Picture groups in `public/img/`. Rule from the owner: new pictures are made else
 | `priority-list-wrangler.toml` | Worker config: name, assets folder (`../dist`), run-first routes, D1 binding, rate limit, cron, variables. |
 | `local_demo.mjs` | `npm run demo`. |
 | `site_check.mjs` | `npm run check:site -- <address>`: a read-only health check of a running site (every page, sitemap, robots, cache header, console errors, `/desk`). |
-| `asset_versions.mjs`, `check_sql_sync.mjs`, `check_asset_versions.mjs` | Automatic content-hash cache tags (`?v=<8-hex>`) and build-time checks: the money off numbers in the SQL view match `site.ts`; source has no manual `?v=` or missing files; built `dist/` HTML, CSS, and boot manifests carry matching hashes. |
+| `asset_versions.mjs`, `check_sql_sync.mjs`, `check_asset_versions.mjs`, `check_scent_sync.mjs`, `check_pages_sync.mjs` | Automatic content-hash cache tags (`?v=<8-hex>`) and build-time checks: the money off numbers in the SQL view match `site.ts`; source has no manual `?v=` or missing files; scents match across `scenes.js`, `grid.js`, the quiz and `tap-flash.mjs`; fixed pages match `src/pages/`; built `dist/` HTML, CSS, and boot manifests carry matching hashes. |
 | `optimize_images.py`, `make_sheets.py`, `render_server.py`, `cut_note.py` | **Picture pipeline helpers, not part of the build.** `make_sheets.py` packs animation frames into `sheet-*.webp` (the source frames are not in this repo). `render_server.py` is a Blender render server for a RunPod GPU. `cut_note.py` cuts an ingredient photo out of its background. |
 
 ---

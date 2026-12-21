@@ -1,0 +1,46 @@
+[
+  {
+    "id": "home",
+    "path": "",
+    "order": 1,
+    "sitemapGroup": "beforeScents"
+  },
+  {
+    "id": "quiz",
+    "path": "find-your-scent/",
+    "order": 2,
+    "sitemapGroup": "beforeScents",
+    "menu": "pages",
+    "label": "Find Your Scent"
+  },
+  {
+    "id": "collection",
+    "path": "collection/",
+    "order": 3,
+    "sitemapGroup": "beforeScents"
+  },
+  {
+    "id": "about",
+    "path": "about/",
+    "order": 4,
+    "sitemapGroup": "afterScents",
+    "menu": "pages",
+    "label": "About"
+  },
+  {
+    "id": "privacy",
+    "path": "privacy/",
+    "order": 5,
+    "sitemapGroup": "afterScents",
+    "menu": "legal",
+    "label": "Privacy Policy"
+  },
+  {
+    "id": "terms",
+    "path": "terms/",
+    "order": 6,
+    "sitemapGroup": "afterScents",
+    "menu": "legal",
+    "label": "Terms"
+  }
+]
