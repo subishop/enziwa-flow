@@ -1,7 +1,7 @@
 import { defineCollection, z } from "astro:content";
 import { file } from "astro/loaders";
 
-const skyImage = z.string().regex(/^img\/[a-z0-9-]+\.webp\?v=[A-Za-z0-9]+$/);
+const skyImage = z.string().regex(/^img\/[a-z0-9-]+\.webp$/);
 
 const scents = defineCollection({
   loader: file("src/data/scents.json"),
@@ -28,7 +28,7 @@ const scents = defineCollection({
     // the quiz result: "<name> brings <trait>", and the line under the match
     trait: z.string().min(1),
     line: z.string().min(1),
-    // the scene sky picture, wide (computers) and tall (phones); the scenes and the quiz result both use it. Keep the ?v= tag.
+    // the scene sky picture, wide (computers) and tall (phones); plain path, cache tags are added automatically at build time.
     sky: skyImage,
     skyTall: skyImage,
   }),

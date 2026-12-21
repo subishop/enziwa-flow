@@ -38,17 +38,17 @@ html,body{overflow:hidden;height:100%;overscroll-behavior:none}
    The couple is a stand in shape until the breathing video exists; its frame is 4:5 on every screen, so one video serves both.
    Mist and couple share one breath: in slowly, hold, out a little quicker (7 s). Positions are set by sizeHero(). */
 #hero .word{z-index:3} #hero .city{z-index:3}
-#hero .hcouple{position:absolute;z-index:1;transform-origin:50% 100%;background:url(../img/couple-still.webp?v=1) center top/auto 100% no-repeat}
+#hero .hcouple{position:absolute;z-index:1;transform-origin:50% 100%;background:url(../img/couple-still.webp) center top/auto 100% no-repeat}
 #hero .hcouple.vok{background:none}   /* (TJ, 29 Nov) the couple show at once as a still picture; the breathing clip takes over once it has loaded */
 /* the sprayer (16 Nov): the same bottle with its cap off, UPRIGHT, its spray hole turned to face the couple (own render,
    side_hole: hole turned to the left), cropped by the right edge. Mist leaves the hole sideways, as on a real atomiser. */
-#hero .hspr{position:absolute;z-index:3;background:url(../img/hero-sprayer.webp?v=2) no-repeat;background-size:100% 100%}
+#hero .hspr{position:absolute;z-index:3;background:url(../img/hero-sprayer.webp) no-repeat;background-size:100% 100%}
 @media (max-width:700px){ #hero .hspr{-webkit-mask-image:linear-gradient(#000 45%,transparent 92%);mask-image:linear-gradient(#000 45%,transparent 92%)} }   /* phone: the body fades away below, so it reads as a sprayer in use, not a third bottle */
 #hero canvas.hsp{position:absolute;inset:0;width:100%;height:100%;z-index:0}
 #hero .hmist{display:none}
 #hero .hcouple svg{display:block;width:100%;height:100%}
 #hero .hcouple video{display:block;height:100%;width:auto;margin:0 auto}
-#hero .hbottle{position:absolute;z-index:4;background:url(../img/hero-bottle.webp?v=28) no-repeat;background-size:813.3% auto;background-position:50% 82%}
+#hero .hbottle{position:absolute;z-index:4;background:url(../img/hero-bottle.webp) no-repeat;background-size:813.3% auto;background-position:50% 82%}
 #hero .hmist{position:absolute;inset:0;z-index:0;overflow:hidden}
 #hero .hmist i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(242,234,207,.24),rgba(242,234,207,0))}
 #hero .htext{position:absolute;z-index:4;color:var(--cream);pointer-events:auto}
@@ -295,7 +295,7 @@ html.cta-order .tnav.q,html.cta-order #shop .rel{display:none}
 .tnav:hover,.tnav.active{opacity:1}
 .tnav.active{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
 /* the flying price bottle: carries the hero bottle to the centre and back, so it turns into the blend bottle */
-#flyB{position:fixed;left:0;top:0;z-index:7;pointer-events:none;display:none;background:url(../img/hero-bottle.webp?v=28) no-repeat;background-size:100% 100%}
+#flyB{position:fixed;left:0;top:0;z-index:7;pointer-events:none;display:none;background:url(../img/hero-bottle.webp) no-repeat;background-size:100% 100%}
 
 /* mobile */
 @media (max-width:700px){

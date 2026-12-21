@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
@@ -11,6 +12,21 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const assetsDir = path.join(repoRoot, "public", "assets");
 const distDir = path.join(repoRoot, "dist");
 const SMOKE_PAGES = ["/", "/collection/", "/scents/tamu-orchard/", "/about/", "/find-your-scent/"];
+const UNTAGGED_ICON_PATHS = new Set(["assets/icon-180.png", "assets/icon-512.png"]);
+
+function readDistHashes(root) {
+  const hashes = {};
+  for (const sub of ["img", "assets"]) {
+    const dir = path.join(root, sub);
+    if (!fs.existsSync(dir)) continue;
+    for (const name of fs.readdirSync(dir)) {
+      const full = path.join(dir, name);
+      if (!fs.statSync(full).isFile()) continue;
+      hashes[`${sub}/${name}`] = crypto.createHash("sha256").update(fs.readFileSync(full)).digest("hex").slice(0, 8);
+    }
+  }
+  return hashes;
+}
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -62,11 +78,12 @@ test("public/assets/*.js pass syntax check", () => {
   }
 });
 
-test("built dist/ pages load with zero runtime or console errors", async () => {
+test("built dist/ pages load with zero runtime or console errors and matching ?v= asset hashes", async () => {
   assert.ok(
     fs.existsSync(path.join(distDir, "index.html")),
     "dist/index.html is missing — run `npm run build` before tests/test_dist_smoke.mjs"
   );
+  const distHashes = readDistHashes(distDir);
   const server = await startDistServer(distDir);
   let browser;
   try {
@@ -75,18 +92,32 @@ test("built dist/ pages load with zero runtime or console errors", async () => {
       const ctx = await browser.newContext({ reducedMotion: "reduce" });
       const page = await ctx.newPage();
       const errors = [];
+      const runtimeAssetCount = { n: 0 };
       page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
       page.on("console", (m) => {
         if (m.type() === "error") errors.push(`console: ${m.text()}`);
       });
       page.on("response", (r) => {
-        if (r.url().startsWith(server.base) && r.status() >= 400) {
+        if (!r.url().startsWith(server.base)) return;
+        if (r.status() >= 400) {
           errors.push(`${r.status()} ${r.url().slice(server.base.length)}`);
+          return;
+        }
+        const parsed = new URL(r.url());
+        if (!/^\/(?:img|assets)\//.test(parsed.pathname)) return;
+        const rel = parsed.pathname.slice(1);
+        if (UNTAGGED_ICON_PATHS.has(rel)) return;
+        runtimeAssetCount.n++;
+        const expected = distHashes[rel];
+        const actual = parsed.searchParams.get("v");
+        if (!expected || actual !== expected) {
+          errors.push(`bad ?v= on ${parsed.pathname}${parsed.search} (expected ?v=${expected || "missing"})`);
         }
       });
       await page.goto(server.base + pagePath, { waitUntil: "load" });
       await page.waitForTimeout(1200);
       await ctx.close();
+      assert.ok(runtimeAssetCount.n >= 2, `${pagePath} fetched fewer than 2 runtime assets (${runtimeAssetCount.n})`);
       assert.equal(errors.length, 0, `${pagePath} failed: ${errors[0]}`);
     }
   } finally {
