@@ -17,10 +17,10 @@ Astro runs only at build time. It renders `src/` into plain HTML in `dist/`, and
 
 | Module | Files | Interface: what a caller must know |
 |---|---|---|
-| **Scent data** | `src/data/scents.json`, schema in `src/content.config.ts` | One entry per scent, keyed by a two-letter code (`TO`, `VZ`, …): number, name, slug, description, notes, colours, order on the wall and the grid, share picture. Pages read it with `getCollection("scents")`; the Worker imports the JSON. The schema fails the build on a bad entry. |
+| **Scent data** | `src/data/scents.json`, schema in `src/content.config.ts` | One entry per scent, keyed by a two-letter code (`TO`, `VZ`, …): number, name, slug, description, notes, colours, order on the wall and the grid, share picture, pop-up `tease`, glass bottle `juice` and `body`, quiz `trait` and `line`, and scene skies `sky` / `skyTall`. Pages read it with `getCollection("scents")`; the Worker imports the JSON. The schema fails the build on a bad entry. |
 | **Business constants** | `src/data/site.ts` | Price, money off (`FRIEND_OFF`, `MOST_OFF`), contact details, location, and the cache tags `ASSET_V`, `GRID_V`, `GRID_JS_V`. Shared by the pages and the Worker, so it stays plain TypeScript with no Astro imports. |
 | **Pages** | `src/pages/**`, `src/layouts/BaseLayout.astro`, `src/components/*` | Each page is `BaseLayout` with a title, description, path and share picture. Flags pick the scripts: `includeScenes` (scent scenes), `includeGrid` (Collection grid). `SeoHead` writes the meta tags and JSON-LD; `TopbarAndMenu` is the top bar and the menu. Scent pages come from `src/pages/scents/[slug].astro`, one per scent entry. |
-| **Front-end scripts** | `public/assets/site.js`, `scenes.js`, `grid.js` (+ their `.css`) | `site.js` loads on every page: the site root (`ENZ.ROOT`), the one call-to-action setting (`CTA`: `"list"` until the January release, then `"order"`), the menu, the offer pop-up (`offerPop`) and WhatsApp buttons. `scenes.js` is the scent scene engine (WebGL glass, the wheel, the frame dive); pages tell it what they are with `data-page` / `data-scent` on `<body>`. `grid.js` is the Collection grid and the tap-into-a-scent transition. |
+| **Front-end scripts** | `public/assets/site.js`, `scenes.js`, `grid.js` (+ their `.css`) | `site.js` loads on every page: the site root (`ENZ.ROOT`), the one call-to-action setting (`CTA`: `"list"` until the January release, then `"order"`), the menu, the offer pop-up (`offerPop`) and WhatsApp buttons. `scenes.js` is the scent scene engine (WebGL glass, the wheel, the frame dive); pages tell it what they are with `data-page` / `data-scent` on `<body>`. Both read the scent facts from `window.ENZ_SCENTS`, which `BaseLayout` writes from `scents.json` before `site.js` (`{ n, slug }` on every page, plus the full scene facts when `includeScenes` is set). `grid.js` is the Collection grid and the tap-into-a-scent transition. |
 | **Quiz and join form** | `src/pages/find-your-scent/index.astro` | Questions and their points per scent code, the result, then the form, which posts JSON to `/api/join`. `?join=1` skips the quiz (a "direct" join: no scent; one welcome email that invites the quiz). `?from=XX&by=CODE` is a friend's share link. |
 | **Worker** | `tools/priority-list-worker.js`, config `tools/priority-list-wrangler.toml` | Routes `POST /api/join`, `/stop`, `/desk` (TJ's sales page, sign-in by email link to addresses in `desk_people`), and the cron. POSTs must come from our own pages: `fromOurPages()` checks `Origin`, or `Sec-Fetch-Site: same-origin` when a privacy tool removed it. Emails go through `send()` to Resend; `welcome()` and `offer()` build them. Secret `RESEND_KEY` lives in Cloudflare, never in a file. |
 | **Database** | `tools/priority-list-table.sql` | Tables `people`, `uses`, `desk_people`, `desk_keys`, `settings`; views `friends` and `money_off`. **No migration system**: the file uses `CREATE … IF NOT EXISTS`, so editing a column there changes nothing in production. |
@@ -47,13 +47,13 @@ Follow the list for your kind of change. Every item in it is a place the change 
 - Add it to the sitemap list in `src/pages/sitemap.xml.ts` and to the menu in `src/components/TopbarAndMenu.astro`.
 - Add it to the page lists of the checks: `FIXED_PAGES` in `tools/site_check.mjs`, `PAGES` in `tests/test_site_check.mjs`, and `PAGES` in `tests/parity/suite.mjs`.
 
-**A new scent.** The scent list is repeated in several files, so a scent needs every one of these:
-- `src/data/scents.json` (the Worker, the scent pages, the menu and the sitemap follow from it).
-- The quiz: `QUIZ_SCENT_EXTRAS` and the `pts` of the answers in `src/pages/find-your-scent/index.astro`.
-- `public/assets/scenes.js`: `SLUGS`, `BL_NAMES`, `BL_NUMS`, its `BL` entry (scene layers) and `TEASE`.
-- `public/assets/site.js`: the `SLUG` number-to-slug map.
+**A new scent.** A scent needs these:
+- `src/data/scents.json`: every fact about the scent, including the pop-up's `tease`, the glass bottle's `juice` and `body`, the quiz's `trait` and `line`, and the scene skies `sky` / `skyTall`. The build fails on a missing field. The Worker, the scent pages, the menu, the sitemap, the quiz result, `site.js`, `scenes.js` and `tests/parity/suite.mjs` all follow from it (the layout hands the scripts the list as `window.ENZ_SCENTS`).
+- The quiz (`src/pages/find-your-scent/index.astro`): the `pts` of the answers and `STATEMENTS` (the duel statements, required per scent code).
+- `public/assets/scenes.js`: its `SCENE` entry, keyed by slug (how the scene looks: colours, name style, layer sizes, foreground). The page stops with an error naming the slug if it is missing. The tuning tables keyed by slug (`TUNE`, `PGLOW`, `PSPOT`, `VLEN`, `NOTE_PLACE`) are optional.
+- `public/assets/grid.js`: its `SC` entry, keyed by slug (mirrors `SCENE` and `sky`/`skyTall` for the Collection tap reveal).
 - Pictures: scene sky and foreground (wide and tall), bottle, mist sheets, share picture; then raise the cache tags.
-- `tests/test_site_check.mjs` `PAGES`, and `SLUGS` in `tests/parity/suite.mjs`.
+- `tests/parity/tap-flash.mjs` (`WHEEL` slug list) and `tests/test_site_check.mjs` (`PAGES`, written by hand on purpose so the check cannot agree with a wrong list).
 
 **The call to action** (switching from "Find your scent" to ordering on WhatsApp in January)
 - One setting: `CTA` in `public/assets/site.js`, then raise `ASSET_V`.

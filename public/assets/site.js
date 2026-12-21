@@ -11,7 +11,7 @@ if(/(^|\.)(github\.io|workers\.dev)$/.test(location.hostname)){ var nx=document.
      mode "list": until the January release they all say label and go to url (the scent quiz, which joins the Priority List).
      mode "order": they go back to Order on WhatsApp with the message builder below. */
   var CTA={mode:"list", label:"Find your scent", url:ROOT+"find-your-scent/"};
-  var SLUG={2:"tamu-orchard",3:"velvet-zawadi",13:"ruby-oba",31:"oud-panga",34:"omeya-dew",36:"timbila-truffle-royale",37:"sabo-silk"};
+  var SLUG={}; (window.ENZ_SCENTS||[]).forEach(function(s){ SLUG[s.n]=s.slug; });   /* scent number to slug, from src/data/scents.json (BaseLayout sets ENZ_SCENTS) */
   window.ENZ={ROOT:ROOT, CTA:CTA, SLUG:SLUG, frameD:0};
   var de=document.documentElement;
 
