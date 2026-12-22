@@ -1309,7 +1309,7 @@ var LG=(function(){
   function mip(){ gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); }
   function init(){
     cv=document.createElement("canvas"); gl=cv.getContext("webgl2",{alpha:true,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true}); if(!gl){ dead=true; return; }
-    cv.addEventListener("webglcontextlost",function(){ dead=true; compKey=""; compI=-1; compMeta=null; pendingKey=""; pendingId++; key=""; bDrawn=""; });
+    cv.addEventListener("webglcontextlost",function(){ dead=true; doneI=-1; compKey=""; compI=-1; compMeta=null; pendingKey=""; pendingId++; key=""; bDrawn=""; });
     prog=gl.createProgram(); [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]].forEach(function(a){ var s=gl.createShader(a[0]); gl.shaderSource(s,a[1]); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); gl.attachShader(prog,s); });
     gl.linkProgram(prog); if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){ dead=true; return; } gl.useProgram(prog);
     var b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW); var p=gl.getAttribLocation(prog,"p"); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);
@@ -1323,12 +1323,15 @@ var LG=(function(){
   }
   function label(i){ if(labels[i]===undefined){ labels[i]=0; im("glass-label-"+SLUGS[i]+".webp",function(m){ labels[i]=T("lab"+i); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,m); mip(); }); } return labels[i]; }
   function put(n,c){ gl.bindTexture(gl.TEXTURE_2D,tex[n]); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c); }
-  var sceneAsk="";
+  var sceneAsk="", doneI=-1;
   function scene(i){                          // the picture behind, sharp and as the frosted panel shows it
     var ps=PS[i]; if(!ps||!SC[i].width||SC[i].width<3) return false; var k=i+"|"+ps.done, veil=getComputedStyle(document.documentElement).getPropertyValue("--veil"); k+=veil; if(k===done) return true;
-    // (23 Dec 2026) the copy and the light grid read the scene back from the GPU (50-150 ms on a phone): done in its own task, not in the frame
+    // (23 Dec 2026) the copy and the light grid read the scene back from the GPU (50-150 ms on a phone): done in its own task, not in the frame.
+    // Meanwhile the glass goes on showing the copy it has of this same scene: the scene moves with the mouse (and phone tilt) by a few
+    // pixels, so the key changes on most frames, and waiting for each new copy left frames with no bottle at all (it blinked).
+    // Only a scene the glass has no copy of yet (the first one, or another scent) is waited for.
     if(sceneAsk!==k){ sceneAsk=k; setTimeout(function(){ if(sceneAsk===k && !dead && SC[i] && SC[i].width>=3){ sceneBuild(i,k,veil); key=""; bDrawn=""; } },0); }
-    return false; }
+    return doneI===i; }
   function sceneBuild(i,k,veil){
     var f=Math.min(1,(mq.matches?900:1400)/Math.max(W,H)), w=Math.round(W*f), h=Math.round(H*f);
     if(sc.width!==w||sc.height!==h){ sc.width=w; sc.height=h; } var x=sc.getContext("2d"); x.drawImage(SC[i],0,0,w,h); put("scn",sc); mip();
@@ -1337,7 +1340,7 @@ var LG=(function(){
     x.fillStyle=veil||"rgba(255,248,232,.42)"; x.fillRect(0,0,bw,bh); put("blr",bl);
     if(!grid||grid.k!==i+"|"+W+"|"+H+veil){ var g=mk(16,10), y=g.getContext("2d",{willReadFrequently:true}); y.imageSmoothingQuality="high"; y.drawImage(bl,0,0,16,10); grid={k:i+"|"+W+"|"+H+veil,p:y.getImageData(0,0,16,10).data};   // frosted light
       y.drawImage(sc,0,0,bw,bh,0,0,1,1); var z=mk(48,30), zx=z.getContext("2d"); zx.imageSmoothingQuality="high"; zx.drawImage(sc,0,0,48,30); y.drawImage(z,0,0,16,10); grid.s=y.getImageData(0,0,16,10).data; }
-    done=k; return true; }
+    done=k; doneI=i; return true; }
   function light(x,y,v){ var gx=Math.max(0,Math.min(14.99,x/W*16-.5)), gy=Math.max(0,Math.min(8.99,y/H*10-.5)), a=gx|0, b=gy|0, fx=gx-a, fy=gy-b, r=[0,0,0];
     for(var c=0;c<3;c++) [[0,0],[1,0],[0,1],[1,1]].forEach(function(q){ var n=((b+q[1])*16+a+q[0])*4+c; r[c]+=(q[0]?fx:1-fx)*(q[1]?fy:1-fy)*(grid.s[n]*(1-v)+grid.p[n]*v)/255; }); return r; }
   function bakeComp(srcImg,meta){
@@ -1394,11 +1397,13 @@ var LG=(function(){
       }
       return false; }, cap:capC, off:function(){ return dead; }, prep:function(i){ if(!dead){ if(!gl) init(); if(!dead&&i>=0) label(i); } }, warm:function(){ if(gl&&!dead) SLUGS.forEach(function(x,i){ label(i); }); }};
 })();
+var GSTAT={drawn:0,missed:0,waiting:0};
 function drawRealBottle(ctx,x,y,w,h,lift,i){   // lift: 0 the cap sits on the bottle, 1 it is lifted clear; i: which scent
   if(!ok(SCAP)) return false;
   var s=w/854, k=239*s/508, bx=x+427*s-187.5*k, by=y+436*s-530*k, cw=377*k*0.306, ch=cw*413/320;
   var f=bottleIn(), a0=ctx.globalAlpha; ctx.globalAlpha=a0*f; var dy=-(1-f)*633*k*0.02;   // arrival: faded and slightly raised until settled
-  var live=LG.draw(ctx,bx,by,k,i,dy); if(!live){ if(!LG.off()){ ctx.globalAlpha=a0; return false; } var SBOT=realBottle(i); if(!ok(SBOT)){ ctx.globalAlpha=a0; return false; } ctx.drawImage(SBOT,bx,by+dy,377*k,633*k); }   // a device that cannot draw the glass gets the flat picture
+  var live=LG.draw(ctx,bx,by,k,i,dy); GSTAT[live?"drawn":(GSTAT.drawn?"missed":"waiting")]++;   // test hook: once the glass has shown, a frame without it is a blink
+  if(!live){ if(!LG.off()){ ctx.globalAlpha=a0; return false; } var SBOT=realBottle(i); if(!ok(SBOT)){ ctx.globalAlpha=a0; return false; } ctx.drawImage(SBOT,bx,by+dy,377*k,633*k); }   // a device that cannot draw the glass gets the flat picture
   ctx.drawImage(live?LG.cap:SCAP,bx+377*k*0.344,by+dy+633*k*0.035-(lift||0)*ch*1.15,cw,ch);
   ctx.globalAlpha=a0;
   if(!BOTTLE_T0) BOTTLE_T0=performance.now();
@@ -1579,6 +1584,7 @@ if(START_J>=0){ NV.hero=0; lastHeroH=0; hero.style.opacity=0; hero.style.visibil
 ADDR_READY=true;
 if(!freeScroll()){ LOOP_ON=true; requestAnimationFrame(frame); }
 window.__setScroll=function(v){tgt=cur=v};
+window.__glass=function(){ return {drawn:GSTAT.drawn,missed:GSTAT.missed,waiting:GSTAT.waiting,off:LG.off()}; };   // test hook (tests/test_glass_steady.mjs)
 window.__spray=function(){return {i:sp.i,state:sp.state,p:+sp.p.toFixed(2),cap:+capShown.toFixed(2),out:+outShown.toFixed(2)}};
 
 ENZ.warmScent=function(slug){
