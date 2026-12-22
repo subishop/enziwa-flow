@@ -20,7 +20,7 @@ const SOURCE_EXT_RE = /\.(js|mjs|ts|css|astro|html|json)$/;
 const MANUAL_V_RE = /(?:\.\.\/|\/)?(?:img|assets)\/[^\s"'`)\\]+?\?v=/g;
 const CSS_MANUAL_V_RE = /url\(\s*['"]?[^)'"]*\?v=/g;
 const STATIC_ASSET_RE =
-  /(?<![A-Za-z0-9_])(?:img|assets)\/[A-Za-z0-9_.-]+\.(?:webp|png|jpe?g|webm|mp3|svg|ico|gif|avif|js|css)(?![A-Za-z0-9_.-])/g;
+  /(?<![A-Za-z0-9_])(?:img|assets)\/[A-Za-z0-9_.-]+\.(?:webp|png|jpe?g|webm|mp3|svg|ico|gif|avif|woff2|js|css)(?![A-Za-z0-9_.-])/g;
 const CSS_URL_RE = /url\(\s*(['"]?)([^)'"]+)\1\s*\)/g;
 const HTML_ATTR_RE = /(?:^|[\s])(?:src|href|poster|data-audio)="([^"]+)"/g;
 const HEX8_RE = /^[0-9a-f]{8}$/;

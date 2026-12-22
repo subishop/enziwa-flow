@@ -7,8 +7,8 @@
  *   npm run check:site -- http://localhost:8787        (the local demo: npm run demo)
  *
  * Checks: every page (from src/data/pages.json) and every scent page (from src/data/scents.json) answers 200; sitemap.xml and robots.txt are
- * served; the pictures and scripts that Home, the Collection and one scent page refer to carry the one-hour cache
- * header (public/_headers); no console errors on those three pages; /desk answers with its sign-in form.
+ * served; the pictures, scripts and fonts that Home, the Collection and one scent page refer to carry the expected cache
+ * headers (public/_headers: 1 year immutable for versioned assets, 1 hour for untagged SEO/icon files); no console errors on those three pages; /desk answers with its sign-in form.
  * Prints one line per check and a final PASS or FAIL; exits 1 on any failure, 2 on bad usage.
  * First run on a new machine: npx playwright install chromium
  */
@@ -16,11 +16,14 @@ import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isSeoUntagged } from "./asset_versions.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ONE_HOUR = /(^|[\s,])max-age=3600(\s*(,|$))/;   // the Cache-Control that public/_headers sets on /img/* and /assets/*
+const ONE_YEAR = /(^|[\s,])max-age=31536000(\s*(,|$))/;   // versioned /img/* and /assets/* in public/_headers
+const IMMUTABLE = /(^|[\s,])immutable(\s*(,|$))/;
+const ONE_HOUR = /(^|[\s,])max-age=3600(\s*(,|$))/;   // untagged SEO/icon/email files in public/_headers
 const PICTURE = /\.(webp|png|jpe?g|avif|gif|svg|ico)$/i;
-const SCRIPT = /\.(js|css)$/i;   // scripts and their style sheets, both under /assets/
+const SCRIPT = /\.(js|css|woff2)$/i;   // scripts, style sheets and fonts, all under /assets/
 const TIMEOUT_MS = 20000;   // per request; a slow production page is still well under this
 const IDLE_MS = 3000;   // default idle after `load`: lets the scene scripts start, where a broken script would throw
 
@@ -104,7 +107,7 @@ export async function checkSite(base, { log = console.log, idleMs = IDLE_MS, tim
   });
 
   const browsed = ["/", "/collection/", pages.find((p) => p.startsWith("/scents/"))];
-  await check("pictures and scripts carry the one-hour cache header", async () => {
+  await check("assets carry the expected cache headers", async () => {
     const urls = new Set();
     for (const p of browsed) if (html.has(p)) for (const u of assetsIn(html.get(p), base + p)) urls.add(u);
     const list = [...urls];
@@ -112,13 +115,18 @@ export async function checkSite(base, { log = console.log, idleMs = IDLE_MS, tim
     need(list.some((u) => PICTURE.test(new URL(u).pathname)), "no picture found on Home, Collection or the scent page");
     const bad = [];
     for (const u of list) {
-      const file = new URL(u).pathname;
+      const parsed = new URL(u);
+      const file = parsed.pathname;
+      const rel = file.slice(1);
       let r;
       try { r = await get(u, timeoutMs); } catch (e) { bad.push(`${file} no answer (${reason(e)})`); continue; }
       const cacheControl = r.headers.get("cache-control") || "";
-      if (r.status !== 200 || !ONE_HOUR.test(cacheControl)) bad.push(`${file} ${r.status} "${cacheControl}"`);
+      const okCache = isSeoUntagged(rel)
+        ? ONE_HOUR.test(cacheControl)
+        : ONE_YEAR.test(cacheControl) && IMMUTABLE.test(cacheControl);
+      if (r.status !== 200 || !okCache) bad.push(`${file} ${r.status} "${cacheControl}"`);
     }
-    need(!bad.length, `${bad.length} without it: ${bad.slice(0, 3).join("; ")}`);
+    need(!bad.length, `${bad.length} with wrong cache header: ${bad.slice(0, 3).join("; ")}`);
     return `${list.length} files`;
   });
 

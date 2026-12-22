@@ -8,9 +8,12 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { transform as transformCss } from "lightningcss";
+import { minifySync as minifyJs } from "rolldown/experimental";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const DEFAULT_PUBLIC_DIR = path.join(REPO_ROOT, "public");
+const shouldMinifyByDefault = () => process.env.ENZ_MINIFY_ASSETS === "1";
 
 export const SEO_ALLOWLIST = Object.freeze({
   exact: Object.freeze([
@@ -27,7 +30,7 @@ const NEVER_FETCHED = new Set(["img/empty-fg.webp"]);
 const CSS_TOKEN_RE = /(\/\*[\s\S]*?\*\/)|url\(\s*(['"]?)([^)'"]+)\2\s*\)/g;
 const OFFER_KEYS = ["img/offer-sabo-silk.webp", "img/offer-sabo-silk-phone.webp"];
 
-/** @type {Map<string, Map<string, { mtimeMs: number, size: number, hash: string }>>} */
+/** @type {Map<string, Map<string, { mtimeMs: number, size: number, hash: string, code?: string }>>} */
 const leafCacheByDir = new Map();
 
 /**
@@ -79,12 +82,34 @@ function getLeafHash(dirCache, fullPath) {
   return hash;
 }
 
+function getJsAsset(dirCache, fullPath, rel, minify) {
+  const stat = fs.statSync(fullPath);
+  const key = `${fullPath}::${minify ? "min" : "raw"}`;
+  const cached = dirCache.get(key);
+  if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+    return { hash: cached.hash, code: cached.code };
+  }
+  const raw = fs.readFileSync(fullPath, "utf8");
+  let code = raw;
+  if (minify) {
+    const res = minifyJs(rel, raw);
+    if (res.errors?.length) {
+      throw new Error(`JS minification failed for ${rel}: ${res.errors[0].message || res.errors[0]}`);
+    }
+    code = res.code;
+  }
+  const hash = sha256Short(Buffer.from(code, "utf8"));
+  dirCache.set(key, { mtimeMs: stat.mtimeMs, size: stat.size, hash, code });
+  return { hash, code };
+}
+
 /**
  * Computes hashes for leaf assets in `public/img/` and `public/assets/`,
- * rewrites CSS `url(...)` references using leaf hashes, and hashes the
- * rewritten CSS bytes so asset edits cascade into stylesheet cache tags.
+ * rewrites CSS `url(...)` references using leaf hashes, optionally minifies
+ * CSS and JS for production builds, and hashes the final bytes so asset edits
+ * cascade into stylesheet cache tags.
  */
-export function computeAssetState(publicDir = DEFAULT_PUBLIC_DIR) {
+export function computeAssetState(publicDir = DEFAULT_PUBLIC_DIR, { minify = shouldMinifyByDefault() } = {}) {
   const resolvedRoot = path.resolve(publicDir);
   let dirCache = leafCacheByDir.get(resolvedRoot);
   if (!dirCache) {
@@ -96,6 +121,8 @@ export function computeAssetState(publicDir = DEFAULT_PUBLIC_DIR) {
   const leafHashes = {};
   /** @type {Array<{ rel: string, full: string }>} */
   const cssFiles = [];
+  /** @type {Record<string, string>} */
+  const rewrittenJs = {};
 
   for (const sub of ["img", "assets"]) {
     const dir = path.join(resolvedRoot, sub);
@@ -107,6 +134,10 @@ export function computeAssetState(publicDir = DEFAULT_PUBLIC_DIR) {
       const rel = `${sub}/${name}`;
       if (sub === "assets" && name.endsWith(".css")) {
         cssFiles.push({ rel, full });
+      } else if (sub === "assets" && name.endsWith(".js")) {
+        const js = getJsAsset(dirCache, full, rel, minify);
+        leafHashes[rel] = js.hash;
+        if (minify) rewrittenJs[rel] = js.code;
       } else {
         leafHashes[rel] = getLeafHash(dirCache, full);
       }
@@ -119,7 +150,12 @@ export function computeAssetState(publicDir = DEFAULT_PUBLIC_DIR) {
   const cssHashes = {};
   for (const { rel, full } of cssFiles) {
     const rawCss = fs.readFileSync(full, "utf8");
-    const rewritten = rewriteCssUrls(rawCss, rel, leafHashes);
+    let rewritten = rewriteCssUrls(rawCss, rel, leafHashes);
+    if (minify) {
+      rewritten = Buffer.from(
+        transformCss({ filename: rel, code: Buffer.from(rewritten, "utf8"), minify: true }).code
+      ).toString("utf8");
+    }
     rewrittenCss[rel] = rewritten;
     cssHashes[rel] = sha256Short(Buffer.from(rewritten, "utf8"));
   }
@@ -146,7 +182,7 @@ export function computeAssetState(publicDir = DEFAULT_PUBLIC_DIR) {
     offerManifest[key] = hashes[key];
   }
 
-  return { hashes, rewrittenCss, runtimeManifest, offerManifest };
+  return { hashes, rewrittenCss, rewrittenJs, runtimeManifest, offerManifest };
 }
 
 /**
@@ -168,6 +204,10 @@ export function assetVersionsIntegration(publicDir = DEFAULT_PUBLIC_DIR) {
   return {
     name: "enziwa-asset-versions",
     hooks: {
+      "astro:config:setup"({ command }) {
+        if (command === "build") process.env.ENZ_MINIFY_ASSETS = "1";
+        else delete process.env.ENZ_MINIFY_ASSETS;
+      },
       "astro:server:setup"({ server }) {
         server.middlewares.use((req, res, next) => {
           if (req.method !== "GET" && req.method !== "HEAD") return next();
@@ -189,11 +229,11 @@ export function assetVersionsIntegration(publicDir = DEFAULT_PUBLIC_DIR) {
       },
       "astro:build:done"({ dir }) {
         const outDir = fileURLToPath(dir);
-        const { rewrittenCss } = computeAssetState(publicDir);
-        for (const [rel, cssText] of Object.entries(rewrittenCss)) {
+        const { rewrittenCss, rewrittenJs } = computeAssetState(publicDir, { minify: true });
+        for (const [rel, text] of [...Object.entries(rewrittenCss), ...Object.entries(rewrittenJs)]) {
           const target = path.join(outDir, rel);
           fs.mkdirSync(path.dirname(target), { recursive: true });
-          fs.writeFileSync(target, cssText, "utf8");
+          fs.writeFileSync(target, text, "utf8");
         }
       },
     },

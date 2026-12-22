@@ -4,11 +4,13 @@ var MARKUP="<div id=\"track\">\n  <div id=\"stage\">\n    <canvas id=\"fx\"></ca
    with data-scent="<slug>" (opens on that scent). Every file path is built from ENZ.ROOT (assets/site.js), so the pages work at
    any depth and keep working after the address changes to another scent. */
 var ENZ=window.ENZ, ROOT=ENZ.ROOT, PAGE=document.body.getAttribute("data-page")||"home";
+var GRID_PAGE=PAGE==="collection" && !!document.querySelector(".grid-sec"), FROM_GRID=false, LOOP_ON=false;
 var SDATA=window.ENZ_SCENTS; if(!SDATA||!SDATA.length) throw new Error("scenes.js: window.ENZ_SCENTS missing");   // the scents in number order, from src/data/scents.json (BaseLayout sets it before this file)
 var SLUGS=SDATA.map(function(s){ return s.slug; });   // same order as BL below
-var START_J=PAGE==="scent"?SLUGS.indexOf(document.body.getAttribute("data-scent")):PAGE==="collection"?0:-1;
+var START_J=PAGE==="scent"?SLUGS.indexOf(document.body.getAttribute("data-scent")):(PAGE==="collection" && !GRID_PAGE)?0:-1;
 if(PAGE==="scent" && START_J<0) START_J=0;
 var SCENT=PAGE==="scent";
+function freeScroll(){ return PAGE==="home" || GRID_PAGE; }
 /* (19 Dec 2026) Apple WebKit (Safari, and every browser on iPhone and iPad) cannot draw the alpha of the VP9 couple clip and shows
    a grey box, so there the clip is never fetched and the couple stay as the still picture (couple-still.webp, set in scenes.css) */
 var UA=navigator.userAgent, APPLE_WEBKIT=/AppleWebKit\//.test(UA) && !/Chrome\/|Chromium\/|Edg\/|OPR\/|Android/.test(UA);
@@ -918,13 +920,15 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closePop()
 /* (15 Dec 2026, TJ) Scent pages never scroll. The Explore button opens the pop-up, which unfolds out of it and sits where it always
    sat, under the big name; the X, Escape or a tap outside closes it. The main call to action lies on top of everything at all times,
    pop-up open or shut. What it says and does is set in one place, CTA in assets/site.js: the quiz now, WhatsApp orders later. */
-if(SCENT){ (function(){
+function ensureScentBar(){
+  if($("sbar")) return;
   var od=veil.querySelector(".order"); if(od&&od.parentNode) od.parentNode.removeChild(od);   // the call to action below does this job
   var bar=document.createElement("div"); bar.id="sbar";
   bar.innerHTML='<button type="button" id="explore" aria-haspopup="dialog" aria-controls="veil">Explore this scent</button>'+
     '<a id="scentCta" data-cta href="'+CTA.url+'">'+(CTA.mode==="order"?"Order on WhatsApp":CTA.label)+'</a>';
   document.body.appendChild(bar); $("explore").onclick=openPop;
-})(); }
+}
+if(SCENT) ensureScentBar();
 
 // helpers
 function cl(x){return x<0?0:x>1?1:x}
@@ -1360,9 +1364,9 @@ function applyPal(i){
 function turnDial(dir){   // arrow keys move along the buttons without playing anything; Enter plays the one in focus
   if(wSide()){ whlStep(dir); return; }   // (TJ, 2 Dec) computer: the arrow keys do what the chevrons do
   var f=pillBtns.indexOf(document.activeElement); if(f<0) f=SK.cur>=0?SK.cur:(dir>0?-1:0); pillBtns[mod(f+dir,NB)].focus(); }
-function playTop(){ if(PAGE==="home") return; if(!wSide() || !whlP) return; var j=mod(Math.round((whlT!==null?whlT:wGet())/whlP),NB); if(j!==SK.cur) go(j); }   // computer: Enter plays the middle number
+function playTop(){ if(freeScroll()) return; if(!wSide() || !whlP) return; var j=mod(Math.round((whlT!==null?whlT:wGet())/whlP),NB); if(j!==SK.cur) go(j); }   // computer: Enter plays the middle number
 /* (TJ, 3 Dec) a link ending in #number (as sent in the WhatsApp message) opens straight onto that scent */
-function openFromHash(){ if(PAGE==="home" || PAGE==="scent") return; var m=(location.hash||"").match(/^#(\d+)/); if(!m) return; var j=-1; BL.forEach(function(b,k){ if(String(b.n)===m[1]) j=k; }); if(j>=0 && j!==SK.cur) go(j); }
+function openFromHash(){ if(freeScroll() || PAGE==="scent") return; var m=(location.hash||"").match(/^#(\d+)/); if(!m) return; var j=-1; BL.forEach(function(b,k){ if(String(b.n)===m[1]) j=k; }); if(j>=0 && j!==SK.cur) go(j); }
 setTimeout(openFromHash,1200);   // not on "load": the page's video can hold that back for a long time
 window.addEventListener("hashchange",openFromHash);
 
@@ -1373,10 +1377,10 @@ function closeAbout(){}   /* (12 Dec) About is its own page (about/), so the pan
 
 // nothing scrolls: wheel, swipe and keys only move the notes pop-up, which scrolls inside itself
 function inScroller(el){ return el && el.closest && (el.closest("#veil .pin") || el.closest("#pill .whl") || el.closest("#menu")); }
-window.addEventListener("wheel",function(e){ if(PAGE!=="home" && !inScroller(e.target)) e.preventDefault(); },{passive:false});   // (13 Dec) Home scrolls down to the collection grid
-window.addEventListener("touchmove",function(e){ if(PAGE!=="home" && !inScroller(e.target)) e.preventDefault(); },{passive:false});
+window.addEventListener("wheel",function(e){ if(!freeScroll() && !inScroller(e.target)) e.preventDefault(); },{passive:false});   // (13 Dec) Home scrolls down to the collection grid
+window.addEventListener("touchmove",function(e){ if(!freeScroll() && !inScroller(e.target)) e.preventDefault(); },{passive:false});
 window.addEventListener("keydown",function(e){
-  if(PAGE==="home" || document.documentElement.classList.contains("menu-open")) return;   // (12 Dec) no wheel on Home; the menu has its own keys
+  if(freeScroll() || document.documentElement.classList.contains("menu-open")) return;   // (12 Dec) no wheel on Home; the menu has its own keys
   if(inScroller(document.activeElement)) return;
   if(SCENT && e.key===" " && /^(BUTTON|A)$/.test((document.activeElement||{}).tagName||"")) return;
   if([" ","PageDown","PageUp","ArrowDown","ArrowUp","Home","End"].indexOf(e.key)>=0) e.preventDefault();
@@ -1385,7 +1389,7 @@ window.addEventListener("keydown",function(e){
   var ae=document.activeElement;
   if(e.key==="Enter" && !(ae && /^(BUTTON|A|INPUT)$/.test(ae.tagName))){ e.preventDefault(); playTop(); }
 });
-window.addEventListener("scroll",function(){ if(PAGE!=="home" && window.scrollY) window.scrollTo(0,0); });
+window.addEventListener("scroll",function(){ if(!freeScroll() && window.scrollY) window.scrollTo(0,0); });
 var capShown=0, liftShown=0, outShown=0, panelGate=0, lastTime=0, lastI=-2, key="", sv=0;
 function setDone(){ sp.state="done"; sp.p=1; capShown=1; liftShown=1; panelGate=1; }
 
@@ -1415,7 +1419,11 @@ if(SCENT && document.documentElement.classList.contains("tapveil")) (function(){
   })();
 })();
 function realBottle(i){ if(!SBOTS[i]){ var im=SBOTS[i]=new Image(); im.decoding="async"; im.onload=function(){ key=""; bDrawn=""; }; im.src=A("img/scent-bottle-"+SLUGS[i]+".webp"); } return SBOTS[i]; }
-if(SCENT){ SCAP=new Image(); SCAP.decoding="async"; SCAP.onload=function(){ key=""; bDrawn=""; }; SCAP.src=A("img/collection-cap.webp");   // ENZ.url matches CollectionGrid's hash, so the cached copy is reused 
+function ensureScentGlass(i){
+  if(!SCAP){ SCAP=new Image(); SCAP.decoding="async"; SCAP.onload=function(){ key=""; bDrawn=""; }; SCAP.src=A("img/collection-cap.webp"); }   // ENZ.url matches CollectionGrid's hash, so the cached copy is reused
+  if(LG && i>=0) LG.prep(i);
+}
+if(SCENT){ ensureScentGlass(START_J);
   setTimeout(function(){ LG.warm(); },2500); }   // the other labels, ready for the chevrons
 /* LIVE GLASS (16 Dec 2026, TJ): the scent bottle is drawn fresh each time it moves or the scene behind it does. The 3D bottle was
    measured once: how each point of the glass bends what is behind it (glass-bend), and how much gets through, how thick the juice is,
@@ -1512,7 +1520,7 @@ var LG=(function(){
       // a soft shadow all round, a little lower than the bottle, so it stands clear of the picture behind it
       var cw2=377*k*.306, lm=(wL[0]+wR[0])*.15+(wL[1]+wR[1])*.295+(wL[2]+wR[2])*.055, sh=(1-.45*v)*(1-.62*Math.min(1,Math.max(0,(lm-.12)/.4))), sk=[0,1,2].map(function(q){return Math.round(255*.28*(wL[q]+wR[q])/2)}).join(); ctx.save(); ctx.shadowColor="rgba("+sk+","+(.62*sh*ctx.globalAlpha).toFixed(3)+")"; ctx.shadowBlur=ph*.13*tr; ctx.shadowOffsetY=ph*.03*tr;
       ctx.drawImage(capC,bx+377*k*.344,by+633*k*.035,cw2,cw2*413/320); ctx.drawImage(cv,px,py,pw,ph); ctx.restore(); ctx.drawImage(cv,px,py,pw,ph);
-      return true; }, cap:capC, off:function(){ return dead; }, warm:function(){ if(gl&&!dead) SLUGS.forEach(function(x,i){ label(i); }); }};
+      return true; }, cap:capC, off:function(){ return dead; }, prep:function(i){ if(!dead){ if(!gl) init(); if(!dead&&i>=0) label(i); } }, warm:function(){ if(gl&&!dead) SLUGS.forEach(function(x,i){ label(i); }); }};
 })();
 function drawRealBottle(ctx,x,y,w,h,lift,i){   // lift: 0 the cap sits on the bottle, 1 it is lifted clear; i: which scent
   if(!ok(SCAP)) return false;
@@ -1696,9 +1704,51 @@ if(START_J>=0){ NV.hero=0; hero.style.opacity=0; hero.style.visibility="hidden";
   NV.at=START_J; NV.tgt=START_J; NV.under=START_J; NV.bA=1; tgt=cur=posOf(START_J,T_REST); setCap(START_J);
   key=""; }
 ADDR_READY=true;
-requestAnimationFrame(frame);
+if(!GRID_PAGE){ LOOP_ON=true; requestAnimationFrame(frame); }
 window.__setScroll=function(v){tgt=cur=v};
 window.__spray=function(){return {i:sp.i,state:sp.state,p:+sp.p.toFixed(2),cap:+capShown.toFixed(2),out:+outShown.toFixed(2)}};
 
-window.addEventListener("popstate",function(){ var j=addrIndex(); if(j<0||PAGE==="home") return; if(SCENT&&SLIDE){ location.reload(); return; } ADDR_POP=true; try{ if(j!==SK.cur){ if(SCENT) slidePage(j>SK.cur?1:-1,j); else go(j); } else pageAddr(j); } finally { ADDR_POP=false; } });
+ENZ.warmScent=function(slug){
+  var j=SLUGS.indexOf(slug); if(j<0) return;
+  WANT[j]="high"; if(BL[j]&&BL[j].layers) layerImgs(j,shapeNow(),"high");
+  if(!SCAP){ SCAP=new Image(); SCAP.decoding="async"; SCAP.onload=function(){ key=""; bDrawn=""; }; SCAP.src=A("img/collection-cap.webp"); }
+};
+ENZ.openScent=function(slug,onReady){
+  var j=SLUGS.indexOf(slug); if(j<0) return false;
+  FROM_GRID=true; GRID_PAGE=false; PAGE="scent"; SCENT=true; START_J=j;
+  var de=document.documentElement;
+  document.body.setAttribute("data-page","scent");
+  document.body.setAttribute("data-scent",slug);
+  ["grid-scroll","frame-on","frame-done","past-hero","on-paper","peeking","logo-dark"].forEach(function(c){ de.classList.remove(c); });
+  var gs=document.querySelector(".grid-sec"), fd=$("frameDim"), hl=$("homeLogo"), cv=$("coupleVid");
+  if(gs) gs.style.display="none";
+  if(fd) fd.style.display="none";
+  if(hl) hl.style.display="none";
+  if(cv&&cv.pause) cv.pause();
+  window.scrollTo(0,0);
+  ensureScentBar(); ensureScentGlass(j);
+  NV.hero=0; hero.style.opacity=0; hero.style.visibility="hidden";
+  NV.at=j; NV.tgt=j; NV.under=j; NV.bA=1;
+  tgt=cur=posOf(j,T_REST);
+  WANT[j]="high"; if(!PS[j]) buildScene(j);
+  setCap(j); setDone(); sp.i=j; BOTTLE_T0=0; key=""; bDrawn="";
+  if(!W||!H) size();
+  pageAddr(j);
+  var menu=$("menu");
+  if(menu){ menu.querySelectorAll("a[aria-current]").forEach(function(a){ a.removeAttribute("aria-current"); });
+    var curA=menu.querySelector('a[href$="scents/'+slug+'/"]'); if(curA) curA.setAttribute("aria-current","page"); }
+  if(!LOOP_ON){ LOOP_ON=true; requestAnimationFrame(frame); }
+  setTimeout(function(){ LG.warm(); },2500);
+  if(onReady){
+    var t0=performance.now(), seen=0;
+    (function wait(){
+      if(PS[j]) seen++;
+      if(seen<2 && performance.now()-t0<1200){ requestAnimationFrame(wait); return; }
+      onReady();
+    })();
+  }
+  return true;
+};
+
+window.addEventListener("popstate",function(){ var j=addrIndex(); if(j<0){ if(FROM_GRID) location.reload(); return; } if(PAGE==="home"||GRID_PAGE) return; if(SCENT&&SLIDE){ location.reload(); return; } ADDR_POP=true; try{ if(j!==SK.cur){ if(SCENT) slidePage(j>SK.cur?1:-1,j); else go(j); } else pageAddr(j); } finally { ADDR_POP=false; } });
 })();

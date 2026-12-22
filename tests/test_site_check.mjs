@@ -1,7 +1,7 @@
 /**
  * The read-only site check (tools/site_check.mjs), run against a small fake site on 127.0.0.1.
- * The fake serves what houseofenziwa.com serves (pages, sitemap, robots, /desk, pictures and scripts with the
- * one-hour cache header); each test breaks one thing and expects the check to name it.
+ * The fake serves what houseofenziwa.com serves (pages, sitemap, robots, /desk, pictures, scripts and fonts with the
+ * expected cache headers); each test breaks one thing and expects the check to name it.
  * Run: node --test tests/test_site_check.mjs (needs Playwright's Chromium: npx playwright install chromium)
  */
 import assert from "node:assert/strict";
@@ -18,8 +18,8 @@ const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "tools
 // written out by hand (not from the tool), so a wrong address in the tool cannot agree with the fake site
 const PAGES = ["/", "/find-your-scent/", "/collection/", "/about/", "/privacy/", "/terms/", "/scents/tamu-orchard/", "/scents/velvet-zawadi/",
   "/scents/ruby-oba/", "/scents/oud-panga/", "/scents/omeya-dew/", "/scents/timbila-truffle-royale/", "/scents/sabo-silk/"];
-const PAGE = (extra = "") => `<!doctype html><html><head><title>t</title><link rel="stylesheet" href="/assets/grid.css?v=1">
-<script src="/assets/scenes.js?v=1" defer></script></head><body><img src="/img/bottle.webp" alt="">${extra}</body></html>`;
+const PAGE = (extra = "") => `<!doctype html><html><head><title>t</title><link rel="apple-touch-icon" href="/assets/icon-180.png"><link rel="preload" href="/assets/jost-latin.woff2?v=1" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/grid.css?v=1">
+<script src="/assets/scenes.js?v=1" defer></script></head><body><img src="/img/bottle.webp?v=1" alt="">${extra}</body></html>`;
 
 /** A fake site. `faults` breaks one thing: missing (paths answering 404), noCache, consoleError, postOnLoad, beacon, slowLoad,
  *  dropOnce (paths whose first request is cut off), drop (paths always cut off). */
@@ -31,9 +31,13 @@ async function fakeSite(faults = {}) {
     const send = (status, type, body, headers = {}) => { res.writeHead(status, { "content-type": type, ...headers }); res.end(body); };
     if ((faults.drop || []).includes(p) || ((faults.dropOnce || []).includes(p) && !dropped.has(p))) { dropped.add(p); return req.socket.destroy(); }
     if ((faults.missing || []).includes(p)) return send(404, "text/plain", "not found");
-    const cache = faults.noCache ? {} : { "cache-control": "public, max-age=3600" };
+    const isUntagged = p === "/assets/icon-180.png";
+    const cache = faults.noCache ? {} : { "cache-control": isUntagged ? "public, max-age=3600" : "public, max-age=31536000, immutable" };
     if (p.startsWith("/img/")) return send(200, "image/webp", "img", cache);
-    if (p.startsWith("/assets/")) return send(200, p.endsWith(".css") ? "text/css" : "text/javascript", "/* */", cache);
+    if (p.startsWith("/assets/")) {
+      const type = p.endsWith(".css") ? "text/css" : p.endsWith(".woff2") ? "font/woff2" : p.endsWith(".png") ? "image/png" : "text/javascript";
+      return send(200, type, "/* */", cache);
+    }
     if (p === "/sitemap.xml") return send(200, "application/xml", `<urlset><url><loc>https://houseofenziwa.com/</loc></url></urlset>`);
     if (p === "/robots.txt") return send(200, "text/plain", "User-agent: *\nAllow: /\nSitemap: https://houseofenziwa.com/sitemap.xml\n");
     if (p === "/desk") return send(200, "text/html", `<!doctype html><form method="post"><input name="email"><button>Send</button></form>`);
@@ -63,7 +67,7 @@ test("a healthy site passes every check", async () => {
     assert.deepEqual(failed(result), []);
     assert.equal(result.ok, true);
     assert.deepEqual(result.checks.map((c) => c.name), [...PAGES.map((p) => `page ${p}`), "sitemap.xml", "robots.txt", "/desk sign-in page",
-      "pictures and scripts carry the one-hour cache header", "no console errors on /", "no console errors on /collection/", "no console errors on /scents/tamu-orchard/"]);
+      "assets carry the expected cache headers", "no console errors on /", "no console errors on /collection/", "no console errors on /scents/tamu-orchard/"]);
   } finally { await site.stop(); }
 });
 
@@ -84,11 +88,11 @@ test("missing sitemap, robots or /desk each fail by name", async () => {
   } finally { await site.stop(); }
 });
 
-test("pictures and scripts without the one-hour cache header fail", async () => {
+test("assets without the expected cache headers fail", async () => {
   const site = await fakeSite({ noCache: true });
   try {
     const result = await checkSite(site.base, { log: () => {}, idleMs: 200 });
-    assert.deepEqual(failed(result), ["pictures and scripts carry the one-hour cache header"]);
+    assert.deepEqual(failed(result), ["assets carry the expected cache headers"]);
   } finally { await site.stop(); }
 });
 
@@ -194,7 +198,7 @@ test("a picture that never answers fails the cache check, naming the picture", a
   const site = await fakeSite({ drop: ["/img/bottle.webp"] });
   try {
     const result = await checkSite(site.base, { log: () => {}, idleMs: 200 });
-    const cache = result.checks.find((c) => c.name === "pictures and scripts carry the one-hour cache header");
+    const cache = result.checks.find((c) => c.name === "assets carry the expected cache headers");
     assert.equal(cache.ok, false);
     assert.match(cache.note, /\/img\/bottle\.webp/);
   } finally { await site.stop(); }
