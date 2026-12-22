@@ -291,8 +291,16 @@ const Bottle = (function(){
       g.drawImage(tex,u,0,3,TH_,CX+x,y0,WRAP_STEP,y1-y0);
     }
   }
-  function draw(cv,code,phi,press){
-    const tex=label(code);
+  function draw(cv,code,phi,press,asyncLabel){
+    let tex=asyncLabel?(cache[code]||null):label(code);
+    if(asyncLabel&&!tex){
+      if(!masks[code]){
+        const im=masks[code]=load(SCENTS[code].label);
+        im.addEventListener("load",()=>enqueuePrebuild(code),{once:true});
+      } else if(masks[code].complete&&masks[code].naturalWidth){
+        enqueuePrebuild(code);
+      }
+    }
     /* (20 Dec 2026) the bottle rests most of each turn: when nothing would change, keep the last picture instead of redrawing it (phones lagged) */
     const key=code+"|"+phi.toFixed(4)+"|"+(press||0).toFixed(3)+"|"+!!tex+"|"+body.complete+"|"+caps.complete;
     if(cv.width===W&&cv._k===key) return; cv._k=key;
@@ -306,12 +314,21 @@ const Bottle = (function(){
   const still=matchMedia("(prefers-reduced-motion: reduce)").matches, ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
   let run=0;
   /* start screen: turn, next name, rest, again */
-  function cycle(cv){ const me=++run, order=CODES; if(!JOIN&&!masks[order[0]]) masks[order[0]]=load(SCENTS[order[0]].label);
+  function cycle(cv){ const me=++run, order=CODES;
+    if(!JOIN){
+      const first=order[0], buildFirst=()=>setTimeout(()=>{ if(!cache[first]) label(first); },0);
+      if(!masks[first]){
+        const im=masks[first]=load(SCENTS[first].label);
+        im.addEventListener("load",buildFirst,{once:true});
+      } else if(masks[first].complete&&masks[first].naturalWidth){
+        buildFirst();
+      }
+    }
     (function f(){ if(me!==run||!cv.isConnected) return;
       if(document.hidden){ requestAnimationFrame(f); return; }
       const t=performance.now()/1000/SPIN_PER, n=Math.floor(t), sec=(t-n)*SPIN_PER, e=ease(Math.min(1,sec/SPIN_TURN)),
         press=still?0:sec<SPRAY_AT-.15||sec>SPRAY_END+.25?0:Math.min(1,(sec-SPRAY_AT+.15)/.15,(SPRAY_END+.25-sec)/.25);
-      draw(cv, still?order[0]:order[(n+(e<.5?0:1))%7], still?0:e*2*Math.PI, press);
+      draw(cv, still?order[0]:order[(n+(e<.5?0:1))%7], still?0:e*2*Math.PI, press, true);
       if(still&&body.complete&&caps.complete&&cache[order[0]]) return;
       requestAnimationFrame(f); })(); }
   /* result: spins in and lands on the person's own scent */

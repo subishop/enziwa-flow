@@ -1239,7 +1239,7 @@ if(SCENT){ ensureScentGlass(START_J);
    the shine, and the outline (glass-layers). Here the real picture behind the bottle is bent through that, tinted by the juice, then the
    shine, the printed label and the cap go on top. While the pop-up forms, the glass shows the frosted panel instead. */
 var LG=(function(){
-  var gl=null, cv=null, prog, U={}, ready=0, dead=false, tex={}, labels={}, sc=mk(2,2), bl=mk(2,2), grid=null, done="", capC=mk(320,413), capKey="", TN=window.__glass||{};
+  var gl=null, cv=null, prog, U={}, ready=0, dead=false, tex={}, labels={}, sc=mk(2,2), bl=mk(2,2), grid=null, done="", capC=mk(320,413), capKey="", comp=mk(2,2), shC=mk(2,2), compKey="", compI=-1, compMeta=null, pendingKey="", pendingId=0, TN=window.__glass||{};
   var JUICE=SDATA.map(function(s){ return s.juice; }), BODY=SDATA.map(function(s){ return s.body; });   // share of light left after the thickest part, and the juice colours TJ approved (src/data/scents.json)
   /* each scent set by eye against its own picture: how much the juice glows, how warm that glow is, how much the view through it is lifted,
      how soft that view is, how strongly the juice colours it, how deep the glow colour is, and
@@ -1283,7 +1283,7 @@ var LG=(function(){
   function mip(){ gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); }
   function init(){
     cv=document.createElement("canvas"); gl=cv.getContext("webgl2",{alpha:true,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true}); if(!gl){ dead=true; return; }
-    cv.addEventListener("webglcontextlost",function(){ dead=true; key=""; bDrawn=""; });
+    cv.addEventListener("webglcontextlost",function(){ dead=true; compKey=""; compI=-1; compMeta=null; pendingKey=""; pendingId++; key=""; bDrawn=""; });
     prog=gl.createProgram(); [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]].forEach(function(a){ var s=gl.createShader(a[0]); gl.shaderSource(s,a[1]); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); gl.attachShader(prog,s); });
     gl.linkProgram(prog); if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){ dead=true; return; } gl.useProgram(prog);
     var b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW); var p=gl.getAttribLocation(prog,"p"); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);
@@ -1309,35 +1309,62 @@ var LG=(function(){
     done=k; return true; }
   function light(x,y,v){ var gx=Math.max(0,Math.min(14.99,x/W*16-.5)), gy=Math.max(0,Math.min(8.99,y/H*10-.5)), a=gx|0, b=gy|0, fx=gx-a, fy=gy-b, r=[0,0,0];
     for(var c=0;c<3;c++) [[0,0],[1,0],[0,1],[1,1]].forEach(function(q){ var n=((b+q[1])*16+a+q[0])*4+c; r[c]+=(q[0]?fx:1-fx)*(q[1]?fy:1-fy)*(grid.s[n]*(1-v)+grid.p[n]*v)/255; }); return r; }
-  return {draw:function(ctx,bx,by,k,i){       // bx, by, k: where the old 377 x 633 picture of the bottle sat and its scale
+  function bakeComp(srcImg,meta){
+    var S=0.25, pad=meta.pad, bw=meta.bw, bh=meta.bh, k=meta.k, tr=meta.tr, pw=meta.pw, ph=meta.ph, cw2=meta.cw2;
+    shC.width=Math.max(8,Math.ceil(bw*tr*S)); shC.height=Math.max(8,Math.ceil(bh*tr*S));
+    var sx=shC.getContext("2d"); sx.setTransform(tr*S,0,0,tr*S,0,0); sx.clearRect(0,0,bw,bh);
+    var off=bw+40; sx.shadowColor="rgba("+meta.sk+","+(.62*meta.sh).toFixed(3)+")"; sx.shadowBlur=ph*.13*tr*S; sx.shadowOffsetX=off*tr*S; sx.shadowOffsetY=ph*.03*tr*S;
+    sx.drawImage(capC,pad+377*k*.344-off,pad+633*k*.035,cw2,cw2*413/320);
+    sx.drawImage(srcImg,pad+38.8*k-off,pad+41.8*k,pw,ph);
+    comp.width=Math.max(2,Math.ceil(bw*tr)); comp.height=Math.max(2,Math.ceil(bh*tr));
+    var cx2=comp.getContext("2d"); cx2.setTransform(tr,0,0,tr,0,0); cx2.clearRect(0,0,bw,bh); cx2.imageSmoothingEnabled=true; cx2.imageSmoothingQuality="high";
+    cx2.drawImage(shC,0,0,bw,bh);
+    cx2.drawImage(srcImg,pad+38.8*k,pad+41.8*k,pw,ph);
+    compKey=meta.ck; compI=meta.i; compMeta={pad:pad,bw:bw,bh:bh};
+  }
+  return {draw:function(ctx,bx,by,k,i,dy){   // bx, by, k: resting spot and scale of the 377 x 633 bottle; dy: optional arrival offset (reuses cached glass + shadow)
       if(dead) return false; if(!gl) init(); if(dead) return false; var lb=label(i); if(ready<2||!lb||!ok(SCAP)) return false; if(!scene(i)) return false;
-      var K=k*.7913, px=bx+38.8*k, py=by+41.8*k, pw=377*K, ph=633*K, tr=ctx.getTransform().a||1, cw=Math.min(1000,Math.max(60,Math.round(pw*tr*1.6))), ch=Math.round(cw*633/377);
-      if(cv.width!==cw||cv.height!==ch){ cv.width=cw; cv.height=ch; } gl.viewport(0,0,cw,ch);
-      var on=pop.t>0.0005&&pop.i===i, v=on?ease(rng(pop.t,0.86,1)):0, cy=py+ph*.6, wL=light(px-pw*.3,cy,v), wR=light(px+pw*1.3,cy,v);
-      ["bend","lay"].forEach(function(n,q){ gl.activeTexture(gl.TEXTURE0+q); gl.bindTexture(gl.TEXTURE_2D,tex[n]); });
-      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,lb); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D,tex.scn); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D,tex.blr); gl.activeTexture(gl.TEXTURE5);
-      gl.uniform4f(U.pic,px,py,pw,ph); gl.uniform2f(U.scr,W,H); gl.uniform3fv(U.juice,JUICE[i].map(function(c){return Math.max(.0008,c)})); gl.uniform3fv(U.amL,wL); gl.uniform3fv(U.amR,wR);
-      gl.uniform3fv(U.body,rgbOf(BODY[i]).map(function(c){return c/255})); gl.uniform1f(U.v,v); gl.uniform1f(U.shine,TN.shine||1); var tu=TUNE[SLUGS[i]]||TUNE0; gl.uniform1f(U.glow,tu[0]*((1-v)*(W/H<0.9&&PGLOW[SLUGS[i]]||1)+v*(tu[6]||1))); gl.uniform1f(U.warm,tu[1]); gl.uniform1f(U.lift,tu[2]); gl.uniform1f(U.soft,tu[3]); gl.uniform1f(U.deep,tu[5]); gl.uniform1f(U.clr,tu[7]||.6); gl.uniform3fv(U.juice,JUICE[i].map(function(c){return Math.pow(Math.max(.0008,c),tu[4])}));
-      gl.drawArrays(gl.TRIANGLES,0,3);
-      // the cap takes on the scene's light: a little of its colour overall, and each side from what stands beside it
-      var kk=[wL,wR].map(function(c){return c.map(function(q){return Math.round(q*40)}).join()}).join("|");
-      if(kk!==capKey){ capKey=kk; var x=capC.getContext("2d"); x.globalCompositeOperation="copy"; x.drawImage(SCAP,0,0,320,413);
-        var f=function(c,a){ var m=Math.max(c[0],c[1],c[2],.05); return "rgb("+c.map(function(q){return Math.round(255*(1-a+a*q/m))}).join()+")"; }, G=x.createLinearGradient(0,0,320,0); G.addColorStop(0,f(wL,.38)); G.addColorStop(1,f(wR,.38));
-        x.globalCompositeOperation="multiply"; x.fillStyle=G; x.fillRect(0,0,320,413);
-        G=x.createLinearGradient(0,0,320,0); var g=function(c,a){ return "rgba("+c.map(function(q){return Math.round(255*q)}).join()+","+a+")"; }; G.addColorStop(0,g(wL,.26)); G.addColorStop(.2,g(wL,0)); G.addColorStop(.8,g(wR,0)); G.addColorStop(1,g(wR,.26));
-        x.globalCompositeOperation="screen"; x.fillStyle=G; x.fillRect(0,0,320,413);
-        x.globalCompositeOperation="destination-in"; x.drawImage(SCAP,0,0,320,413); }
-      // a soft shadow all round, a little lower than the bottle, so it stands clear of the picture behind it
-      var cw2=377*k*.306, lm=(wL[0]+wR[0])*.15+(wL[1]+wR[1])*.295+(wL[2]+wR[2])*.055, sh=(1-.45*v)*(1-.62*Math.min(1,Math.max(0,(lm-.12)/.4))), sk=[0,1,2].map(function(q){return Math.round(255*.28*(wL[q]+wR[q])/2)}).join(); ctx.save(); ctx.shadowColor="rgba("+sk+","+(.62*sh*ctx.globalAlpha).toFixed(3)+")"; ctx.shadowBlur=ph*.13*tr; ctx.shadowOffsetY=ph*.03*tr;
-      ctx.drawImage(capC,bx+377*k*.344,by+633*k*.035,cw2,cw2*413/320); ctx.drawImage(cv,px,py,pw,ph); ctx.restore(); ctx.drawImage(cv,px,py,pw,ph);
-      return true; }, cap:capC, off:function(){ return dead; }, prep:function(i){ if(!dead){ if(!gl) init(); if(!dead&&i>=0) label(i); } }, warm:function(){ if(gl&&!dead) SLUGS.forEach(function(x,i){ label(i); }); }};
+      var K=k*.7913, px=bx+38.8*k, py=by+41.8*k, pw=377*K, ph=633*K, tr=ctx.getTransform().a||1;
+      var on=pop.t>0.0005&&pop.i===i, v=on?ease(rng(pop.t,0.86,1)):0;
+      var pad=Math.ceil(ph*0.26), bw=377*k+2*pad, bh=633*k+2*pad;
+      var ck=[i,done,Math.round(bx*2),Math.round(by*2),k.toFixed(4),tr.toFixed(2),v.toFixed(3)].join("|");
+      if(ck!==compKey && pendingKey!==ck && (!pendingKey || compI!==i)){
+        var cw=Math.min(1000,Math.max(60,Math.round(pw*tr*1.6))), ch=Math.round(cw*633/377);
+        if(cv.width!==cw||cv.height!==ch){ cv.width=cw; cv.height=ch; } gl.viewport(0,0,cw,ch);
+        var cy=py+ph*.6, wL=light(px-pw*.3,cy,v), wR=light(px+pw*1.3,cy,v);
+        ["bend","lay"].forEach(function(n,q){ gl.activeTexture(gl.TEXTURE0+q); gl.bindTexture(gl.TEXTURE_2D,tex[n]); });
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,lb); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D,tex.scn); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D,tex.blr); gl.activeTexture(gl.TEXTURE5);
+        gl.uniform4f(U.pic,px,py,pw,ph); gl.uniform2f(U.scr,W,H); gl.uniform3fv(U.juice,JUICE[i].map(function(c){return Math.max(.0008,c)})); gl.uniform3fv(U.amL,wL); gl.uniform3fv(U.amR,wR);
+        gl.uniform3fv(U.body,rgbOf(BODY[i]).map(function(c){return c/255})); gl.uniform1f(U.v,v); gl.uniform1f(U.shine,TN.shine||1); var tu=TUNE[SLUGS[i]]||TUNE0; gl.uniform1f(U.glow,tu[0]*((1-v)*(W/H<0.9&&PGLOW[SLUGS[i]]||1)+v*(tu[6]||1))); gl.uniform1f(U.warm,tu[1]); gl.uniform1f(U.lift,tu[2]); gl.uniform1f(U.soft,tu[3]); gl.uniform1f(U.deep,tu[5]); gl.uniform1f(U.clr,tu[7]||.6); gl.uniform3fv(U.juice,JUICE[i].map(function(c){return Math.pow(Math.max(.0008,c),tu[4])}));
+        gl.drawArrays(gl.TRIANGLES,0,3); gl.flush();
+        // the cap takes on the scene's light: a little of its colour overall, and each side from what stands beside it
+        var kk=[wL,wR].map(function(c){return c.map(function(q){return Math.round(q*40)}).join()}).join("|");
+        if(kk!==capKey){ capKey=kk; var x=capC.getContext("2d"); x.globalCompositeOperation="copy"; x.drawImage(SCAP,0,0,320,413);
+          var f=function(c,a){ var m=Math.max(c[0],c[1],c[2],.05); return "rgb("+c.map(function(q){return Math.round(255*(1-a+a*q/m))}).join()+")"; }, G=x.createLinearGradient(0,0,320,0); G.addColorStop(0,f(wL,.38)); G.addColorStop(1,f(wR,.38));
+          x.globalCompositeOperation="multiply"; x.fillStyle=G; x.fillRect(0,0,320,413);
+          G=x.createLinearGradient(0,0,320,0); var g=function(c,a){ return "rgba("+c.map(function(q){return Math.round(255*q)}).join()+","+a+")"; }; G.addColorStop(0,g(wL,.26)); G.addColorStop(.2,g(wL,0)); G.addColorStop(.8,g(wR,0)); G.addColorStop(1,g(wR,.26));
+          x.globalCompositeOperation="screen"; x.fillStyle=G; x.fillRect(0,0,320,413);
+          x.globalCompositeOperation="destination-in"; x.drawImage(SCAP,0,0,320,413); }
+        var cw2=377*k*.306, lm=(wL[0]+wR[0])*.15+(wL[1]+wR[1])*.295+(wL[2]+wR[2])*.055, sh=(1-.45*v)*(1-.62*Math.min(1,Math.max(0,(lm-.12)/.4))), sk=[0,1,2].map(function(q){return Math.round(255*.28*(wL[q]+wR[q])/2)}).join();
+        var meta={ck:ck,i:i,pad:pad,bw:bw,bh:bh,k:k,tr:tr,pw:pw,ph:ph,cw2:cw2,sk:sk,sh:sh};
+        var myId=++pendingId; pendingKey=ck;
+        setTimeout(function(){
+          if(myId!==pendingId||dead) return;
+          pendingKey=""; bakeComp(cv,meta); key=""; bDrawn="";
+        },0);
+      }
+      if(compMeta && compI===i){
+        ctx.drawImage(comp,bx-pad,by+(dy||0)-pad,bw,bh);
+        return true;
+      }
+      return false; }, cap:capC, off:function(){ return dead; }, prep:function(i){ if(!dead){ if(!gl) init(); if(!dead&&i>=0) label(i); } }, warm:function(){ if(gl&&!dead) SLUGS.forEach(function(x,i){ label(i); }); }};
 })();
 function drawRealBottle(ctx,x,y,w,h,lift,i){   // lift: 0 the cap sits on the bottle, 1 it is lifted clear; i: which scent
   if(!ok(SCAP)) return false;
   var s=w/854, k=239*s/508, bx=x+427*s-187.5*k, by=y+436*s-530*k, cw=377*k*0.306, ch=cw*413/320;
-  var f=bottleIn(), a0=ctx.globalAlpha; ctx.globalAlpha=a0*f; by-=(1-f)*633*k*0.02;   // arrival: faded and slightly raised until settled
-  var live=LG.draw(ctx,bx,by,k,i); if(!live){ if(!LG.off()){ ctx.globalAlpha=a0; return false; } var SBOT=realBottle(i); if(!ok(SBOT)){ ctx.globalAlpha=a0; return false; } ctx.drawImage(SBOT,bx,by,377*k,633*k); }   // a device that cannot draw the glass gets the flat picture
-  ctx.drawImage(live?LG.cap:SCAP,bx+377*k*0.344,by+633*k*0.035-(lift||0)*ch*1.15,cw,ch);
+  var f=bottleIn(), a0=ctx.globalAlpha; ctx.globalAlpha=a0*f; var dy=-(1-f)*633*k*0.02;   // arrival: faded and slightly raised until settled
+  var live=LG.draw(ctx,bx,by,k,i,dy); if(!live){ if(!LG.off()){ ctx.globalAlpha=a0; return false; } var SBOT=realBottle(i); if(!ok(SBOT)){ ctx.globalAlpha=a0; return false; } ctx.drawImage(SBOT,bx,by+dy,377*k,633*k); }   // a device that cannot draw the glass gets the flat picture
+  ctx.drawImage(live?LG.cap:SCAP,bx+377*k*0.344,by+dy+633*k*0.035-(lift||0)*ch*1.15,cw,ch);
   ctx.globalAlpha=a0;
   if(!BOTTLE_T0) BOTTLE_T0=performance.now();
   if(f<1){ key=""; bDrawn=""; }                  // keep drawing until it has settled
