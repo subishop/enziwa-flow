@@ -43,7 +43,7 @@ html,body{overflow:hidden;height:100%;overscroll-behavior:none}
 /* the sprayer (16 Nov): the same bottle with its cap off, UPRIGHT, its spray hole turned to face the couple (own render,
    side_hole: hole turned to the left), cropped by the right edge. Mist leaves the hole sideways, as on a real atomiser. */
 #hero .hspr{position:absolute;z-index:3;background:url(../img/hero-sprayer.webp) no-repeat;background-size:100% 100%}
-@media (max-width:700px){ #hero .hspr{-webkit-mask-image:linear-gradient(#000 45%,transparent 92%);mask-image:linear-gradient(#000 45%,transparent 92%)} }   /* phone: the body fades away below, so it reads as a sprayer in use, not a third bottle */
+@media (max-width:700px){ #hero .hspr{background-image:url(../img/hero-sprayer-mobile.webp);-webkit-mask-image:linear-gradient(#000 45%,transparent 92%);mask-image:linear-gradient(#000 45%,transparent 92%)} }   /* phone: the body fades away below, so it reads as a sprayer in use, not a third bottle */
 #hero canvas.hsp{position:absolute;inset:0;width:100%;height:100%;z-index:0}
 #hero .hmist{display:none}
 #hero .hcouple svg{display:block;width:100%;height:100%}

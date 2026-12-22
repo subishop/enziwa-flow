@@ -16,6 +16,7 @@ export interface Props {
   product?: ProductMeta;
   includeScenes?: boolean;
   includeScenesCss?: boolean;
+  includeHero?: boolean;
   includeGrid?: boolean;
   bodyClass?: string;
 }
@@ -32,6 +33,7 @@ const {
   product,
   includeScenes = false,
   includeScenesCss = includeScenes,
+  includeHero = false,
   includeGrid = false,
   bodyClass,
 } = Astro.props;
@@ -42,12 +44,10 @@ const scentsForScripts = (await getCollection("scents"))
   .map((e) => e.data)
   .sort((a, b) => a.n - b.n)
   .map((s) =>
-    includeScenes
+    includeScenes || includeGrid
       ? { n: s.n, name: s.name, slug: s.slug, desc: s.desc, top: s.notes.top, heart: s.notes.heart, base: s.notes.base,
           tease: s.tease, juice: s.juice, body: s.body, sky: s.sky, skyTall: s.skyTall }
-      : includeGrid
-        ? { n: s.n, slug: s.slug, sky: s.sky, skyTall: s.skyTall }
-        : { n: s.n, slug: s.slug }
+      : { n: s.n, slug: s.slug }
   );
 const assetsForScripts = includeScenes || includeGrid ? getRuntimeManifest() : getOfferManifest();
 const bootScript = `window.ENZ_SCENTS=${JSON.stringify(scentsForScripts).replaceAll("</", "<\\/")};window.ENZ_ASSETS=${JSON.stringify(assetsForScripts).replaceAll("</", "<\\/")};`;
@@ -70,6 +70,7 @@ const bootScript = `window.ENZ_SCENTS=${JSON.stringify(scentsForScripts).replace
   product={product}
 />
 <link rel="preload" href={assetUrl("assets/jost-latin.woff2", rootPrefix)} as="font" type="font/woff2" crossorigin />
+{includeHero && <link rel="stylesheet" href={assetUrl("assets/hero.css", rootPrefix)} />}
 {includeScenesCss && <link rel="stylesheet" href={assetUrl("assets/scenes.css", rootPrefix)} />}
 <link rel="stylesheet" href={assetUrl("assets/site.css", rootPrefix)} />
 {includeGrid && <link rel="stylesheet" href={assetUrl("assets/grid.css", rootPrefix)} />}
@@ -81,7 +82,8 @@ const bootScript = `window.ENZ_SCENTS=${JSON.stringify(scentsForScripts).replace
 <slot />
 <script is:inline set:html={bootScript}></script>
 <script is:inline src={assetUrl("assets/site.js", rootPrefix)}></script>
-{includeScenes && <script is:inline src={assetUrl("assets/scenes.js", rootPrefix)}></script>}
+{includeHero && <script is:inline src={assetUrl("assets/hero.js", rootPrefix)}></script>}
+{includeScenes && <script is:inline src={assetUrl("assets/scenes.js", rootPrefix)} fetchpriority={dataPage === "collection" ? "low" : undefined}></script>}
 {includeGrid && <script is:inline src={assetUrl("assets/grid.js", rootPrefix)}></script>}
 <slot name="scripts" />
 </body>

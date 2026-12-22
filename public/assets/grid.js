@@ -7,10 +7,49 @@
    Coming back (back or forward cache) puts the tile as it was. */
 (function(){
   var de=document.documentElement, page=document.body.getAttribute("data-page");
+  var ROOT=(window.ENZ&&window.ENZ.ROOT)||"", A=(window.ENZ&&window.ENZ.url)||function(u){ return ROOT+u; };
+  var scenesPromise=null;
+  function ensureScenes(){
+    if(window.ENZ && window.ENZ.openScent) return Promise.resolve();
+    if(scenesPromise) return scenesPromise;
+    scenesPromise=new Promise(function(resolve,reject){
+      var cssHref=A("assets/scenes.css"), cssEl=null;
+      var links=document.head.querySelectorAll('link[rel="stylesheet"]');
+      for(var i=0;i<links.length;i++){
+        var hr=links[i].getAttribute("href")||"";
+        if(hr.indexOf("assets/scenes.css")>=0){ cssEl=links[i]; break; }
+      }
+      function loadScript(){
+        var scEl=document.createElement("script");
+        scEl.src=A("assets/scenes.js");
+        scEl.async=true;
+        scEl.onload=function(){ resolve(); };
+        scEl.onerror=function(){ scenesPromise=null; reject(new Error("scenes.js failed to load")); };
+        document.body.appendChild(scEl);
+      }
+      if(cssEl){ loadScript(); return; }
+      cssEl=document.createElement("link");
+      cssEl.rel="stylesheet";
+      cssEl.href=cssHref;
+      var ref=null;
+      for(var j=0;j<links.length;j++){
+        var h2=links[j].getAttribute("href")||"";
+        if(h2.indexOf("assets/site.css")>=0 || h2.indexOf("assets/grid.css")>=0){ ref=links[j]; break; }
+      }
+      cssEl.onload=loadScript;
+      cssEl.onerror=loadScript;
+      if(ref) document.head.insertBefore(cssEl,ref); else document.head.appendChild(cssEl);
+    });
+    return scenesPromise;
+  }
   if(page==="home"){
     de.classList.add("grid-scroll");
-    var past=false;
-    function chk(){ var p=window.scrollY>window.innerHeight*0.45; if(p!==past){ past=p; de.classList.toggle("past-hero",p); } }
+    var past=false, preLoaded=false;
+    function chk(){
+      var sy=window.scrollY;
+      if(!preLoaded && sy>window.innerHeight*0.2){ preLoaded=true; warm(); ensureScenes().catch(function(){}); }
+      var p=sy>window.innerHeight*0.45; if(p!==past){ past=p; de.classList.toggle("past-hero",p); }
+    }
     window.addEventListener("scroll",chk,{passive:true}); window.addEventListener("resize",chk); chk();
     if(!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) frame();
   }
@@ -30,7 +69,7 @@
     var pv=document.createElement("button"); pv.type="button"; pv.className="peek-v"; pv.setAttribute("aria-label","See the collection");
     pv.innerHTML='<svg viewBox="0 0 26 12" aria-hidden="true"><path d="M1 1 L13 11 L25 1" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
     gs.appendChild(pv);
-    gs.addEventListener("click",function(e){ if((window.scrollY||0)<D*0.25){ e.preventDefault(); e.stopPropagation(); window.scrollTo({top:D,behavior:"smooth"}); } },true);
+    gs.addEventListener("click",function(e){ if((window.scrollY||0)<D*0.25){ e.preventDefault(); e.stopPropagation(); warm(); ensureScenes().catch(function(){}); window.scrollTo({top:D,behavior:"smooth"}); } },true);
     function measure(){ D=Math.max(1,track.offsetHeight-stage.offsetHeight); if(window.ENZ) ENZ.frameD=D; }
     function upd(){ queued=false;
       var p=Math.min(1,Math.max(0,(window.scrollY||0)/D)); if(p===last) return; last=p;
@@ -52,7 +91,6 @@
   var still=window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---- numbers that belong to the pictures (change them only with the pictures) ---- */
-  var ROOT=(window.ENZ&&window.ENZ.ROOT)||"", A=(window.ENZ&&window.ENZ.url)||function(u){ return ROOT+u; };
   var SPR={n:22, cols:6, rows:4};      // cap lift sheet: frames, columns, rows
   var NOZ={x:0.497, y:0.12};   // (15 Dec) the spray hole, now facing the viewer, in the bottle picture   // (14 Dec) the spray starts at the top of the bottle in the wall picture                   // the pump's spray hole as a share of the bottle picture (from the left, from the top)
   var MC={cols:10, per:50, cw:427, ch:240, ax:213.5, ay:110, f0:24, f1:118};   // mist sheets: cell, where the nozzle sits in a cell, frames used
@@ -96,7 +134,14 @@
         for(var i=0;i<3;i++){ var im=new Image(); im.decoding="async"; im.src=A("img/sheet-k8-w"+i+".webp"); mist.push(im); }
     maskIm=new Image(); maskIm.decoding="async"; maskIm.src=A("img/sheet-k8-m.webp");
   }
-  if("requestIdleCallback" in window) requestIdleCallback(warm,{timeout:3000}); else setTimeout(warm,1500);
+  function scheduleWarm(){
+    if(page==="home") return;
+    function run(){ warm(); ensureScenes().catch(function(){}); }
+    if("requestIdleCallback" in window) requestIdleCallback(run,{timeout:1500});
+    else setTimeout(run,500);
+  }
+  if(document.readyState==="complete") scheduleWarm();
+  else window.addEventListener("load",scheduleWarm,{once:true});
   /* the scene pictures of the scent a tile opens: fetched as soon as a finger or pointer is on the tile, and again on the tap */
   var scn={};
   function slugOf(a){ var m=/scents\/([^\/]+)/.exec(a.getAttribute("href")||""); return m?m[1]:""; }
@@ -118,10 +163,16 @@
     var slug=slugOf(a);
     function img(u){ if(glassAsked[u]) return; glassAsked[u]=1; var im=new Image(); im.decoding="async"; im.src=A("img/"+u); glassKeep.push(im); }
     fetchNext(a.href,"document");                    // the page itself, so it does not wait a round trip after the mist
-    fetchNext(A("assets/scenes.js"),"script"); fetchNext(A("assets/scenes.css"),"style");
     img("glass-bend.webp"); img("glass-layers.webp"); if(slug) img("glass-label-"+slug+".webp");
   }
-  function near(e){ var t=e.target; var a=t&&t.closest&&t.closest("a.tile"); if(a){ var sl=slugOf(a); warm(); scenePre(sl); glassPre(a); if(window.ENZ&&ENZ.warmScent) ENZ.warmScent(sl); } }
+  function near(e){
+    var t=e.target; var a=t&&t.closest&&t.closest("a.tile");
+    if(a){
+      var sl=slugOf(a); warm(); scenePre(sl); glassPre(a);
+      if(window.ENZ&&ENZ.warmScent) ENZ.warmScent(sl);
+      else ensureScenes().then(function(){ if(window.ENZ&&ENZ.warmScent) ENZ.warmScent(sl); }).catch(function(){});
+    }
+  }
   document.addEventListener("pointerover",near,{passive:true});
   document.addEventListener("touchstart",near,{passive:true});
   function ready(im){ return im && im.complete && im.naturalWidth>0; }
@@ -154,6 +205,7 @@
     // the scene canvas (the scent's picture, shown through the reveal) and the mist canvas (screen blended) on top of it
     var slug=slugOf(a), pre=scenePre(slug), d=pre?SC[slug]:null; glassPre(a);
     if(window.ENZ && ENZ.warmScent) ENZ.warmScent(slug);
+    else ensureScenes().then(function(){ if(window.ENZ && ENZ.warmScent) ENZ.warmScent(slug); }).catch(function(){});
     var dp=Math.min(window.devicePixelRatio||1,1.5);
     var sc=document.createElement("canvas"); sc.width=Math.round(vw*dp); sc.height=Math.round(vh*dp); sc.className="tap-scene"; sc.setAttribute("aria-hidden","true");
     var cv=document.createElement("canvas"); cv.width=vw; cv.height=vh; cv.className="tap-mist"; cv.setAttribute("aria-hidden","true");

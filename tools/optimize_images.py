@@ -20,7 +20,7 @@ import shutil
 from PIL import Image
 
 WEBP_QUALITY = 82
-WEBP_ALPHA_QUALITY = 95
+WEBP_ALPHA_QUALITY = 80
 WEBP_METHOD = 6
 
 UNTOUCHED_EXACT = frozenset(
@@ -34,12 +34,15 @@ UNTOUCHED_EXACT = frozenset(
         "about-box-bottle.webp",
         "offer-sabo-silk.webp",
         "offer-sabo-silk-phone.webp",
+        "hero-sprayer-mobile.webp",
+        "hero-pattern-mobile.webp",
     }
 )
 UNTOUCHED_PREFIXES = (
     "glass-label-",
     "scent-bottle-",
     "collection-bottle-",
+    "quiz-",
 )
 ARCHIVE_EXACT_FILES = frozenset(
     {
@@ -82,7 +85,7 @@ ENCODE_POLICIES: dict[Bucket, _EncodePolicy] = {
     Bucket.RESIZE_WIDE_SCENE: _EncodePolicy(max_width=2400),
     Bucket.RESIZE_TALL_SCENE: _EncodePolicy(max_height=1600),
     Bucket.RESIZE_HERO: _EncodePolicy(max_edge=1600),
-    Bucket.RESIZE_NOTE: _EncodePolicy(max_edge=800),
+    Bucket.RESIZE_NOTE: _EncodePolicy(max_edge=600),
 }
 
 

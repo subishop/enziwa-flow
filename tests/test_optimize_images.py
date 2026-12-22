@@ -72,6 +72,10 @@ class TestOptimizeImages(unittest.TestCase):
         self.assertEqual(classify_image("glass-label-omeya-dew.webp"), Bucket.UNTOUCHED)
         self.assertEqual(classify_image("collection-plaster.webp"), Bucket.UNTOUCHED)
         self.assertEqual(classify_image("about-box-bottle.webp"), Bucket.UNTOUCHED)
+        self.assertEqual(classify_image("hero-sprayer-mobile.webp"), Bucket.UNTOUCHED)
+        self.assertEqual(classify_image("hero-pattern-mobile.webp"), Bucket.UNTOUCHED)
+        self.assertEqual(classify_image("quiz-bottle-caps.webp"), Bucket.UNTOUCHED)
+        self.assertEqual(classify_image("quiz-pattern.webp"), Bucket.UNTOUCHED)
 
     def test_optimize_directory_resizes_archives_and_protects_untouched(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -94,7 +98,7 @@ class TestOptimizeImages(unittest.TestCase):
             # Tall scene > 1600h: resized proportionally to 1600h
             _make_noisy_webp(img_dir / "tamu-orchard-sky-tall.webp", (1000, 2000), "RGB")
 
-            # Note > 800px: resized proportionally to 800px long edge
+            # Note > 600px: resized proportionally to 600px long edge
             _make_noisy_webp(img_dir / "bergamot.webp", (1000, 500), "RGBA")
 
             # Same-dim re-encode: dimensions must NOT change
@@ -125,9 +129,9 @@ class TestOptimizeImages(unittest.TestCase):
             with Image.open(img_dir / "tamu-orchard-sky-tall.webp") as im:
                 self.assertEqual(im.size, (800, 1600))
 
-            # note resized to 800x400
+            # note resized to 600x300
             with Image.open(img_dir / "bergamot.webp") as im:
-                self.assertEqual(im.size, (800, 400))
+                self.assertEqual(im.size, (600, 300))
 
             # glass-layers kept exact 200x80 dims
             with Image.open(img_dir / "glass-layers.webp") as im:

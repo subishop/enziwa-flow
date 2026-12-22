@@ -1,0 +1,156 @@
+*{box-sizing:border-box;border-radius:0!important;-webkit-tap-highlight-color:transparent}
+:root{--cream:#F2EACF;--ink:#173244;--bg:#F2EACF;--fg:#173244;--pad:clamp(8px,2vh,18px)}
+html,body{margin:0;padding:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--fg);font-family:"Jost",system-ui,sans-serif;font-weight:400;line-height:1.3;transition:background .4s,color .4s}
+/* every quiz screen fits the window: a column that is exactly one window tall, with one flexible element */
+#app{max-width:560px;margin:0 auto;height:100vh;height:100dvh;padding:var(--pad) 18px var(--pad);display:flex;flex-direction:column;overflow:hidden}
+.mark svg{display:block;height:clamp(28px,5vh,44px);width:auto;margin:0 auto}
+.mark{flex:none;text-align:center;font-weight:500;font-size:12px;padding:2px 0 clamp(4px,1.4vh,12px);margin-right:0}
+#progwrap{flex:none}
+#screen{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;animation:fade .28s ease}
+#backwrap{flex:none}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.prog{margin-bottom:clamp(2px,1vh,8px)}
+.prog .lbl{font-size:12px;letter-spacing:.08em;margin-bottom:4px;opacity:.8}
+.prog .bar{height:2px;background:rgba(23,50,68,.18)}
+.prog .bar i{display:block;height:100%;background:var(--fg);transition:width .3s}
+.back{display:inline-block;margin:0;font-size:13px;color:inherit;opacity:.75;background:none;border:0;padding:clamp(4px,1vh,8px) 0 0;font-family:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+h1,h2{font-weight:300;margin:0}
+.big{font-size:clamp(32px,min(11vw,7.5vh),58px);line-height:1.05;margin:clamp(8px,2vh,20px) 0 clamp(8px,2vh,16px)}
+.q{flex:none;font-size:clamp(21px,min(6.4vw,4.2vh),34px);line-height:1.15;margin:clamp(6px,1.6vh,18px) 0 clamp(8px,1.8vh,18px)}
+.q.tight{margin-bottom:4px}
+.hint{flex:none;font-size:14px;opacity:.8;margin:0 0 clamp(6px,1.4vh,14px)}
+.small{font-size:16px;opacity:.85;margin:0 0 clamp(14px,3vh,28px)}
+.eyebrow{flex:none;font-size:12px;letter-spacing:.18em;text-transform:uppercase;opacity:.8}
+.btn{flex:none;display:block;width:100%;background:var(--fg);color:var(--bg);border:1px solid var(--fg);font-family:inherit;font-size:clamp(14px,2.3vh,16px);font-weight:500;letter-spacing:.06em;padding:clamp(9px,1.9vh,15px) 16px;cursor:pointer;text-decoration:none;text-align:center;line-height:1.2}
+.btn.auto{display:inline-block;width:auto;padding-left:34px;padding-right:34px}
+.btn.ghost{background:transparent;color:inherit;border-color:currentColor}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.grid{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:8px}
+.grid.one{grid-template-columns:1fr}
+.tile{min-height:0;min-width:0;overflow:hidden;font-family:inherit;font-size:clamp(14px,min(4.4vw,2.5vh),18px);line-height:1.25;color:var(--ink);background:transparent;border:1px solid var(--ink);padding:clamp(8px,1.6vh,14px) 12px;text-align:left;cursor:pointer;display:flex;align-items:flex-end;transition:background .15s,color .15s}
+.tile:active{background:var(--ink);color:var(--cream)}
+@media(hover:hover){.tile:hover,.tile:focus-visible{background:var(--ink);color:var(--cream);outline:none}}
+.tile.on{background:var(--ink);color:var(--cream)}
+.grid.multi .tile.wide{grid-column:1/-1}
+.grid.one .tile{font-size:clamp(16px,min(5vw,3vh),21px)}
+.tile.pic{background-size:cover;border:0;font-size:clamp(18px,min(5.4vw,3vh),24px);font-weight:500}
+.tile.pic:hover,.tile.pic:active{filter:brightness(.92)}
+/* page two checklist */
+.checks{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(6px,1.4vh,12px);margin-bottom:clamp(10px,2vh,20px)}
+.chk{display:flex;align-items:center;gap:14px;width:100%;font-family:inherit;font-size:clamp(17px,min(5vw,3vh),22px);color:var(--ink);background:transparent;border:0;border-bottom:1px solid rgba(0,0,0,.14);padding:clamp(10px,2vh,16px) 2px;text-align:left;cursor:pointer}
+.chk i{flex:none;width:24px;height:24px;border:1.5px solid var(--ink);position:relative;transition:background .15s}
+.chk.on i{background:var(--ink)}
+.chk.on i::after{content:"";position:absolute;left:7px;top:2px;width:6px;height:12px;border:solid var(--cream);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.chk.none{border-bottom:0}
+.chk.opt.on i{background:var(--ink);box-shadow:inset 0 0 0 4px var(--cream)}
+.chk.opt.on i::after{display:none}
+.chk.opt:last-child{border-bottom:0}
+.nextbtn{margin-top:clamp(8px,1.6vh,14px)}
+.tile.pic{position:relative}
+.tile.pic.on{box-shadow:inset 0 0 0 4px var(--cream),inset 0 0 0 6px var(--ink)}
+.tile.pic.on::after{content:"";position:absolute;top:12px;right:12px;width:26px;height:26px;background:var(--cream) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23173044' stroke-width='2.4'/%3E%3C/svg%3E") center/18px no-repeat}
+.grid .tile:not(.pic).on{background:var(--ink);color:var(--cream)}
+.checks .or{height:clamp(4px,1vh,10px)}
+.nextrow{flex:none;margin:clamp(8px,1.6vh,16px) 0 0}
+.friend{flex:none;border:1px solid var(--ink);padding:8px 12px;margin:0 0 clamp(6px,1.6vh,16px);font-size:15px}
+/* start screen: the home page's blue, logo, KAMPALA, question, button, bottle */
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;opacity:0;transition:opacity .5s;pointer-events:none}
+body.home #sky{opacity:1}
+body.home .mark{display:none}
+.home1{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;text-align:center}
+.home1 .logo{flex:none;width:min(84%,52vh,380px);margin-top:clamp(6px,2.4vh,28px)}
+.home1 .logo svg{display:block;width:100%;height:auto;overflow:visible}
+.home1 .city{flex:none;width:min(78%,48vh,352px);display:flex;justify-content:space-between;font-weight:400;font-size:clamp(13px,2.2vh,20px);line-height:1;text-transform:uppercase;margin:clamp(8px,1.6vh,16px) 0 clamp(14px,3.4vh,34px)}
+.home1 h1{flex:none;font-weight:400;font-size:clamp(26px,min(9.4vw,4.9vh),40px);line-height:1.1;text-wrap:balance;margin:0 0 clamp(12px,2.4vh,22px)}
+.home1 .btn{width:min(100%,320px);background:#F2EACF;color:#0F5F8E;border-color:#F2EACF;font-size:clamp(18px,2.8vh,22px);letter-spacing:.08em}
+.home1 .btn:active{background:#F58A07;border-color:#F58A07;color:#F2EACF}
+.home1 .friend{border-color:currentColor;margin:0 0 clamp(6px,1.4vh,12px);padding:5px 12px}
+.home1 .bot{flex:1 1 0;min-height:0;width:100%;margin:0 0 clamp(10px,2.6vh,26px);display:flex;align-items:center;justify-content:center}
+/* (17 Dec 2026, TJ) the wooden cap stands beside the bottle, on the same ground line, at its true size against the glass (0.58 of the body's width) */
+.home1 .bw{position:relative;height:100%;max-height:46vh;aspect-ratio:408/938}
+.home1 .bw canvas{display:block;width:100%;height:100%}
+.home1 .bw img{position:absolute;left:105%;bottom:2.5%;width:52.7%;height:auto;display:block;clip-path:inset(0 1.2% 1.6% 0 round 0 0 9% 5%/0 0 5% 3%)}
+@media (max-aspect-ratio:1/1){ .home1 .bw{transform:translateX(-28.8%)} }   /* phones: the bottle and cap are centred as a pair, so the cap keeps clear of the edge */
+.home1 .btn{margin-bottom:clamp(4px,2vh,20px);padding-top:clamp(12px,2.2vh,20px);padding-bottom:clamp(12px,2.2vh,20px)}
+/* result (TJ, 12 Dec): the scene fills the whole window, edge to edge. The small line and the name sit on the empty wall or sky
+   above the couple, placed so their heads land just under the name; the words and the button sit at the foot over a dark fade.
+   placeResult() in the script does the placing. */
+body.res .mark{position:relative;z-index:5}
+.result{position:fixed;inset:0;z-index:1;overflow:hidden;background:var(--bg)}
+.result .bg{position:absolute;left:0;top:0;display:block;max-width:none;max-height:none}
+.result .scrim{position:absolute;left:0;right:0;top:0;pointer-events:none;z-index:1}
+.rtop{position:absolute;left:0;right:0;z-index:2;padding:0 18px;text-align:center;color:var(--fg)}
+.rtop .eyebrow{font-size:clamp(12px,1.9vh,16px);font-weight:500;letter-spacing:.12em;text-transform:none;opacity:1;margin:0 0 clamp(2px,.8vh,8px)}
+.rtop.lt{text-shadow:0 1px 12px rgba(0,0,0,.55),0 0 3px rgba(0,0,0,.3)}
+.rtop.dk{text-shadow:0 0 14px rgba(242,234,207,.8)}
+.rtop .name{font-weight:300;font-size:clamp(34px,min(11.5vw,7.4vh),96px);line-height:1;margin:0 auto;max-width:1100px;text-wrap:balance}
+.result .mine{position:absolute;z-index:3;display:block;width:auto}
+.rfoot{position:absolute;left:0;right:0;bottom:0;z-index:4;color:#F2EACF;text-align:center;padding:clamp(56px,14vh,150px) 18px calc(var(--pad) + 4px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,rgba(14,11,12,0),rgba(14,11,12,.5) 34%,rgba(14,11,12,.82));text-shadow:0 1px 14px rgba(0,0,0,.35)}
+.rfoot .in{max-width:600px;margin:0 auto}
+.rfoot .fromline{margin:0 0 clamp(6px,1.2vh,12px)}
+.rfoot .ask{font-weight:400;font-size:clamp(19px,min(5.6vw,3.4vh),30px);line-height:1.15;margin:0 0 clamp(6px,1.2vh,12px);text-wrap:balance}
+.rfoot .list{font-size:clamp(14px,min(4.2vw,2.3vh),18px);line-height:1.3;margin:0 0 clamp(10px,2vh,18px);text-wrap:balance}
+.rfoot .btn{width:min(100%,380px);margin:0 auto;background:#F2EACF;color:#173244;border-color:#F2EACF;text-shadow:none;font-size:clamp(16px,2.6vh,20px);letter-spacing:.14em}
+.rfoot .btn:active{background:#F58A07;border-color:#F58A07;color:#F2EACF}
+.fromline{flex:none;font-size:clamp(12px,1.9vh,15px);margin:0 0 clamp(4px,1vh,10px);opacity:.95}
+.tiny{flex:none;font-size:clamp(11px,1.7vh,13px);margin:clamp(4px,.9vh,8px) 0 0;opacity:.9}
+/* forms and thanks */
+.panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:flex-start}
+.panel h2{flex:none;font-size:clamp(24px,min(8vw,4.8vh),38px);line-height:1.1;margin:clamp(4px,1.6vh,18px) 0 clamp(4px,1vh,10px)}
+.panel .lead{flex:none;font-size:clamp(14px,2.2vh,17px);margin:0 0 clamp(8px,2vh,18px);opacity:.92}
+.fld{flex:none;display:block;margin:0 0 clamp(6px,1.4vh,12px);font-size:13px;letter-spacing:.05em}
+.fld input{display:block;width:100%;margin-top:3px;font-family:inherit;font-size:17px;color:inherit;background:transparent;border:1px solid currentColor;padding:clamp(7px,1.5vh,12px) 10px;-webkit-appearance:none;appearance:none}
+/* country picker and number, one box: the real select lies unseen over the short label, so phones show their own list */
+.tel{display:flex;margin-top:3px;border:1px solid currentColor}
+.tel input{flex:1 1 auto;min-width:0;width:auto;margin:0;border:0}
+.cc{position:relative;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 0 10px;border-right:1px solid currentColor;font-size:17px;white-space:nowrap;letter-spacing:0}
+.cc::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.cc select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:400 17px "Jost",system-ui,sans-serif;color:#173244;background:#fff}
+.cc:focus-within{outline:2px solid currentColor;outline-offset:1px;background:rgba(255,255,255,.14)}
+.fld input:-webkit-autofill,.cc select:-webkit-autofill{-webkit-text-fill-color:var(--fg);caret-color:var(--fg);transition:background-color 99999s}   /* filled in by the browser: keep our colours, not its pale blue */
+.fld input::placeholder{color:inherit;opacity:.45}
+.fld input:focus{outline:2px solid currentColor;outline-offset:1px;background:rgba(255,255,255,.14)}
+.err{flex:none;font-size:14px;font-weight:500;min-height:18px;margin:0 0 clamp(2px,.8vh,6px)}
+.thanks .lead{font-size:clamp(15px,2.5vh,19px);margin-bottom:clamp(14px,3vh,28px)}
+.thanks .tiny{margin:clamp(3px,.7vh,6px) 0 0}
+.ways{flex:none;font-size:clamp(16px,2.6vh,20px);font-weight:500;margin:0 0 clamp(4px,1vh,8px)}
+.way{flex:none;font-size:clamp(14px,2.2vh,17px);margin:0 0 clamp(4px,.9vh,8px)}
+.setoff{flex:none;font-size:clamp(13px,2vh,16px);margin:clamp(2px,.6vh,6px) 0 clamp(10px,2.2vh,20px);padding:clamp(6px,1.2vh,10px) 12px;border:1px solid currentColor}
+.quiet{flex:none;align-self:center;margin-top:clamp(6px,1.4vh,14px);background:none;border:0;color:inherit;font-family:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:4px 0;opacity:.9}
+/* thank you (17 Dec 2026): centred, one message, one button */
+.thanks{justify-content:center;text-align:center;padding-bottom:8vh}
+.thanks h2{overflow-wrap:anywhere;text-wrap:balance}
+.thanks .ways{font-size:clamp(20px,3.4vh,28px);margin:clamp(6px,1.4vh,14px) 0 clamp(10px,2vh,18px)}
+.thanks .lead{text-wrap:pretty} .thanks .lead b{font-weight:500;overflow-wrap:anywhere}
+.thanks .btn{display:block;text-align:center;text-decoration:none}
+.thanks .tiny{font-size:14px;margin-top:clamp(12px,2.4vh,22px)}
+.lk{font:inherit;color:inherit;background:none;border:0;padding:6px 2px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.agree{flex:none;font-size:13px;line-height:1.4;margin:clamp(8px,1.6vh,14px) 0 0;opacity:.9;text-align:center;text-wrap:balance} .agree a{color:inherit;text-underline-offset:3px}
+.btn[disabled]{opacity:.7;cursor:default}
+/* the ENZIWA pattern pressed faintly into the wall behind the form and the thank you screen. Still, no movement; quieter behind the words */
+#wall{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .6s;background-repeat:repeat;background-position:50% 0;background-size:auto 188vh;--q:.45;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(50% - 440px),rgba(0,0,0,var(--q)) calc(50% - 290px),rgba(0,0,0,var(--q)) calc(50% + 290px),#000 calc(50% + 440px));mask-image:linear-gradient(90deg,#000 calc(50% - 440px),rgba(0,0,0,var(--q)) calc(50% - 290px),rgba(0,0,0,var(--q)) calc(50% + 290px),#000 calc(50% + 440px))}
+body.wall #wall{opacity:1}
+/* map (the one screen that scrolls) */
+html.maprd,html.maprd body{height:auto;overflow:auto}
+.maprd #app{height:auto;overflow:visible;display:block;padding:20px 20px 60px}
+.map h1{font-size:34px;margin:10px 0 6px}
+.map h2{font-size:24px;margin:34px 0 10px;border-top:1px solid var(--ink);padding-top:14px}
+.map h3{font-size:18px;font-weight:500;margin:22px 0 6px}
+.map ul{margin:0 0 10px;padding:0;list-style:none}
+.map li{padding:8px 0;border-bottom:1px solid rgba(23,50,68,.2);font-size:16px}
+.map li em{display:block;font-style:normal;font-size:14px;opacity:.8}
+.map p{margin:6px 0}
+.map ol{margin:6px 0 10px;padding-left:22px}
+/* (12 Dec 2026) the shared top bar (logo and menu) sits over the quiz: the quiz's own logo keeps its room but is not drawn,
+   and the start screen moves down by the bar's height. The bar takes the screen's own text colour. */
+#topbar{color:var(--fg)}
+.mark{visibility:hidden}
+body.home #app{padding-top:calc(var(--pad) + 40px)}
+body:has(#rtop.lt) #topbar{color:#F2EACF}
+body:has(#rtop.lt) #topbar .tb-logo i,body:has(#rtop.lt) #topbar .tb-burger i{filter:drop-shadow(0 1px 4px rgba(0,0,0,.6))}
+body:has(#rtop.dk) #topbar{color:#173244}
+body:has(#rtop.dk) #topbar .tb-logo i,body:has(#rtop.dk) #topbar .tb-burger i{filter:drop-shadow(0 0 6px rgba(242,234,207,.8))}
+.pp{flex:none;align-self:center;margin-top:clamp(6px,1.2vh,10px);font-size:13px;color:inherit;opacity:.85;text-decoration:underline;text-underline-offset:3px}
+html.maprd #topbar{position:absolute}
