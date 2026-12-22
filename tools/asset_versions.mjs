@@ -27,6 +27,37 @@ export const SEO_ALLOWLIST = Object.freeze({
 
 const SEO_EXACT_SET = new Set(SEO_ALLOWLIST.exact);
 const NEVER_FETCHED = new Set(["img/empty-fg.webp"]);
+const STATIC_ONLY_RUNTIME_EXCLUDED = new Set([
+  "assets/site.js",
+  "assets/site.css",
+  "assets/grid.js",
+  "assets/grid.css",
+  "assets/hero.js",
+  "assets/hero.css",
+  "assets/quiz.js",
+  "assets/quiz.css",
+  "assets/jost-latin.woff2",
+  "assets/jost-latin-ext.woff2",
+  "assets/logo.svg",
+  "assets/our-own-story.mp3",
+  "img/about-box-bottle.webp",
+  "img/hero-sprayer-mobile.webp",
+]);
+const STATIC_ONLY_PREFIXES = [
+  "img/collection-bottle-",
+  "img/collection-plaster",
+  "img/quiz-",
+];
+
+/**
+ * Returns true for assets only referenced statically in HTML/CSS or quiz JSON
+ * that do not need entries in `window.ENZ_ASSETS`. Never affects `hashes` or
+ * `offerManifest`.
+ */
+function isRuntimeManifestExcluded(relPath) {
+  if (NEVER_FETCHED.has(relPath) || STATIC_ONLY_RUNTIME_EXCLUDED.has(relPath)) return true;
+  return STATIC_ONLY_PREFIXES.some((prefix) => relPath.startsWith(prefix));
+}
 const CSS_TOKEN_RE = /(\/\*[\s\S]*?\*\/)|url\(\s*(['"]?)([^)'"]+)\2\s*\)/g;
 const OFFER_KEYS = ["img/offer-sabo-silk.webp", "img/offer-sabo-silk-phone.webp"];
 
@@ -169,7 +200,7 @@ export function computeAssetState(publicDir = DEFAULT_PUBLIC_DIR, { minify = sho
   /** @type {Record<string, string>} */
   const runtimeManifest = {};
   for (const [rel, hash] of Object.entries(hashes)) {
-    if (isSeoUntagged(rel) || NEVER_FETCHED.has(rel)) continue;
+    if (isSeoUntagged(rel) || isRuntimeManifestExcluded(rel)) continue;
     runtimeManifest[rel] = hash;
   }
 

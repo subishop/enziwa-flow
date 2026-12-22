@@ -1,0 +1,51 @@
+/* ENZIWA Home hero: standalone styles loaded before grid.css on Home so scenes.css can lazy-load later. */
+:root{
+  --blue:#116B9E; --cream:#F2EACF; --flame:#FF5A1F; --ink:#1d2a33; --grey:#8f8f8f;
+  --serif:"Jost",system-ui,sans-serif; --label:"Jost",system-ui,sans-serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--cream);color:var(--ink);font-family:var(--sans);overflow-x:clip}
+#track{position:relative;width:100%}
+#stage{position:sticky;top:0;height:100vh;height:100svh;width:100%;overflow:hidden;background:var(--cream)}
+
+#hero{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;z-index:6;background:var(--blue)}
+html:not(.hero-ready) #hero>:not(.hsp){visibility:hidden}
+#hero img{display:none;position:absolute;height:69.6svh;width:auto;left:50%;top:-3.25svh;transform:translateX(-50%);z-index:1}
+#hero .word{position:absolute;top:3svh;left:5vw;right:auto;transform:none;margin:0;color:var(--cream);z-index:3}
+#hero .word svg{display:block;width:auto;height:100%}
+#hero .city{position:absolute;margin:0;font:300 16px var(--label);color:var(--cream);text-transform:uppercase;white-space:nowrap;line-height:1;z-index:3}
+#hero .sub{display:none;position:absolute;bottom:9svh;left:0;right:0;text-align:center;font-size:12px;letter-spacing:.35em;color:var(--blue);text-transform:uppercase}
+#hero .sub b{display:block;font-weight:400;margin-top:10px;color:var(--flame);letter-spacing:.2em}
+#hero .hcouple{position:absolute;z-index:1;transform-origin:50% 100%;background:url(../img/couple-still.webp) center top/auto 100% no-repeat}
+#hero .hcouple.vok{background:none}
+#hero .hspr{position:absolute;z-index:3;background:url(../img/hero-sprayer.webp) no-repeat;background-size:100% 100%}
+@media (max-width:700px){ #hero .hspr{background-image:url(../img/hero-sprayer-mobile.webp);-webkit-mask-image:linear-gradient(#000 45%,transparent 92%);mask-image:linear-gradient(#000 45%,transparent 92%)} }
+#hero canvas.hsp{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+#hero .hmist{display:none;position:absolute;inset:0;z-index:0;overflow:hidden}
+#hero .hmist i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(242,234,207,.24),rgba(242,234,207,0))}
+#hero .hcouple svg{display:block;width:100%;height:100%}
+#hero .hcouple video{display:block;height:100%;width:auto;margin:0 auto}
+#hero .hbottle{position:absolute;z-index:4;background:url(../img/hero-bottle.webp) no-repeat;background-size:813.3% auto;background-position:50% 82%}
+#hero .htext{position:absolute;z-index:4;color:var(--cream);pointer-events:auto}
+#hero .hh{font:300 1em/1.08 var(--serif);margin:0}
+#hero .hs{font:300 .4em/1.4 var(--sans);opacity:.85;margin:.55em 0 1em}
+#hero .hcta{display:inline-block;text-decoration:none;font:500 .3em var(--label);letter-spacing:.24em;text-transform:uppercase;color:var(--cream);background:var(--blue);
+  border:1px solid var(--cream);padding:1.1em 1.6em 1em 1.84em;border-radius:0;cursor:pointer;transition:background .25s,color .25s,border-color .25s}
+#hero .hcta:active{background:var(--flame);border-color:var(--flame);color:var(--cream)}
+@media (hover:hover){ #hero .hcta:hover{background:var(--flame);border-color:var(--flame);color:var(--cream)} }
+#hero .hcta:focus-visible{outline:2px solid var(--flame);outline-offset:3px}
+@media (max-aspect-ratio:9/10){
+  #hero .htext::before{content:"";position:absolute;left:-34px;right:-30px;top:-36px;bottom:-30px;z-index:-1;pointer-events:none;
+    background:radial-gradient(closest-side,rgba(17,107,158,.88),rgba(17,107,158,.7) 55%,rgba(17,107,158,0))}
+  #hero .htext .hh,#hero .htext .hs{text-shadow:0 1px 10px rgba(17,107,158,.9)}
+}
+
+#fx{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#fxm{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none;mix-blend-mode:screen}
+html.fly #fx{z-index:7} html.fly #fxm{display:block;z-index:8}
+html.fly #hero,html.fly #hero *{pointer-events:none !important}
+
+body[data-page=home] #pill{display:none!important}
+body:not([data-page=home]) #hero{display:none}
+body[data-page=home] #topbar .tb-logo{visibility:hidden}
