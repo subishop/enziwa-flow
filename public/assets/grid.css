@@ -70,4 +70,5 @@ html.peeking .grid-sec{cursor:pointer;box-shadow:0 -10px 34px rgba(4,20,32,.28)}
 html.frame-on #track{height:calc(200svh - var(--hpeek))!important}   /* !important: scenes.js sets the track's height inline */
 html.frame-on,html.frame-on body{background:var(--blue)}
 html.frame-on .grid-sec{margin-top:-100vh;margin-top:-100svh;z-index:3;transform-origin:50% 0}
+html.frame-on:not(.frame-done) .grid-sec{transform:scale(.86);border-radius:28px 28px 0 0}
 #frameDim{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2;background:#07141d;opacity:0;pointer-events:none}

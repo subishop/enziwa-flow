@@ -18,7 +18,7 @@ const scents = (await getCollection("scents"))
 ---
 <section class={`grid-sec wall${isPage ? " page" : ""}`} id="collection" aria-labelledby="gridH">
   <Heading class="g-h" id="gridH">The Collection</Heading>
-  <ul class="g-row">{scents.map((s) => (
-    <li><a class="tile" href={`${rootPrefix}scents/${s.slug}/`}><span class="t-b"><img class="t-bottle" src={assetUrl(`img/collection-bottle-${s.slug}.webp`, rootPrefix)} alt={s.name} width={BOTTLE_W} height={BOTTLE_H} decoding="async" loading={isPage ? undefined : "lazy"} /><img class="t-cap" src={assetUrl("img/collection-cap.webp", rootPrefix)} alt="" aria-hidden="true" width="320" height="414" decoding="async" loading={isPage ? undefined : "lazy"} /></span><span class="t-name">{s.name}</span></a></li>
+  <ul class="g-row">{scents.map((s, idx) => (
+    <li><a class="tile" href={`${rootPrefix}scents/${s.slug}/`}><span class="t-b"><img class="t-bottle" src={assetUrl(`img/collection-bottle-${s.slug}.webp`, rootPrefix)} alt={s.name} width={BOTTLE_W} height={BOTTLE_H} decoding="async" loading={isPage ? undefined : "lazy"} fetchpriority={isPage ? (idx === 0 ? "high" : undefined) : "low"} /><img class="t-cap" src={assetUrl("img/collection-cap.webp", rootPrefix)} alt="" aria-hidden="true" width="320" height="414" decoding="async" loading={isPage ? undefined : "lazy"} fetchpriority={isPage ? undefined : "low"} /></span><span class="t-name">{s.name}</span></a></li>
   ))}</ul>
 </section>
