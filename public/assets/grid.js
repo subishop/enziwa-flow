@@ -72,6 +72,7 @@
     gs.addEventListener("click",function(e){ if((window.scrollY||0)<D*0.25){ e.preventDefault(); e.stopPropagation(); warm(); ensureScenes().catch(function(){}); window.scrollTo({top:D,behavior:"smooth"}); } },true);
     function measure(){ D=Math.max(1,track.offsetHeight-stage.offsetHeight); if(window.ENZ) ENZ.frameD=D; }
     function upd(){ queued=false;
+      if(gs.style.display==="none") return;      // the scent page has taken over (scenes.js openScent): nothing to move, and reading scrollY here would force its layout inside the frame
       var p=Math.min(1,Math.max(0,(window.scrollY||0)/D)); if(p===last) return; last=p;
       var live=p<1;
       gs.style.transform=live?"scale("+(S0+(1-S0)*p).toFixed(4)+")":"";
@@ -131,9 +132,18 @@
   var sprite=null, mist=[], maskIm=null, warmed=false;
   function warm(){
     if(warmed) return; warmed=true;
-        for(var i=0;i<3;i++){ var im=new Image(); im.decoding="async"; im.src=A("img/sheet-k8-w"+i+".webp"); mist.push(im); }
-    maskIm=new Image(); maskIm.decoding="async"; maskIm.src=A("img/sheet-k8-m.webp");
+        for(var i=0;i<3;i++){ var im=new Image(); im.decoding="async"; im.src=A("img/sheet-k8-w"+i+".webp"); dec(im); mist.push(im); }
+    maskIm=new Image(); maskIm.decoding="async"; maskIm.src=A("img/sheet-k8-m.webp"); dec(maskIm);
   }
+  /* (23 Dec 2026) decoded off the main thread before the first draw: drawing a big picture that was never decoded decodes and uploads
+     it right there, inside the animation frame (60-190 ms on a phone). An ImageBitmap is fully decoded in the background, so the frame
+     only copies it. Until it is ready the mist, mask or scene simply waits a frame or two. */
+  function dec(im){
+    var fin=function(){ im._ok=1; };
+    var bm=function(){ if(!window.createImageBitmap) return fin(); createImageBitmap(im).then(function(b){ im._bm=b; fin(); },fin); };
+    if(im.decode) im.decode().then(bm,fin); else if(im.complete) bm(); else im.addEventListener("load",bm,{once:true});
+  }
+  function pix(im){ return im._bm||im; }
   function scheduleWarm(){
     if(page==="home") return;
     function run(){ warm(); ensureScenes().catch(function(){}); }
@@ -149,7 +159,7 @@
   function scenePre(slug){
     var d=SC[slug]; if(!d) return null; var shape=tall()?"tall":"wide", k=slug+"|"+shape;
     if(!scn[k]){ var s=d[shape], o={sky:new Image(),fg:s.fg?new Image():null};
-      o.sky.fetchPriority="high"; o.sky.src=A(s.sky); if(o.fg){ o.fg.fetchPriority="high"; o.fg.src=A(s.fg); }
+      o.sky.fetchPriority="high"; o.sky.src=A(s.sky); dec(o.sky); if(o.fg){ o.fg.fetchPriority="high"; o.fg.src=A(s.fg); dec(o.fg); }
       scn[k]=o; }
     return scn[k];
   }
@@ -175,7 +185,7 @@
   }
   document.addEventListener("pointerover",near,{passive:true});
   document.addEventListener("touchstart",near,{passive:true});
-  function ready(im){ return im && im.complete && im.naturalWidth>0; }
+  function ready(im){ return im && im.complete && im.naturalWidth>0 && (im._ok===1 || !im.decode); }
 
   /* ---- the tap ---- */
   var busy=false, cur=null;
@@ -229,7 +239,8 @@
       if(!plate && picReady()) plate=framePicture(d,pre,vw,vh,dp);
       var S=s0*Math.pow(s1/s0,(1-Math.pow(1-Math.min(1,rng(t,T.mist,1300)),2)));   // size of the clip frame, growing from the nozzle
       drawScene(t,S); drawMist(t,S);
-      if(t>=T.total && (picReady() || !pre || t>=T.total+2500)){ go(); return; }
+      // the scent page is set up in its own task, not inside this frame (starting the glass and laying out the page take 100 ms or more)
+      if(t>=T.total && (picReady() || !pre || t>=T.total+2500)){ setTimeout(go,0); return; }
       st.raf=requestAnimationFrame(step);
     }
     // the reveal, the way scenes.js does it: mask frame (soft margins above and below) at the clip's frame, a soft growth from the nozzle,
@@ -240,7 +251,7 @@
       mx.setTransform(1,0,0,1,0,0); mx.globalCompositeOperation="source-over"; mx.clearRect(0,0,mk.width,mk.height);
       mx.setTransform(0.5,0,0,0.5,0,0);
       var m=rng(t,T.mist,1500); m=m<0?0:m>1?1:m; var k=Math.round(m*(MK.n-1));
-      if(ready(maskIm)) mx.drawImage(maskIm,(k%MK.cols)*MK.cw,Math.floor(k/MK.cols)*MK.ch,MK.cw,MK.ch,nx-427*S,ny-220*S-240*S,854*S,960*S);
+      if(ready(maskIm)) mx.drawImage(pix(maskIm),(k%MK.cols)*MK.cw,Math.floor(k/MK.cols)*MK.ch,MK.cw,MK.ch,nx-427*S,ny-220*S-240*S,854*S,960*S);
       var R=Math.max(1,far*2.2*ease(rng(t,T.mist+150,1300)));
       var g=mx.createRadialGradient(nx,ny,0,nx,ny,R);
       g.addColorStop(0,"rgba(0,0,0,1)"); g.addColorStop(0.5,"rgba(0,0,0,.9)"); g.addColorStop(0.8,"rgba(0,0,0,.35)"); g.addColorStop(1,"rgba(0,0,0,0)");
@@ -258,7 +269,7 @@
       cx.globalCompositeOperation="source-over";
       cx.globalAlpha=0.9*ease(rng(t,T.mist,T.mist+140))*(1-ease(rng(t,1050,1700)));     // thins away once the scene is in
       if(cx.globalAlpha<=0.001) return;
-      cx.drawImage(im,(k%MC.cols)*MC.cw,Math.floor(k/MC.cols)*MC.ch,MC.cw,MC.ch,dx,dy,dw,dh);
+      cx.drawImage(pix(im),(k%MC.cols)*MC.cw,Math.floor(k/MC.cols)*MC.ch,MC.cw,MC.ch,dx,dy,dw,dh);
       // soft edges: the cloud fades out toward the border of the clip, whatever its size
       cx.globalAlpha=1; cx.globalCompositeOperation="destination-in";
       var R=0.5*Math.hypot(dw,dh)*0.96, g=cx.createRadialGradient(dx+dw/2,dy+dh/2,R*0.45,dx+dw/2,dy+dh/2,R);
@@ -317,8 +328,8 @@
     function off(dd){ var al=0.67, lt=-x0-1, rt=x0+ps.w-W-1, up=-y0-1, dn=y0+ps.h-H-1, oy=(0.5-0.49)*ps.h*0.06*dd*al*2;
       return Math.max(-Math.max(0,dn),Math.min(Math.max(0,up),oy)); }
     var c=document.createElement("canvas"); c.width=Math.round(W*dp); c.height=Math.round(H*dp); var x=c.getContext("2d"); x.setTransform(dp,0,0,dp,0,0);
-    x.drawImage(pre.sky,x0,y0+off(0.15),ps.w,ps.h);
-    if(pre.fg) x.drawImage(pre.fg,x0,y0+off(s.fgd!=null?s.fgd:1),ps.w,ps.h);
+    x.drawImage(pix(pre.sky),x0,y0+off(0.15),ps.w,ps.h);
+    if(pre.fg) x.drawImage(pix(pre.fg),x0,y0+off(s.fgd!=null?s.fgd:1),ps.w,ps.h);
     return c;
   }
   function setFrame(el,i){
