@@ -18,10 +18,10 @@ if(/(^|\.)(github\.io|workers\.dev)$/.test(location.hostname)){ var nx=document.
   window.ENZ={ROOT:ROOT, CTA:CTA, SLUG:SLUG, url:assetUrl, frameD:0};
   var de=document.documentElement;
 
-  /* every link written relative to its page is fixed to a full address now, so the menu and footer keep working
-     after a scent page changes the address bar to another scent */
-  function pinLinks(){ [].forEach.call(document.querySelectorAll("a[href]"),function(a){
-    var h=a.getAttribute("href"); if(!h || /^(#|[a-z]+:)/i.test(h)) return; a.setAttribute("href",a.href); }); }
+  /* every link (and favicon) written relative to its page is fixed to a full address now, so the menu, footer and tab icon
+     keep working after a zero-reload handoff or a scent page changes the address bar to another depth */
+  function pinLinks(){ [].forEach.call(document.querySelectorAll('a[href],link[rel*="icon"][href]'),function(el){
+    var h=el.getAttribute("href"); if(!h || /^(#|[a-z]+:)/i.test(h)) return; el.setAttribute("href",el.href); }); }
 
   /* the menu: a side panel that slides in from the left; closes with the X, Escape, a tap on the dim, or a link.
      The page on screen is marked in it (a scent page changes its own address as you move between scents, so this runs on opening). */
