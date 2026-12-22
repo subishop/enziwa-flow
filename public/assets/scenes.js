@@ -1023,7 +1023,7 @@ var HS=(function(){
   var cv=$("heroSpray"), sp=$("heroSprayer"), T0=performance.now(), PER=9367, last=0, Fd=0, Rs=0, Pf=0;
   var AR=562/1339, HX=0.352, HY=0.026;            // sprayer image shape (width over height) and where its spray hole sits in it
   var SRC=[.9,.5], FACE=[.5,.5], SPRR=[0,0,0,0], FADE=0, cw=1, chh=1;
-  var gl=cv.getContext("webgl",{premultipliedAlpha:false}), U={}, ok=!!gl;
+  var gl=PAGE==="home"?cv.getContext("webgl",{premultipliedAlpha:false}):null, U={}, ok=!!gl;
   var VS="attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
   var FS=`precision highp float;
 uniform vec2 R; uniform float T,B,S,F,PF,plu,lo,hi,K,BI,RISE,ang,rip,rf,uEmb,uGrain,uSmoke,uScale,patA; uniform vec2 src,face; uniform vec4 sprR; uniform float uFade; uniform sampler2D pat,spr;
@@ -1128,7 +1128,7 @@ void main(){
     var d=ph?0.75:Math.min(1.5,window.devicePixelRatio||1); cv.width=Math.round(W*d);   /* (20 Dec 2026) phones draw the smoke at 0.75: the soft mist looks the same and scrolling stays smooth (32 to 56 fps measured) */ cv.height=Math.round(H*d); if(ok) gl.viewport(0,0,cv.width,cv.height);
   }
   function tick(now){
-    requestAnimationFrame(tick);
+    if(PAGE==="home") requestAnimationFrame(tick);
     if(hero.style.visibility==="hidden"||HFZ){ last=now; return; }   // hidden, or held still under the spray
     var dt=Math.min(.05,(now-(last||now))/1000); last=now;
     var c=RM?0.5:(now-T0)/PER, ph=c-Math.floor(c), b=breath(ph), s=stream(ph);
@@ -1147,7 +1147,7 @@ void main(){
     gl.uniform1f(U.uScale,SET.sc);gl.uniform1f(U.patA,1024/1598);gl.uniform2f(U.src,SRC[0],SRC[1]);gl.uniform2f(U.face,FACE[0],FACE[1]);
     gl.uniform1i(U.pat,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   }
-  requestAnimationFrame(tick);
+  if(PAGE==="home") requestAnimationFrame(tick);
   return {set:set, AR:AR, HY:HY};
 })();
 sizeHero(); placeTag(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ sizeHero(); fitBottle(); placeTag(); });   // the tag widths are final once the fonts are in (TJ, 27 Nov)
