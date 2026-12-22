@@ -1,8 +1,16 @@
-# Browser cache (19 Dec 2026). Without this every image and script was checked with the server again on each page,
-# so a Collection tap waited a round trip before the scent page could draw its scene (cream screen, then the flat
-# placeholder). One hour: files with ?v= change address when bumped; an untagged file replaced in img/ may show the
-# old copy for up to an hour to someone who already has it. HTML pages are not listed, so they are always checked.
+# Browser cache. Versioned /img/* and /assets/* files carry automatic ?v=<8-hex> content hashes (tools/asset_versions.mjs),
+# so browsers can keep them for a year without revalidating. Untagged SEO/email files keep a one-hour cache so replacements
+# propagate promptly. HTML pages are not listed, so they are always checked.
 /img/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=31536000, immutable
 /assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/share-*.jpg
+  ! Cache-Control
+  Cache-Control: public, max-age=3600
+/assets/icon-*.png
+  ! Cache-Control
+  Cache-Control: public, max-age=3600
+/assets/email-logo-*.png
+  ! Cache-Control
   Cache-Control: public, max-age=3600

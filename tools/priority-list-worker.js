@@ -411,7 +411,7 @@ async function netMark(env, ip) {
 }
 function page(title, line, extra, status = 200) {   // title must already be safe. Referrer same-origin, not no-referrer: with no-referrer Chrome posts these forms with "Origin: null" and the Origin check refuses them (19 Dec 2026); same-origin still keeps the ?t= links from other sites
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="same-origin"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ENZIWA</title>
-<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" rel="stylesheet"><style>
+<style>@font-face{font-family:"Jost";font-style:normal;font-weight:300 700;font-display:swap;src:url(/assets/jost-latin.woff2) format("woff2")}
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#11699D;color:#F2EACF;font:400 18px/1.4 Jost,system-ui,sans-serif;text-align:center}
 main{max-width:460px;width:100%;box-sizing:border-box;padding:24px}img{width:190px;margin-bottom:44px}h1{font-weight:300;font-size:34px;line-height:1.15;margin:0 0 12px;overflow-wrap:anywhere}p{margin:0 0 26px}
 .b,button{display:block;box-sizing:border-box;width:100%;margin:0 0 12px;padding:15px;background:#F2EACF;color:#0F5F8E;border:0;font:500 17px/1.2 Jost,system-ui,sans-serif;text-decoration:none;cursor:pointer}

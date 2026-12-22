@@ -72,7 +72,7 @@ html.tale-open .wa-fab{opacity:0;visibility:hidden}
     <h1>Our Own Story</h1>
     <button type="button" id="listen" data-audio={assetUrl("assets/our-own-story.mp3", "../")} aria-label="Listen to our story"><span class="l-fill" aria-hidden="true"></span><svg class="l-ic" viewBox="0 0 16 16" aria-hidden="true"><path class="l-play" d="M3 1.5 14 8 3 14.5Z"/><path class="l-pause" d="M3 2h3.6v12H3ZM9.4 2H13v12H9.4Z"/></svg><span class="l-tx">Listen to our story</span><span class="l-t">1:14</span></button>
     <button type="button" id="read" class="ab" aria-haspopup="dialog" aria-controls="tale"><svg class="l-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h14v1.4H1ZM1 7.3h14v1.4H1ZM1 11.6h9V13H1Z"/></svg><span class="l-tx">Read our story</span></button>
-    <div class="pic"><img src={assetUrl("img/about-box-bottle.webp", "../")} alt="The wooden ENZIWA box, engraved with Oud Panga and tied with a cream ribbon, with the bottle standing beside it" width="1657" height="717" decoding="async" /></div>
+    <div class="pic"><img src={assetUrl("img/about-box-bottle.webp", "../")} alt="The wooden ENZIWA box, engraved with Oud Panga and tied with a cream ribbon, with the bottle standing beside it" width="1657" height="717" decoding="async" fetchpriority="high" /></div>
     <a class="go" id="aboutCta" href="../find-your-scent/">Find your scent</a>
   </div></div></section>
 

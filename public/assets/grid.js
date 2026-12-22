@@ -121,7 +121,7 @@
     fetchNext(A("assets/scenes.js"),"script"); fetchNext(A("assets/scenes.css"),"style");
     img("glass-bend.webp"); img("glass-layers.webp"); if(slug) img("glass-label-"+slug+".webp");
   }
-  function near(e){ var t=e.target; var a=t&&t.closest&&t.closest("a.tile"); if(a){ warm(); scenePre(slugOf(a)); glassPre(a); } }
+  function near(e){ var t=e.target; var a=t&&t.closest&&t.closest("a.tile"); if(a){ var sl=slugOf(a); warm(); scenePre(sl); glassPre(a); if(window.ENZ&&ENZ.warmScent) ENZ.warmScent(sl); } }
   document.addEventListener("pointerover",near,{passive:true});
   document.addEventListener("touchstart",near,{passive:true});
   function ready(im){ return im && im.complete && im.naturalWidth>0; }
@@ -153,6 +153,7 @@
     var lift=a.querySelector(".t-cap"); if(lift) lift.style.transform="";
     // the scene canvas (the scent's picture, shown through the reveal) and the mist canvas (screen blended) on top of it
     var slug=slugOf(a), pre=scenePre(slug), d=pre?SC[slug]:null; glassPre(a);
+    if(window.ENZ && ENZ.warmScent) ENZ.warmScent(slug);
     var dp=Math.min(window.devicePixelRatio||1,1.5);
     var sc=document.createElement("canvas"); sc.width=Math.round(vw*dp); sc.height=Math.round(vh*dp); sc.className="tap-scene"; sc.setAttribute("aria-hidden","true");
     var cv=document.createElement("canvas"); cv.width=vw; cv.height=vh; cv.className="tap-mist"; cv.setAttribute("aria-hidden","true");
@@ -222,7 +223,16 @@
       c.getContext("2d").drawImage(plate,0,0,w,h);
       sessionStorage.setItem("enzPlate",c.toDataURL("image/jpeg",0.82));
     }
-    function go(){ if(st.done) return; st.done=true; try{ handPlate(); }catch(e){} try{ sessionStorage.setItem("enzTap",slug+"|"+Date.now()); }catch(e){} location.href=a.href; }
+    function go(){
+      if(st.done) return; st.done=true;
+      if(window.ENZ && ENZ.openScent && ENZ.openScent(slug,function(){
+        if(cur!==st) return;
+        if(cv&&cv.parentNode) cv.parentNode.removeChild(cv);
+        sc.style.transition="opacity .35s ease"; sc.style.opacity="0";
+        setTimeout(function(){ if(cur===st) clean(); },400);
+      })) return;
+      try{ handPlate(); }catch(e){} try{ sessionStorage.setItem("enzTap",slug+"|"+Date.now()); }catch(e){} location.href=a.href;
+    }
     st.raf=requestAnimationFrame(step);
     // if the page is in a hidden tab the frames never run: go on by the clock
     setTimeout(function(){ if(cur===st && !st.done && (!st.t0 || performance.now()-st.t0>=T.total)) go(); },T.total+2500);
