@@ -51,6 +51,13 @@ test("computeAssetState hashes leaf assets and cascades image edits into referen
       after.rewrittenCss["assets/site.css"],
       `.logo{mask:url(logo.svg?v=${after.hashes["assets/logo.svg"]})} .bg{background:url(../img/bg.webp?v=${after.hashes["img/bg.webp"]})}`
     );
+
+    writeFile(path.join(pub, "assets", "site.js"), "/* comment */\nfunction greet(name) { return 'hi ' + name; }\n");
+    const min = computeAssetState(pub, { minify: true });
+    assert.ok(min.rewrittenJs["assets/site.js"].length < 55, "JS should be minified when minify: true");
+    assert.equal(min.hashes["assets/site.js"], sha256Short(min.rewrittenJs["assets/site.js"]));
+    assert.ok(!min.rewrittenCss["assets/site.css"].includes(" .bg"), "CSS should be minified when minify: true");
+    assert.match(min.rewrittenCss["assets/site.css"], new RegExp(`logo\\.svg\\?v=${min.hashes["assets/logo.svg"]}`));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
