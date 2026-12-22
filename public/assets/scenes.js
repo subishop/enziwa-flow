@@ -579,7 +579,7 @@ function slug(nm){ return nm.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^
 function noteAsset(nm,wide){        // wide: the lying-down version made for the phone column (slug-wide.webp); missing ones fall back to the normal picture
   var k=slug(nm)+(wide?"-wide":""); if(NOTES[k]) return NOTES[k];
   var n=NOTES[k]={img:new Image(), dep:new Image(), ok:0, tex:null};
-  n.img.onload=function(){n.ok|=1}; n.dep.onload=function(){n.ok|=2}; n.img.onerror=n.dep.onerror=function(){n.ok=-1};
+  n.img.onload=function(){n.ok|=1; if(n.ok===3&&NG) NG.prep(n);}; n.dep.onload=function(){n.ok|=2; if(n.ok===3&&NG) NG.prep(n);}; n.img.onerror=n.dep.onerror=function(){n.ok=-1};
   qload(n.img,"img/"+k+".webp",6); qload(n.dep,"img/"+k+"-depth.webp",6); return n;   // notes come last unless the pop-up is opened
 }
 function fillPop(j){
@@ -666,16 +666,19 @@ function drawTilesPhone(t,time,R,line,d){
       tl.el.style.opacity=r.toFixed(3); tl.el.style.transform="translateY("+((1-r)*14).toFixed(1)+"px)"; tl.el.style.pointerEvents=t>0.9?"auto":"none";
       tl.tg.style.transform="none"; tl.tg.style.left=(cx-cw/2+4)+"px"; tl.tg.style.top=(base+GAP)+"px"; tl.tg.style.zIndex=2;
       tl.tg.style.opacity=ease(rng(t,0.55+k*s,0.75+k*s)); tl.hl.style.opacity=0; tl.hd.style.opacity=0;
-      if(r>0.001 && (tl.ngAt==null || tl.ngW!==tl.w || (!RM && time-tl.ngAt>=(t<1?0.08:0.04)))){
-        var c2=tl.cv.getContext("2d"); c2.clearRect(0,0,tl.cv.width,tl.cv.height);
-        c2.drawImage(NG(n,tl.cv.width,tl.cv.height,time,RM?0:tx*2,RM?0:ty*2,k*1.7,kind.rest?0:0.35),0,0);
+      if(r>0.001 && NG.up(n) && (tl.ngAt==null || tl.ngW!==tl.w || (!RM && time-tl.ngAt>=(t<1?0.08:0.04)))){   // NG.up: its pictures are on the GPU (until then it is tried again each frame)
+        NG(n,tl.cv.width,tl.cv.height,time,RM?0:tx*2,RM?0:ty*2,k*1.7,kind.rest?0:0.35,tl.cv);
         tl.ngAt=time; tl.ngW=tl.w;
       }
     });
     y+=LAB+GAP+ph+GAP+row.nh+GAP+4;
   });
+  NG.flush();
 }
-// one shared WebGL painter brings every picture to life: depth parallax with the pointer or phone tilt, a soft breeze, a slow glint of light
+// one shared WebGL painter brings every picture to life: depth parallax with the pointer or phone tilt, a soft breeze, a slow glint of light.
+// (23 Dec 2026) NG(...) only queues a note; NG.flush() paints all queued notes side by side on the one WebGL canvas in a single pass and then
+// copies each into its own tile. Copying out of WebGL makes the browser wait for the GPU, so one wait per refresh instead of one per note
+// (nine waits every 40 ms kept every frame at 50-90 ms while the pop-up was open).
 var NG=(function(){
   var c=document.createElement("canvas"), gl=c.getContext("webgl",{preserveDrawingBuffer:true,premultipliedAlpha:false,alpha:true});
   if(!gl) return null;
@@ -702,12 +705,34 @@ var NG=(function(){
     [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(function(k){gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)});
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img); return t; }
-  return function(n,w,h,time,mxv,myv,ph,sway){
-    if(!n.tex) n.tex=[tex(n.img),tex(n.dep)];
-    if(c.width!==w||c.height!==h){ c.width=w; c.height=h; } gl.viewport(0,0,w,h); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,n.tex[0]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,n.tex[1]);
-    gl.uniform2f(uM,mxv,myv); gl.uniform1f(uT,time); gl.uniform1f(uP,ph); gl.uniform1f(uA,sway==null?1:sway); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); return c;
+  var jobs=[], MAXW=2048, upQ=[], upBusy=false;
+  c.width=2048; c.height=512;                                 // room for a phone's nine notes in one row (most computers fit too)
+  /* (23 Dec 2026) a note's two pictures go to the GPU as soon as both have arrived, one note per task and decoded in the background
+     (ImageBitmap) first, so opening the pop-up does not upload eighteen pictures inside one frame. */
+  function bm(im){ return window.createImageBitmap ? createImageBitmap(im).catch(function(){ return im; }) : Promise.resolve(im); }
+  function upNext(){ if(upBusy) return; var n=upQ.shift(); if(!n) return; upBusy=true;
+    Promise.all([bm(n.img),bm(n.dep)]).then(function(b){ setTimeout(function(){ upBusy=false;
+      if(!n.tex && !gl.isContextLost()) n.tex=[tex(b[0]),tex(b[1])];
+      b.forEach(function(x){ if(x.close) x.close(); }); upNext(); },0); }); }
+  function ng(n,w,h,time,mxv,myv,ph,sway,dst){ if(w>0&&h>0) jobs.push({n:n,w:w,h:h,t:time,mx:mxv,my:myv,ph:ph,sw:sway,dst:dst}); }
+  ng.up=function(n){ if(n.tex) return true; ng.prep(n); return false; };
+  ng.prep=function(n){ if(!n.tex && upQ.indexOf(n)<0){ upQ.push(n); upNext(); } };
+  ng.flush=function(){
+    if(!jobs.length) return; var J=jobs; jobs=[];
+    var x=0, y=0, rh=0, aw=0;                                   // shelf packing: left to right, a new row when the width runs out
+    J.forEach(function(j){ if(x+j.w>MAXW){ x=0; y+=rh; rh=0; } j.x=x; j.y=y; x+=j.w; rh=Math.max(rh,j.h); aw=Math.max(aw,x); });
+    var ah=y+rh;
+    // resizing a WebGL canvas reallocates its buffers (35-70 ms), so it is sized once up front and only ever grows, to a power of two
+    var p2=function(v){ var q=1; while(q<v) q*=2; return q; };
+    if(c.width<aw||c.height<ah){ c.width=Math.max(c.width,p2(aw)); c.height=Math.max(c.height,p2(ah)); }
+    gl.viewport(0,0,c.width,c.height); gl.clear(gl.COLOR_BUFFER_BIT);
+    J.forEach(function(j){ var n=j.n;
+      gl.viewport(j.x,c.height-j.y-j.h,j.w,j.h);                // GL counts rows from the bottom
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,n.tex[0]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,n.tex[1]);
+      gl.uniform2f(uM,j.mx,j.my); gl.uniform1f(uT,j.t); gl.uniform1f(uP,j.ph); gl.uniform1f(uA,j.sw==null?1:j.sw); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); });
+    J.forEach(function(j){ var c2=j.dst.getContext("2d"); c2.clearRect(0,0,j.dst.width,j.dst.height); c2.drawImage(c,j.x,j.y,j.w,j.h,0,0,j.w,j.h); });
   };
+  return ng;
 })();
 // how each kind of note sits on the line. Plants grow on a stem and sway (the default). Resting things (pods, woods, resins,
 // powders) lie on the line, sit lower and do not sway. Add a note here only when it is not a plant.
@@ -779,12 +804,12 @@ function drawTiles(t,time){
     tl.tg.style.opacity=ease(rng(t,0.80+k*0.01,0.95+k*0.01)).toFixed(3);   // names arrive once the plants have grown
     tl.hl.style.opacity=0; tl.hd.style.opacity=0;
     tl.el.style.pointerEvents=t>0.9?"auto":"none";
-    if(r>0.001 && (tl.ngAt==null || tl.ngW!==tl.w || (!RM && time-tl.ngAt>=(t<1?0.08:0.04)))){
-      var c2=tl.cv.getContext("2d"); c2.clearRect(0,0,tl.cv.width,tl.cv.height);
-      c2.drawImage(NG(tl.n,tl.cv.width,tl.cv.height,time,RM?0:tx*2,RM?0:ty*2,k*1.7,kind.rest?0:1),0,0);
+    if(r>0.001 && NG.up(tl.n) && (tl.ngAt==null || tl.ngW!==tl.w || (!RM && time-tl.ngAt>=(t<1?0.08:0.04)))){
+      NG(tl.n,tl.cv.width,tl.cv.height,time,RM?0:tx*2,RM?0:ty*2,k*1.7,kind.rest?0:1,tl.cv);
       tl.ngAt=time; tl.ngW=tl.w;
     }
   });
+  NG.flush();
   TIERS.forEach(function(tr,ri){
     var ix=[]; shown.forEach(function(tl,i){ if(tl.tier===tr) ix.push(i); }); var g=GRPL[ri];
     if(!ix.length){ g.style.opacity=0; return; }
@@ -914,7 +939,8 @@ function drawBottleTop(t){
   if(bNow.set==="l") d0=(1-bNow.j/(SQ.lift-1))*D; else if(bNow.set==="d") d0=bNow.j; else d0=D;   // cap position when it left the scene
   bctx.imageSmoothingEnabled=true; bctx.imageSmoothingQuality="high";
   if(SCENT){ if(mq.matches||B[2]<SQ.w*0.12){ bctx.globalAlpha=1-m; r=A; }   // phones (16 Dec 2026): the notes need the whole pop-up, so the bottle fades out as it opens and back in as it closes; also a very small target
-    drawRealBottle(bctx,r[0],r[1],r[2],r[3],0,pop.i); bctx.globalAlpha=1; return; }
+    if(bctx.globalAlpha>0.001) drawRealBottle(bctx,r[0],r[1],r[2],r[3],0,pop.i);   // (23 Dec 2026) once faded out it is not drawn (the glass was still rendered every frame)
+    bctx.globalAlpha=1; return; }
   if(bNow.set==="s"||bNow.set==="o"){                                 // mid spin: cross from the turning frame to the front, cap on
     var sf=pick(BS[bNow.set],bNow.j); if(sf){ bctx.globalAlpha=1-cap; drawF(bctx,sf,r[0],r[1],r[2],r[3]); }
     bctx.globalAlpha=cap;
@@ -1320,11 +1346,12 @@ var LG=(function(){
     var sx=shC.getContext("2d"); sx.setTransform(tr*S,0,0,tr*S,0,0); sx.clearRect(0,0,bw,bh);
     var off=bw+40; sx.shadowColor="rgba("+meta.sk+","+(.62*meta.sh).toFixed(3)+")"; sx.shadowBlur=ph*.13*tr*S; sx.shadowOffsetX=off*tr*S; sx.shadowOffsetY=ph*.03*tr*S;
     sx.drawImage(capC,pad+377*k*.344-off,pad+633*k*.035,cw2,cw2*413/320);
-    sx.drawImage(srcImg,pad+38.8*k-off,pad+41.8*k,pw,ph);
+    var g=meta.src;                             // the part of the glass canvas this bottle was drawn in (it is larger, see draw)
+    sx.drawImage(srcImg,g[0],g[1],g[2],g[3],pad+38.8*k-off,pad+41.8*k,pw,ph);
     comp.width=Math.max(2,Math.ceil(bw*tr)); comp.height=Math.max(2,Math.ceil(bh*tr));
     var cx2=comp.getContext("2d"); cx2.setTransform(tr,0,0,tr,0,0); cx2.clearRect(0,0,bw,bh); cx2.imageSmoothingEnabled=true; cx2.imageSmoothingQuality="high";
     cx2.drawImage(shC,0,0,bw,bh);
-    cx2.drawImage(srcImg,pad+38.8*k,pad+41.8*k,pw,ph);
+    cx2.drawImage(srcImg,g[0],g[1],g[2],g[3],pad+38.8*k,pad+41.8*k,pw,ph);
     compKey=meta.ck; compI=meta.i; compMeta={pad:pad,bw:bw,bh:bh};
   }
   return {draw:function(ctx,bx,by,k,i,dy){   // bx, by, k: resting spot and scale of the 377 x 633 bottle; dy: optional arrival offset (reuses cached glass + shadow)
@@ -1335,7 +1362,10 @@ var LG=(function(){
       var ck=[i,done,Math.round(bx*2),Math.round(by*2),k.toFixed(4),tr.toFixed(2),v.toFixed(3)].join("|");
       if(ck!==compKey && pendingKey!==ck && (!pendingKey || compI!==i)){
         var cw=Math.min(1000,Math.max(60,Math.round(pw*tr*1.6))), ch=Math.round(cw*633/377);
-        if(cv.width!==cw||cv.height!==ch){ cv.width=cw; cv.height=ch; } gl.viewport(0,0,cw,ch);
+        // (23 Dec 2026) resizing a WebGL canvas reallocates it (35-70 ms): while the bottle grows or shrinks (the pop-up on computers)
+        // that happened every frame. The canvas only grows now, to a power of two, and the bottle is drawn in its lower left corner.
+        var p2=function(v){ var q=64; while(q<v) q*=2; return q; };
+        if(cv.width<cw||cv.height<ch){ cv.width=Math.max(cv.width,p2(cw)); cv.height=Math.max(cv.height,p2(ch)); } gl.viewport(0,0,cw,ch);
         var cy=py+ph*.6, wL=light(px-pw*.3,cy,v), wR=light(px+pw*1.3,cy,v);
         ["bend","lay"].forEach(function(n,q){ gl.activeTexture(gl.TEXTURE0+q); gl.bindTexture(gl.TEXTURE_2D,tex[n]); });
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,lb); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D,tex.scn); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D,tex.blr); gl.activeTexture(gl.TEXTURE5);
@@ -1351,7 +1381,7 @@ var LG=(function(){
           x.globalCompositeOperation="screen"; x.fillStyle=G; x.fillRect(0,0,320,413);
           x.globalCompositeOperation="destination-in"; x.drawImage(SCAP,0,0,320,413); }
         var cw2=377*k*.306, lm=(wL[0]+wR[0])*.15+(wL[1]+wR[1])*.295+(wL[2]+wR[2])*.055, sh=(1-.45*v)*(1-.62*Math.min(1,Math.max(0,(lm-.12)/.4))), sk=[0,1,2].map(function(q){return Math.round(255*.28*(wL[q]+wR[q])/2)}).join();
-        var meta={ck:ck,i:i,pad:pad,bw:bw,bh:bh,k:k,tr:tr,pw:pw,ph:ph,cw2:cw2,sk:sk,sh:sh};
+        var meta={ck:ck,i:i,pad:pad,bw:bw,bh:bh,k:k,tr:tr,pw:pw,ph:ph,cw2:cw2,sk:sk,sh:sh,src:[0,cv.height-ch,cw,ch]};
         var myId=++pendingId; pendingKey=ck;
         setTimeout(function(){
           if(myId!==pendingId||dead) return;
