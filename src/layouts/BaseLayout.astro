@@ -69,8 +69,7 @@ const bootScript = `window.ENZ_SCENTS=${JSON.stringify(scentsForScripts).replace
   shareImage={shareImage}
   product={product}
 />
-<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="preload" href={assetUrl("assets/jost-latin.woff2", rootPrefix)} as="font" type="font/woff2" crossorigin />
 {includeScenesCss && <link rel="stylesheet" href={assetUrl("assets/scenes.css", rootPrefix)} />}
 <link rel="stylesheet" href={assetUrl("assets/site.css", rootPrefix)} />
 {includeGrid && <link rel="stylesheet" href={assetUrl("assets/grid.css", rootPrefix)} />}
