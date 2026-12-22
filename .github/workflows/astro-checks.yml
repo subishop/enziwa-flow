@@ -36,5 +36,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node --test tests/test_site_check.mjs
       - run: node --test tests/test_dist_smoke.mjs
+      - run: node --test tests/test_glass_steady.mjs
       - run: pip install pillow
       - run: python -m unittest discover -s tests -p "test_*.py"
