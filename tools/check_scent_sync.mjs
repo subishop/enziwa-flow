@@ -1,13 +1,17 @@
 /**
  * Build-time guard asserting that every scent in `src/data/scents.json` stays
- * in sync across the hand-maintained tables in `public/assets/scenes.js`
- * (`SCENE`), `public/assets/grid.js` (`SC`), `src/pages/find-your-scent/index.astro`
- * (`STATEMENTS`), and `tests/parity/tap-flash.mjs` (`WHEEL`).
+ * in sync across the hand-maintained tables in `src/scripts/scenes.js`
+ * (`SCENE`), `src/data/scene-frames.mjs` (`SCENE_FRAMES`), `src/pages/find-your-scent/index.astro`
+ * (`STATEMENTS`), and `tests/parity/tap-flash.mjs` (`WHEEL`), and that each frame's
+ * name size matches the name outline in `src/scripts/scenes/name-outlines.js`.
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { SCENE_FRAMES } from "../src/data/scene-frames.mjs";
+import { WORDS } from "../src/scripts/scenes/name-outlines.js";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -33,18 +37,29 @@ function assertSameSet(actual, expected, label) {
   }
 }
 
-export function verifyScentSync({ scents, scenesSource, gridSource, quizSource, tapFlashSource }) {
+export function verifyScentSync({ scents, scenesSource, sceneFrames, nameOutlines, quizSource, tapFlashSource }) {
   const entries = Object.entries(scents).sort((a, b) => a[1].n - b[1].n);
   const expectedCodes = entries.map(([code]) => code);
   const expectedSlugs = entries.map(([, s]) => s.slug);
 
   const sceneBlock = extractBlock(scenesSource, /var\s+SCENE\s*=\s*\{/, /\r?\n\};/, "scenes.js SCENE");
   const sceneSlugs = [...sceneBlock.matchAll(/^\s{2}"([a-z0-9-]+)"\s*:/gm)].map((m) => m[1]);
-  assertSameSet(sceneSlugs, expectedSlugs, "public/assets/scenes.js SCENE");
+  assertSameSet(sceneSlugs, expectedSlugs, "src/scripts/scenes.js SCENE");
 
-  const gridBlock = extractBlock(gridSource, /var\s+SC\s*=\s*\{/, /\r?\n  \};/, "grid.js SC");
-  const gridSlugs = [...gridBlock.matchAll(/^\s{3}"([a-z0-9-]+)"\s*:/gm)].map((m) => m[1]);
-  assertSameSet(gridSlugs, expectedSlugs, "public/assets/grid.js SC");
+  assertSameSet(Object.keys(sceneFrames), expectedSlugs, "src/data/scene-frames.mjs SCENE_FRAMES");
+  const words = new Map(Object.entries(nameOutlines).map(([name, o]) => [name, `${o.w},${o.h}`]));
+  for (const [, s] of entries) {
+    const name = s.name.toUpperCase();
+    const { nameBox, nameBoxTall } = sceneFrames[s.slug];
+    // scenes.js wordOf(): "NAME 1" is the one line outline for computers, "NAME 2" the two line one for phones
+    const pairs = [["nameBox", nameBox, words.get(`${name} 1`) ?? words.get(name)]];
+    if (nameBoxTall || words.has(`${name} 2`)) pairs.push(["nameBoxTall", nameBoxTall, words.get(`${name} 2`)]);
+    for (const [field, box, outline] of pairs) {
+      if (String(box) !== outline) {
+        throw new Error(`Scent sync drift: ${s.slug} ${field} is [${box}] in scene-frames.mjs but its outline in name-outlines.js is [${outline}]`);
+      }
+    }
+  }
 
   const statementsBlock = extractBlock(quizSource, /const\s+STATEMENTS\s*=\s*\{/, /\r?\n\};/, "quiz STATEMENTS");
   const statementCodes = [...statementsBlock.matchAll(/^\s*([A-Z]{2})\s*:/gm)].map((m) => m[1]);
@@ -64,10 +79,9 @@ export function verifyScentSync({ scents, scenesSource, gridSource, quizSource, 
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const scents = JSON.parse(fs.readFileSync(path.join(repoRoot, "src", "data", "scents.json"), "utf8"));
-  const scenesSource = fs.readFileSync(path.join(repoRoot, "public", "assets", "scenes.js"), "utf8");
-  const gridSource = fs.readFileSync(path.join(repoRoot, "public", "assets", "grid.js"), "utf8");
+  const scenesSource = fs.readFileSync(path.join(repoRoot, "src", "scripts", "scenes.js"), "utf8");
   const quizSource = fs.readFileSync(path.join(repoRoot, "src", "pages", "find-your-scent", "index.astro"), "utf8");
   const tapFlashSource = fs.readFileSync(path.join(repoRoot, "tests", "parity", "tap-flash.mjs"), "utf8");
-  const { count } = verifyScentSync({ scents, scenesSource, gridSource, quizSource, tapFlashSource });
-  console.log(`Scent sync OK: ${count} scents match across scenes.js, grid.js, quiz STATEMENTS and tap-flash.mjs`);
+  const { count } = verifyScentSync({ scents, scenesSource, sceneFrames: SCENE_FRAMES, nameOutlines: WORDS, quizSource, tapFlashSource });
+  console.log(`Scent sync OK: ${count} scents match across scenes.js, scene-frames.mjs, quiz STATEMENTS and tap-flash.mjs`);
 }

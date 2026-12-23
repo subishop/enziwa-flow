@@ -8,6 +8,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildSync } from "esbuild";
 import { transform as transformCss } from "lightningcss";
 import { minifySync as minifyJs } from "rolldown/experimental";
 
@@ -25,11 +26,50 @@ export const SEO_ALLOWLIST = Object.freeze({
   shareImagePattern: /^assets\/share-[a-z0-9-]+\.jpg$/,
 });
 
+/**
+ * Browser code is written in `src/scripts/` and `src/styles/` and published under `/assets/`, next to the media from
+ * `public/assets/`. Returns the source file behind a published `img/...` or `assets/...` path.
+ */
+export function assetSourcePath(relPath, publicDir = DEFAULT_PUBLIC_DIR) {
+  const code = /^assets\/([^/]+\.(js|css))$/.exec(relPath);
+  if (!code) return path.join(publicDir, relPath);
+  return path.join(publicDir, "..", "src", code[2] === "js" ? "scripts" : "styles", code[1]);
+}
+
+/**
+ * Every published asset as `{ rel, full }`: its published path and its source file. Subfolders of `src/scripts/` hold
+ * parts that a script imports; they are not published on their own.
+ */
+function listAssets(publicDir) {
+  const src = path.join(publicDir, "..", "src");
+  const folders = [
+    { dir: path.join(publicDir, "img"), sub: "img" },
+    { dir: path.join(publicDir, "assets"), sub: "assets", media: true },
+    { dir: path.join(src, "scripts"), sub: "assets", ext: ".js" },
+    { dir: path.join(src, "styles"), sub: "assets", ext: ".css" },
+  ];
+  const assets = [];
+  for (const { dir, sub, ext, media } of folders) {
+    if (!fs.existsSync(dir)) continue;
+    for (const name of fs.readdirSync(dir).sort()) {
+      const full = path.join(dir, name);
+      if (!fs.statSync(full).isFile()) continue;
+      if (media && /\.(js|css)$/.test(name)) {
+        throw new Error(`${name} is in public/assets/: scripts go in src/scripts/ and styles in src/styles/`);
+      }
+      if (ext && !name.endsWith(ext)) throw new Error(`${name} does not belong in ${dir}: only ${ext} files`);
+      assets.push({ rel: `${sub}/${name}`, full });
+    }
+  }
+  return assets;
+}
+
 const SEO_EXACT_SET = new Set(SEO_ALLOWLIST.exact);
 const NEVER_FETCHED = new Set(["img/empty-fg.webp"]);
 const STATIC_ONLY_RUNTIME_EXCLUDED = new Set([
   "assets/site.js",
   "assets/site.css",
+  "assets/framing.js",
   "assets/grid.js",
   "assets/grid.css",
   "assets/hero.js",
@@ -61,7 +101,7 @@ function isRuntimeManifestExcluded(relPath) {
 const CSS_TOKEN_RE = /(\/\*[\s\S]*?\*\/)|url\(\s*(['"]?)([^)'"]+)\2\s*\)/g;
 const OFFER_KEYS = ["img/offer-sabo-silk.webp", "img/offer-sabo-silk-phone.webp"];
 
-/** @type {Map<string, Map<string, { mtimeMs: number, size: number, hash: string, code?: string }>>} */
+/** @type {Map<string, Map<string, { hash: string, mtimeMs?: number, size?: number, stamp?: string, parts?: string[], code?: string }>>} */
 const leafCacheByDir = new Map();
 
 /**
@@ -113,29 +153,57 @@ function getLeafHash(dirCache, fullPath) {
   return hash;
 }
 
+/**
+ * Joins a script and the parts it imports into one plain script, so splitting a file never adds a download.
+ * A script with no imports is returned as written. `parts` lists the files the result depends on.
+ */
+function readScript(fullPath) {
+  const raw = fs.readFileSync(fullPath, "utf8");
+  if (!/^import\s/m.test(raw)) return { code: raw, parts: [fullPath] };
+  const root = path.dirname(fullPath);
+  const out = buildSync({
+    entryPoints: [fullPath],
+    absWorkingDir: root,
+    bundle: true,
+    write: false,
+    metafile: true,
+    format: "iife",
+    target: "esnext",
+    charset: "utf8",
+    treeShaking: false,
+    tsconfigRaw: {},
+    logLevel: "silent",
+  });
+  return { code: out.outputFiles[0].text, parts: Object.keys(out.metafile.inputs).map((p) => path.join(root, p)) };
+}
+
+const fileStamp = (file) => {
+  const stat = fs.statSync(file, { throwIfNoEntry: false });
+  return stat ? `${file}|${stat.mtimeMs}|${stat.size}` : `${file}|missing`;
+};
+
 function getJsAsset(dirCache, fullPath, rel, minify) {
-  const stat = fs.statSync(fullPath);
   const key = `${fullPath}::${minify ? "min" : "raw"}`;
   const cached = dirCache.get(key);
-  if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+  if (cached && cached.stamp === cached.parts.map(fileStamp).join("\n")) {
     return { hash: cached.hash, code: cached.code };
   }
-  const raw = fs.readFileSync(fullPath, "utf8");
-  let code = raw;
+  const { code: joined, parts } = readScript(fullPath);
+  let code = joined;
   if (minify) {
-    const res = minifyJs(rel, raw);
+    const res = minifyJs(rel, joined);
     if (res.errors?.length) {
       throw new Error(`JS minification failed for ${rel}: ${res.errors[0].message || res.errors[0]}`);
     }
     code = res.code;
   }
   const hash = sha256Short(Buffer.from(code, "utf8"));
-  dirCache.set(key, { mtimeMs: stat.mtimeMs, size: stat.size, hash, code });
+  dirCache.set(key, { stamp: parts.map(fileStamp).join("\n"), parts, hash, code });
   return { hash, code };
 }
 
 /**
- * Computes hashes for leaf assets in `public/img/` and `public/assets/`,
+ * Computes hashes for everything published under `/img/` and `/assets/`,
  * rewrites CSS `url(...)` references using leaf hashes, optionally minifies
  * CSS and JS for production builds, and hashes the final bytes so asset edits
  * cascade into stylesheet cache tags.
@@ -155,23 +223,15 @@ export function computeAssetState(publicDir = DEFAULT_PUBLIC_DIR, { minify = sho
   /** @type {Record<string, string>} */
   const rewrittenJs = {};
 
-  for (const sub of ["img", "assets"]) {
-    const dir = path.join(resolvedRoot, sub);
-    if (!fs.existsSync(dir)) continue;
-    const entries = fs.readdirSync(dir).sort();
-    for (const name of entries) {
-      const full = path.join(dir, name);
-      if (!fs.statSync(full).isFile()) continue;
-      const rel = `${sub}/${name}`;
-      if (sub === "assets" && name.endsWith(".css")) {
-        cssFiles.push({ rel, full });
-      } else if (sub === "assets" && name.endsWith(".js")) {
-        const js = getJsAsset(dirCache, full, rel, minify);
-        leafHashes[rel] = js.hash;
-        if (minify) rewrittenJs[rel] = js.code;
-      } else {
-        leafHashes[rel] = getLeafHash(dirCache, full);
-      }
+  for (const { rel, full } of listAssets(resolvedRoot)) {
+    if (rel.endsWith(".css")) {
+      cssFiles.push({ rel, full });
+    } else if (rel.endsWith(".js")) {
+      const js = getJsAsset(dirCache, full, rel, minify);
+      leafHashes[rel] = js.hash;
+      rewrittenJs[rel] = js.code;
+    } else {
+      leafHashes[rel] = getLeafHash(dirCache, full);
     }
   }
 
@@ -228,8 +288,9 @@ export function assetUrl(relPath, prefix = "", publicDir = DEFAULT_PUBLIC_DIR) {
 }
 
 /**
- * Astro integration that serves rewritten CSS during `astro dev` and writes
- * rewritten CSS into `dist/assets/*.css` on `astro:build:done`.
+ * Astro integration that publishes `src/scripts/` and `src/styles/` under
+ * `/assets/`: served during `astro dev`, written into `dist/assets/` on
+ * `astro:build:done`.
  */
 export function assetVersionsIntegration(publicDir = DEFAULT_PUBLIC_DIR) {
   return {
@@ -243,16 +304,16 @@ export function assetVersionsIntegration(publicDir = DEFAULT_PUBLIC_DIR) {
         server.middlewares.use((req, res, next) => {
           if (req.method !== "GET" && req.method !== "HEAD") return next();
           const pathname = (req.url || "").split("?", 1)[0];
-          const match = /^\/(assets\/[^/]+\.css)$/.exec(pathname);
+          const match = /^\/(assets\/[^/]+\.(css|js))$/.exec(pathname);
           if (!match) return next();
           try {
-            const { rewrittenCss } = computeAssetState(publicDir);
-            const cssText = rewrittenCss[match[1]];
-            if (cssText === undefined) return next();
+            const { rewrittenCss, rewrittenJs } = computeAssetState(publicDir);
+            const text = match[2] === "css" ? rewrittenCss[match[1]] : rewrittenJs[match[1]];
+            if (text === undefined) return next();
             res.statusCode = 200;
-            res.setHeader("Content-Type", "text/css; charset=utf-8");
+            res.setHeader("Content-Type", `text/${match[2] === "css" ? "css" : "javascript"}; charset=utf-8`);
             res.setHeader("Cache-Control", "no-store");
-            res.end(req.method === "HEAD" ? undefined : cssText);
+            res.end(req.method === "HEAD" ? undefined : text);
           } catch (err) {
             next(err);
           }

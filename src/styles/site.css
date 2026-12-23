@@ -111,7 +111,7 @@ html.menu-open .m-panel{transform:none;transition:transform .36s cubic-bezier(.2
 /* text pages (privacy, terms) scroll, so the bar scrolls away with them */
 body.doc #topbar{position:fixed}
 
-/* the Home logo that shrinks into the header as you scroll (assets/site.js, homeLogo) */
+/* the Home logo that shrinks into the header as you scroll (site.js, homeLogo) */
 #homeLogo{position:fixed;left:0;top:0;z-index:61;display:block;color:#F2EACF;pointer-events:none;will-change:transform}
 #homeLogo.docked{pointer-events:auto}
 #homeLogo svg{display:block;width:100%;height:100%}

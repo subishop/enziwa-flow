@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const assetsDir = path.join(repoRoot, "public", "assets");
+const scriptsDir = path.join(repoRoot, "src", "scripts");
 const distDir = path.join(repoRoot, "dist");
 const SMOKE_PAGES = ["/", "/collection/", "/scents/tamu-orchard/", "/about/", "/find-your-scent/"];
 const UNTAGGED_ICON_PATHS = new Set(["assets/icon-180.png", "assets/icon-512.png"]);
@@ -71,11 +71,11 @@ function startDistServer(root) {
   });
 }
 
-test("public/assets/*.js pass syntax check", () => {
-  const jsFiles = fs.readdirSync(assetsDir).filter((f) => f.endsWith(".js")).sort();
-  assert.ok(jsFiles.length > 0, "no .js files found in public/assets/");
+test("src/scripts/*.js pass syntax check", () => {
+  const jsFiles = fs.readdirSync(scriptsDir).filter((f) => f.endsWith(".js")).sort();
+  assert.ok(jsFiles.length > 0, "no .js files found in src/scripts/");
   for (const name of jsFiles) {
-    execFileSync(process.execPath, ["--check", path.join(assetsDir, name)], { stdio: "pipe" });
+    execFileSync(process.execPath, ["--check", path.join(scriptsDir, name)], { stdio: "pipe" });
   }
 });
 
