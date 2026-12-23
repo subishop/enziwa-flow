@@ -8,6 +8,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildSync } from "esbuild";
 import { transform as transformCss } from "lightningcss";
 import { minifySync as minifyJs } from "rolldown/experimental";
 
@@ -35,7 +36,10 @@ export function assetSourcePath(relPath, publicDir = DEFAULT_PUBLIC_DIR) {
   return path.join(publicDir, "..", "src", code[2] === "js" ? "scripts" : "styles", code[1]);
 }
 
-/** Every published asset as `{ rel, full }`: its published path and its source file. */
+/**
+ * Every published asset as `{ rel, full }`: its published path and its source file. Subfolders of `src/scripts/` hold
+ * parts that a script imports; they are not published on their own.
+ */
 function listAssets(publicDir) {
   const src = path.join(publicDir, "..", "src");
   const folders = [
@@ -97,7 +101,7 @@ function isRuntimeManifestExcluded(relPath) {
 const CSS_TOKEN_RE = /(\/\*[\s\S]*?\*\/)|url\(\s*(['"]?)([^)'"]+)\2\s*\)/g;
 const OFFER_KEYS = ["img/offer-sabo-silk.webp", "img/offer-sabo-silk-phone.webp"];
 
-/** @type {Map<string, Map<string, { mtimeMs: number, size: number, hash: string, code?: string }>>} */
+/** @type {Map<string, Map<string, { hash: string, mtimeMs?: number, size?: number, stamp?: string, parts?: string[], code?: string }>>} */
 const leafCacheByDir = new Map();
 
 /**
@@ -149,24 +153,52 @@ function getLeafHash(dirCache, fullPath) {
   return hash;
 }
 
+/**
+ * Joins a script and the parts it imports into one plain script, so splitting a file never adds a download.
+ * A script with no imports is returned as written. `parts` lists the files the result depends on.
+ */
+function readScript(fullPath) {
+  const raw = fs.readFileSync(fullPath, "utf8");
+  if (!/^import\s/m.test(raw)) return { code: raw, parts: [fullPath] };
+  const root = path.dirname(fullPath);
+  const out = buildSync({
+    entryPoints: [fullPath],
+    absWorkingDir: root,
+    bundle: true,
+    write: false,
+    metafile: true,
+    format: "iife",
+    target: "esnext",
+    charset: "utf8",
+    treeShaking: false,
+    tsconfigRaw: {},
+    logLevel: "silent",
+  });
+  return { code: out.outputFiles[0].text, parts: Object.keys(out.metafile.inputs).map((p) => path.join(root, p)) };
+}
+
+const fileStamp = (file) => {
+  const stat = fs.statSync(file, { throwIfNoEntry: false });
+  return stat ? `${file}|${stat.mtimeMs}|${stat.size}` : `${file}|missing`;
+};
+
 function getJsAsset(dirCache, fullPath, rel, minify) {
-  const stat = fs.statSync(fullPath);
   const key = `${fullPath}::${minify ? "min" : "raw"}`;
   const cached = dirCache.get(key);
-  if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+  if (cached && cached.stamp === cached.parts.map(fileStamp).join("\n")) {
     return { hash: cached.hash, code: cached.code };
   }
-  const raw = fs.readFileSync(fullPath, "utf8");
-  let code = raw;
+  const { code: joined, parts } = readScript(fullPath);
+  let code = joined;
   if (minify) {
-    const res = minifyJs(rel, raw);
+    const res = minifyJs(rel, joined);
     if (res.errors?.length) {
       throw new Error(`JS minification failed for ${rel}: ${res.errors[0].message || res.errors[0]}`);
     }
     code = res.code;
   }
   const hash = sha256Short(Buffer.from(code, "utf8"));
-  dirCache.set(key, { mtimeMs: stat.mtimeMs, size: stat.size, hash, code });
+  dirCache.set(key, { stamp: parts.map(fileStamp).join("\n"), parts, hash, code });
   return { hash, code };
 }
 

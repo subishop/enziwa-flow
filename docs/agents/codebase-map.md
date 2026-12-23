@@ -11,7 +11,7 @@ Read this before adding a feature. It names each **module** (an interface plus t
                                     └─ everything else ──────► static files in dist/  (built by Astro from src/ + public/)
 ```
 
-Astro runs only at build time. It renders `src/` into plain HTML in `dist/`, publishes `src/scripts/` and `src/styles/` under `/assets/` (minified, not bundled), and copies `public/` (media and serving rules, no code) as is. No page is rendered per request. Front-end behaviour is plain JavaScript files in `src/scripts/`, one `<script>` each. Astro was chosen over Next.js because it ships no JavaScript runtime and leaves the hand-tuned scripts as they are, and nothing needs rendering per request (the Free plan allows 10 ms of CPU per request).
+Astro runs only at build time. It renders `src/` into plain HTML in `dist/`, publishes `src/scripts/` and `src/styles/` under `/assets/` (minified; a script that imports parts is joined into one file), and copies `public/` (media and serving rules, no code) as is. No page is rendered per request. Front-end behaviour is plain JavaScript files in `src/scripts/`, one `<script>` each. Astro was chosen over Next.js because it ships no JavaScript runtime and leaves the hand-tuned scripts as they are, and nothing needs rendering per request (the Free plan allows 10 ms of CPU per request).
 
 ## Modules
 
@@ -40,7 +40,8 @@ Follow the list for your kind of change. Every item in it is a place the change 
 - Scent descriptions and notes: `src/data/scents.json`. Page text: the page's `.astro` file. Email text: `welcome()` / `offer()` in the Worker.
 
 **A change to a script, style, picture, video or audio file**
-- Scripts live in `src/scripts/`, styles in `src/styles/`, media in `public/`. The build refuses a script or style in `public/assets/`. Code still refers to the published path, for example `assetUrl("assets/site.js")`.
+- Scripts live in `src/scripts/`, styles in `src/styles/`, media in `public/`. The build refuses a script or style in `public/assets/`.
+- To split a script, put the part in a folder named after it (`src/scripts/scenes/`) and `import` it. The build joins the parts into the one published file, so it adds no download. Code still refers to the published path, for example `assetUrl("assets/site.js")`.
 - Never write `?v=` by hand. `tools/asset_versions.mjs` hashes file bytes automatically into `?v=<8-hex>` (CSS `url(...)` edits cascade into the stylesheet's own hash), and `npm run build` fails on manual `?v=`, missing files, or stale tags in `dist/`.
 - Replacing a file under the same name updates its `?v=` tag on the next build. SEO/email files (`share-*.jpg`, `icon-*.png`, `email-logo-*.png`, JSON-LD bottle) stay untagged.
 

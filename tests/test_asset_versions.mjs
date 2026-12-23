@@ -67,6 +67,29 @@ test("computeAssetState hashes leaf assets and cascades image edits into referen
   }
 });
 
+test("a script and the parts it imports are published as one file, and a changed part changes its hash", () => {
+  const dir = makeTempDir("enziwa-parts-");
+  try {
+    const pub = path.join(dir, "public");
+    writeFile(path.join(pub, "img", "offer-sabo-silk.webp"), "offer-desk");
+    writeFile(path.join(pub, "img", "offer-sabo-silk-phone.webp"), "offer-phone");
+    writeFile(path.join(dir, "src", "scripts", "scenes.js"), 'import { NAME } from "./scenes/name.js";\nwindow.shown = NAME;\n');
+    writeFile(path.join(dir, "src", "scripts", "scenes", "name.js"), 'export const NAME = "Ruby";\n');
+    const run = (state) => { const window = {}; new Function("window", state.rewrittenJs["assets/scenes.js"])(window); return window.shown; };
+
+    const before = computeAssetState(pub, { minify: true });
+    assert.equal(run(before), "Ruby");
+    assert.deepEqual(Object.keys(before.rewrittenJs), ["assets/scenes.js"], "parts are not published on their own");
+
+    writeFile(path.join(dir, "src", "scripts", "scenes", "name.js"), 'export const NAME = "Sabo Silk";\n');
+    const after = computeAssetState(pub, { minify: true });
+    assert.equal(run(after), "Sabo Silk");
+    assert.notEqual(after.hashes["assets/scenes.js"], before.hashes["assets/scenes.js"]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("rewriteCssUrls preserves comments, handles quotes/data URIs, and rejects manual ?v= or missing files", () => {
   const hashes = { "assets/logo.svg": "11111111", "img/bg.webp": "22222222" };
   const input =

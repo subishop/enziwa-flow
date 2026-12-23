@@ -16,6 +16,7 @@
     "astro": "^7.5.2"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "playwright": "^1.66.1",
     "pngjs": "^7.0.0",
     "wrangler": "^4.0.0"

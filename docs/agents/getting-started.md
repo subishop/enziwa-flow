@@ -63,3 +63,11 @@ Done when `git log origin/astro..origin/main` is empty (everything on `main` is 
 4. Roll back: Cloudflare → `enziwa` → Deployments → `…` on the previous version → Rollback. Instant, no build. Then fix it on your branch and release again (use GitHub **Releases** to compare the broken tag against the previous healthy tag).
 
 The database is shared by every version, so a rollback loses no sign-ups. A schema change is the exception: see "Database" in the codebase map.
+
+## Adding or updating a package
+
+Use the project's own Node 22 and npm 10, not a newer one. Newer npm can drop entries from `package-lock.json` that `npm ci` on GitHub and Cloudflare needs, and the build then fails there while working here:
+
+```
+npx -y -p node@22 -p npm@10 -c "npm install --save-dev <package>"
+```

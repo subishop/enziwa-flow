@@ -5,7 +5,7 @@
  *
  * The numbers belong to the pictures and were tuned by eye with TJ: change them only with the picture, and look at it.
  *
- * nameBox      [width, height] of the name's outline in scenes.js WORDS (the one line version where there is one).
+ * nameBox      [width, height] of the name's outline in src/scripts/scenes/name-outlines.js (the one line version where there is one).
  * nameBoxTall  the same for phones, only where phones use another outline.
  * wide, tall   computer and portrait phone pictures:
  *   w, h       size the framing numbers were measured on (only the ratio matters).
