@@ -78,7 +78,7 @@ Diagram A (at the start of section 4) shows how the services connect. `docs/agen
 | `public/` | Copied into the site as is: scripts, styles, pictures, sounds, and the serving rules (below). |
 | `dist/` | The built site. **Generated** by `npm run build`, not in git. This is what Cloudflare serves. |
 | `migrations/` | Numbered D1 SQL migrations (baseline `0001_initial.sql`), configured via `migrations_dir = "../migrations"` in `tools/priority-list-wrangler.toml`. |
-| `tools/` | The Worker, the Worker config, and helper scripts (below). |
+| `tools/` | The Worker's config, and helper scripts (below). |
 | `tests/` | Unit tests and the parity suite (`tests/parity/`). |
 | `archive/` | Retired pictures and files, kept rather than deleted (owner's rule). |
 | `AGENTS.md`, `docs/agents/` | Instructions for coding agents. |
@@ -96,6 +96,7 @@ Diagram A (at the start of section 4) shows how the services connect. `docs/agen
 | `data/pages.json` | The six fixed pages: `id`, `path`, `order`, `sitemapGroup`, and optional `menu`/`label`. The sitemap, menu, site check and parity suite all read it; `tools/check_pages_sync.mjs` fails the build if it drifts from `src/pages/`. |
 | `data/site.ts` | Business constants shared by the pages and the Worker: price, money off (`FRIEND_OFF`, `MOST_OFF`), and contact details. |
 | `pages/` | One file per address: `index.astro` (Home), `collection/`, `scents/[slug].astro` (all seven scent pages), `about/`, `find-your-scent/` (the quiz and the join form), `privacy/`, `terms/`, and `sitemap.xml.ts`. |
+| `worker/priority-list-worker.js` | The API: sign ups, emails, `/stop` and `/desk` (section 6). Runs on Cloudflare, never in the browser. Its config stays in `tools/`, because Cloudflare's deploy command names it there. |
 | `layouts/BaseLayout.astro`, `components/` | The shared page frame: head and SEO tags (`SeoHead`), top bar and menu (`TopbarAndMenu`), the Collection grid markup. |
 
 ### `public/`
@@ -127,7 +128,6 @@ Picture groups in `public/img/`. Rule from the owner: new pictures are made else
 
 | File | What it is |
 |---|---|
-| `priority-list-worker.js` | The Cloudflare Worker (section 6). |
 | `priority-list-wrangler.toml` | Worker config: name, assets folder (`../dist`), run-first routes, D1 binding and `migrations_dir` (`../migrations`), rate limit, cron, variables. |
 | `staging-wrangler.toml` | Config of the test site `enziwa-staging`. `tests/test_staging_config.mjs` keeps it in step with the live config and away from live data. |
 | `local_demo.mjs` | `npm run demo`. |
@@ -289,7 +289,7 @@ flowchart TD
 
 ## 6. The Worker in detail
 
-All of it is in `tools/priority-list-worker.js` (about 400 lines, one file). Config is in `tools/priority-list-wrangler.toml`. Its header comment holds the WhatsApp template wording.
+All of it is in `src/worker/priority-list-worker.js` (about 400 lines, one file). Config is in `tools/priority-list-wrangler.toml`. Its header comment holds the WhatsApp template wording.
 
 ### Routing
 

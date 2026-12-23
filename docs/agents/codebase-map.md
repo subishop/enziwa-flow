@@ -5,7 +5,7 @@ Read this before adding a feature. It names each **module** (an interface plus t
 ## The shape
 
 ```
- visitor ──► houseofenziwa.com ──► Worker "enziwa"  (tools/priority-list-worker.js)
+ visitor ──► houseofenziwa.com ──► Worker "enziwa"  (src/worker/priority-list-worker.js)
                                     ├─ /api/*, /stop, /desk ─► Worker code ─► D1 database ─► Resend (email)
                                     ├─ every 15 min (cron) ──► Worker code: retries welcomes, sends money off emails
                                     └─ everything else ──────► static files in dist/  (built by Astro from src/ + public/)
@@ -24,7 +24,7 @@ Astro runs only at build time. It renders `src/` into plain HTML in `dist/`, and
 | **Pages** | `src/data/pages.json`, `src/pages/**`, `src/layouts/BaseLayout.astro`, `src/components/*` | `src/data/pages.json` is the single list of the six fixed pages (`id`, `path`, `order`, `sitemapGroup`, optional `menu`/`label`), validated by `src/content.config.ts` and guarded against `src/pages/` by `tools/check_pages_sync.mjs`; `sitemap.xml.ts`, `TopbarAndMenu.astro`, `tools/site_check.mjs`, and `tests/parity/suite.mjs` all read it. Each page is `BaseLayout` with a title, description, path and share picture. Flags pick the scripts: `includeScenes` (scent scenes), `includeGrid` (Collection grid). `SeoHead` writes the meta tags and JSON-LD; `TopbarAndMenu` is the top bar and the menu. Scent pages come from `src/pages/scents/[slug].astro`, one per scent entry. |
 | **Front-end scripts** | `public/assets/site.js`, `scenes.js`, `grid.js` (+ their `.css`) | `site.js` loads on every page: the site root (`ENZ.ROOT`), content-hash asset resolver (`ENZ.url()`, backed by `window.ENZ_ASSETS`), the one call-to-action setting (`CTA`: `"list"` until the January release, then `"order"`), the menu, the offer pop-up (`offerPop`) and WhatsApp buttons. `scenes.js` is the scent scene engine (WebGL glass, the wheel, the frame dive); pages tell it what they are with `data-page` / `data-scent` on `<body>`. `grid.js` is the Collection grid and the tap-into-a-scent transition; `hero.js` is the Home hero. They all read scent facts from `window.ENZ_SCENTS`, which `BaseLayout` writes from `scents.json` before `site.js` (`{ n, slug }` on text/quiz pages, or the full facts plus `frame` on pages with `includeScenes` or `includeGrid`). |
 | **Quiz and join form** | `src/pages/find-your-scent/index.astro` (page and `STATEMENTS`), `public/assets/quiz.js` (questions, points, result, form) | Questions and their points per scent code, the result, then the form, which posts JSON to `/api/join`. `?join=1` skips the quiz (a "direct" join: no scent; one welcome email that invites the quiz). `?from=XX&by=CODE` is a friend's share link. |
-| **Worker** | `tools/priority-list-worker.js`, config `tools/priority-list-wrangler.toml` | Routes `POST /api/join`, `/stop`, `/desk` (TJ's sales page, sign-in by email link to addresses in `desk_people`), and the cron. POSTs must come from our own pages: `fromOurPages()` checks `Origin`, or `Sec-Fetch-Site: same-origin` when a privacy tool removed it. Emails go through `send()` to Resend; `welcome()` and `offer()` build them. Secret `RESEND_KEY` lives in Cloudflare, never in a file. |
+| **Worker** | `src/worker/priority-list-worker.js`, config `tools/priority-list-wrangler.toml` | Routes `POST /api/join`, `/stop`, `/desk` (TJ's sales page, sign-in by email link to addresses in `desk_people`), and the cron. POSTs must come from our own pages: `fromOurPages()` checks `Origin`, or `Sec-Fetch-Site: same-origin` when a privacy tool removed it. Emails go through `send()` to Resend; `welcome()` and `offer()` build them. Secret `RESEND_KEY` lives in Cloudflare, never in a file. |
 | **Database** | `migrations/` (baseline `migrations/0001_initial.sql`) | Numbered D1 SQL migrations configured via `migrations_dir = "../migrations"` in `tools/priority-list-wrangler.toml` and guarded by `tools/check_sql_sync.mjs`. Tables `people`, `uses`, `desk_people`, `desk_keys`, `settings`; views `friends` and `money_off`. |
 | **Serving rules** | `public/_headers`, `public/_redirects`, `public/robots.txt`, `src/pages/sitemap.xml.ts` | One-hour browser cache on `/img/*` and `/assets/*`; old-address redirects; the sitemap list. |
 | **Media pipeline** | `tools/optimize_images.py`, `make_sheets.py`, `cut_note.py`; files in `public/img/` | Makes the `.webp` pictures and the mist sprite sheets. Content-hash `?v=<8-hex>` tags are added automatically at build/dev time by `tools/asset_versions.mjs` and verified in source and `dist/` by `tools/check_asset_versions.mjs`. |
@@ -61,7 +61,7 @@ Follow the list for your kind of change. Every item in it is a place the change 
 - One setting: `CTA` in `public/assets/site.js`. Cache tags update automatically on build.
 
 **Email behaviour**
-- `welcome()`, `offer()` and `send()` in `tools/priority-list-worker.js`; timing in `sendWaiting()` (the cron) and `OFFER_AFTER_HOURS` in the wrangler config.
+- `welcome()`, `offer()` and `send()` in `src/worker/priority-list-worker.js`; timing in `sendWaiting()` (the cron) and `OFFER_AFTER_HOURS` in the wrangler config.
 - Try it with `npm run demo`: every email prints in the terminal.
 
 **A new Worker route**

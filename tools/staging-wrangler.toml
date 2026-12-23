@@ -4,7 +4,7 @@
 # Never add a secret here or to enziwa-staging. Use made-up names and numbers when you test a sign up.
 name = "enziwa-staging"
 account_id = "cdc84dc1084d96e31ebc16f9529189cc"   # the account with the live site, so it cannot go to another account you are logged in to
-main = "priority-list-worker.js"
+main = "../src/worker/priority-list-worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
 preview_urls = false
