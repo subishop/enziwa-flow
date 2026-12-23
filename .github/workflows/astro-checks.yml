@@ -37,6 +37,7 @@ jobs:
       - run: node --test tests/test_site_check.mjs
       - run: node --test tests/test_dist_smoke.mjs
       - run: node --test tests/test_glass_steady.mjs
+      - run: node --test tests/test_apple_couple.mjs   # in the Chrome that GitHub's machines come with
       - run: pip install pillow
       - run: python -m unittest discover -s tests -p "test_*.py"
 

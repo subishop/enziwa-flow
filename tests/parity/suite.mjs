@@ -189,7 +189,7 @@ async function main() {
     if (run("preload")) for (const v of Object.keys(VIEWS)) {
       const m = await visitSafe("wk", M, "/", v), a = await visitSafe("wk", A, "/", v);
       weight.push({ page: "/ (WebKit)", view: v, main: m.bytes, astro: a.bytes, mainN: m.urls.length, astroN: a.urls.length, diff: null });
-      await check("Preload", `WebKit ${v}: Home skips couple-breath.webm`, () => {
+      await check("Preload", `WebKit ${v} with less motion: Home downloads no couple clip`, () => {
         assert(!a.urls.some((u) => u.includes("couple-breath")), "astro fetched the clip");
         assert(a.urls.some((u) => u.includes("couple-still")), "still picture not loaded");
       });
