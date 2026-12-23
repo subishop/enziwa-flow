@@ -16,8 +16,9 @@
   var COUPLE_CLIP=!APPLE_WEBKIT && !SAVE_DATA;
   var COUPLE_SRC=COUPLE_CLIP ? A(INIT_MOB ? "img/couple-breath-mobile.webm" : "img/couple-breath.webm") : "";
 
-  /* Omeya Dew reference sizing (mirrors SCENE["omeya-dew"] / WORDS["OMEYA DEW"] in scenes.js) */
-  var OMEYA_WIDE={w:2752, h:1536}, OMEYA_TALL={w:1536, h:2752}, OMEYA_WORD={w:5525, h:717};
+  /* Home's name is sized like Omeya Dew's (src/data/scene-frames.mjs, through window.ENZ_SCENTS) */
+  var OMEYA=window.ENZ_SCENTS.find(function(s){ return s.slug==="omeya-dew"; }).frame;
+  var OMEYA_WIDE=OMEYA.wide, OMEYA_TALL=OMEYA.tall, OMEYA_WORD={w:OMEYA.nameBox[0], h:OMEYA.nameBox[1]};
   var SPARE=1.08, NAMEBOX={x:0.17, y:0.09, w:0.66}, DEPTH_WORD=0.4, PAR=0.67, NAVCLR=56;
   var W=1, H=1;
 

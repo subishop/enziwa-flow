@@ -97,33 +97,12 @@
   var MC={cols:10, per:50, cw:427, ch:240, ax:213.5, ay:110, f0:24, f1:118};   // mist sheets: cell, where the nozzle sits in a cell, frames used
   var T={lift:620, mist:430, total:1900};         // ms: cap lift length, mist starts, whole tap
   var MK={cols:15, cw:214, ch:240, n:75};          // reveal mask sheet (sheet-k8-m.webp): columns, cell, frames
-  /* The first-screen scene of each scent page. This mirrors BL in assets/scenes.js (layers, headW/head, zoom, zoomW, headGap, midX, keepR, fgd)
-     and the name's width and height (WORDS), because the reveal frames the picture the same way the page does. Change them together.
-     a: name width / height, wide and tall. fg: front layer picture ("" is the empty placeholder). sky/skyTall are filled from window.ENZ_SCENTS. */
-  var SC={
-   "tamu-orchard":{a:[7313,712],
-     wide:{w:3840,h:2143,headW:0.329,keepR:0.875,fgd:0.15,fg:"img/tamu-orchard-fg.webp"},
-     tall:{w:1440,h:2560,head:0.400,fg:""}},
-   "velvet-zawadi":{a:[7347,717],
-     wide:{w:3455,h:1846,headW:0.232,fg:""},
-     tall:{w:1880,h:3368,head:0.451,zoom:1.0,midX:0.53,fg:""}},
-   "ruby-oba":{a:[4374,712],
-     wide:{w:4140,h:2343,headW:0.36,fgd:0.15,fg:"img/ruby-oba-fg.webp"},
-     tall:{w:1800,h:3400,head:0.412,fg:""}},
-   "oud-panga":{a:[5163,717],
-     wide:{w:2048,h:1143,keepR:0.955,fg:""},
-     tall:{w:1080,h:2160,head:0.44,fg:""}},
-   "omeya-dew":{a:[5525,717],
-     wide:{w:2752,h:1536,fg:"img/omeya-dew-fg.webp"},
-     tall:{w:1536,h:2752,fg:"img/omeya-dew-fg-tall.webp"}},
-   "timbila-truffle-royale":{a:[11710,712],at:[7595,1654],
-     wide:{w:3584,h:2016,headW:0.30,zoomW:1.15,headGap:16,fg:""},
-     tall:{w:2178,h:4852,head:0.452,zoom:0.94,midX:0.4875,fg:""}},
-   "sabo-silk":{a:[4499,725],
-     wide:{w:3615,h:2067,headW:0.9,fgd:0.15,fg:"img/sabo-silk-fg.webp"},
-     tall:{w:2144,h:3072,head:0.421,zoom:1.0,midX:0.541,fg:""}}
-  };
-  (window.ENZ_SCENTS||[]).forEach(function(s){ var d=SC[s.slug]; if(d){ if(s.sky) d.wide.sky=s.sky; if(s.skyTall) d.tall.sky=s.skyTall; } });
+  /* The first-screen scene of each scent page: the numbers scenes.js frames it with (src/data/scene-frames.mjs, through window.ENZ_SCENTS),
+     so the reveal lands on the same picture. framePicture below still repeats scenes.js's sums (buildScene, fitName, layerOff): change those together.
+     a: name width / height (at: phones). */
+  var SC={};
+  (window.ENZ_SCENTS||[]).forEach(function(s){ var f=s.frame; if(!f) return;
+    SC[s.slug]={a:f.nameBox, at:f.nameBoxTall, wide:Object.assign({},f.wide,{sky:s.sky}), tall:Object.assign({},f.tall,{sky:s.skyTall})}; });
 
   function ease(x){ x=x<0?0:x>1?1:x; return x*x*(3-2*x); }
   function rng(x,a,b){ return (x-a)/(b-a); }

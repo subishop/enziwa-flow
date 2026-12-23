@@ -39,3 +39,20 @@ jobs:
       - run: node --test tests/test_glass_steady.mjs
       - run: pip install pillow
       - run: python -m unittest discover -s tests -p "test_*.py"
+
+  # Sign up, emails, /desk and /stop through the real Worker with a throwaway local database and an email sink; sends nothing outside.
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/parity/suite.mjs
+        env:
+          PARITY_ONLY: worker

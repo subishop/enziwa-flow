@@ -38,7 +38,7 @@ function addrIndex(){ var p=location.pathname, m=p.match(/\/scents\/([a-z-]+)\/?
    which joins the Priority List). mode "order": they go back to Order on WhatsApp with the message builder at the end of the page. */
 var CTA=ENZ.CTA;   /* (12 Dec) the one CTA setting now lives in assets/site.js */
 (function(){
-// Per-scent scene visuals, keyed by slug (scent facts live in src/data/scents.json)
+// Per-scent scene visuals, keyed by slug (scent facts live in src/data/scents.json; how each picture is framed lives in src/data/scene-frames.mjs)
 // sc: placeholder scene colours (top, bottom), picked from different parts of the colour wheel
 var SCENE = {
   "tamu-orchard":{
@@ -48,26 +48,13 @@ var SCENE = {
         navsh:"0 1px 3px rgba(0,0,0,.85),0 0 14px rgba(6,24,12,.9)"},
    // the garden is dense green and coral, so frosted glass would not read: solid cream letters over a soft dark green shade at the top, as on Oud Panga
    nameStyle:{fill:["#FFF7E0","#F4E9C8","#E2D2A4"], op:0.95, glow:"rgba(10,30,16,.55)", blur:18, shade:0.40, shadeTo:0.42, shadeRGB:"12,40,22"},
-   // scene (TJ, 3 Dec): a couple in cream walk down a misty orchard garden path, she with a basket of apples, he with a small dog.
-   // Desktop: the whole picture is the sky (people included) and a cut out of the couple is the front layer, so the name passes behind
-   // both heads. Because the sky still holds the people, the front layer moves exactly with the sky (fgd the same as the sky's depth),
-   // or a doubled outline would show. Phone: the tall picture, the garden extended upward by Gemini (free) above the same couple.
-   // headW (TJ, 3 Dec, lighter after seeing it at 1280 x 800): his hat crown and her curls only touch the foot of the letters, as on Ruby Oba,
-   // so every letter reads, the last D included. No zoom needed for that (zoomW 1.12 was tried first and covered half the letters). keepR: the man and dog end at 0.859.
-   // Sources and work files: Downloads tamu-orchard-scene (scene-final-mist.png, scene-tall-extend.png). head: the man's hat top in the tall picture.
-   layers:{wide:{w:3840,h:2143,headW:0.329,keepR:0.875,fg:"img/tamu-orchard-fg.webp",fgd:0.15},
-           tall:{w:1440,h:2560,head:0.400,fg:"img/empty-fg.webp"}}},
+  },
   "velvet-zawadi":{
    col:["#e0606e","#7a4a32","#b87a3a"], sc:["#e58a95","#8a3a3f","#3a1a17"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette (5 Dec): a pale cream velvet wall, so like Omeya Dew a light page: chocolate brown words, strawberry red lit number
    nav:{alt:"#5A3222", pop:"#5A3222", hi:"#C41E2A", light:true},
    nameStyle:{kind:"press", inner:true, tint:"90,50,34", op:0.85, d:0},   // (TJ, 5 Dec) the name in see-through chocolate brown; strawberry red was tried and dropped
-   // scene (TJ, 5 Dec): cream velvet wall with the ENZIWA pattern pressed in, she in strawberry red velvet, he in chocolate velvet feeding her
-   // a chocolate dipped strawberry; desktop: couple on the left, bottle in the middle, chocolate fountain and a bowl of strawberries on a plinth
-   // on the right. Phone: the couple only, the real zigzag motif centred above. Nothing cut out, so the front layer is the empty placeholder.
-   // headW: her hat top in the wide picture. head: her hat top in the tall picture. Sources: lab/scene-options velvet-zawadi-scene-wide-master.jpg and -tall.jpg
-   layers:{wide:{w:3455,h:1846,headW:0.232,fg:"img/empty-fg.webp"},
-           tall:{w:1880,h:3368,head:0.451,zoom:1.0,midX:0.53,fg:"img/empty-fg.webp"}}},
+  },
   "ruby-oba":{
    col:["#b0243c","#9a3050","#8a5a3a"], sc:["#c2425a","#7a1530","#2e0612"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette (TJ, 21 Nov): teal, the opposite of cherry red on the colour wheel, for Home, About and the chosen tag;
@@ -76,11 +63,7 @@ var SCENE = {
         navsh:"0 1px 3px rgba(0,0,0,.85),0 0 14px rgba(20,2,8,.9)"},
       nameStyle:{kind:"press", inner:true, tint:"79,195,184", op:1, d:0},   // Ruby Oba (TJ, 29 Nov: the teal of Home and About, then fully solid at his ask; 27 Nov): one flat see-through black, lighter again at TJ's ask (was 0.75, then 0.45), solid letters, no shadow, glow, edge or gradient
       nameStyleTall:{kind:"press", inner:true, tint:"79,195,184", op:1, d:0},   // phones (TJ, 27 Nov): the same flat see-through black as desktop, over a warm haze of event lights painted into the top of the phone picture
-   // scene (TJ, 26 Nov): red carpet staircase, she on the left, he on the right, three photographers along the bottom edge.
-   // Desktop only: the whole picture is the sky and a cut out of the two standing people is the front layer, so the name sits behind their heads.
-   // The picture is the original widened by mirrored curtain on both sides and a darkened extension on top, so the people sit smaller with more room above. The picture is the empty staircase plate with the two people cut out and set back in, moved sideways so their heads cross solid strokes of the name, with a soft light haze on the drape behind it. Sources: Downloads ruby-oba-red-carpet-scene.jpg (Gemini, free). The phone picture (27 Nov) is built from the empty tall staircase plate (Gemini, free) with the same two cut out people scaled to 0.80 (her) and 0.76 (him), her in front on the floor, him behind her right shoulder with his raised foot on the first step, contact shadows painted in, the top extended with darkened drape and a warm blurred light haze behind the name. Work files: Downloads ruby-oba-red-carpet.
-   layers:{wide:{w:4140,h:2343,headW:0.36,fg:"img/ruby-oba-fg.webp",fgd:0.15},
-           tall:{w:1800,h:3400,head:0.412,fg:"img/empty-fg.webp"}}},
+  },
   "oud-panga":{
    col:["#d98a7a","#c0745c","#8a5640"], sc:["#d9894a","#a8452a","#5c1f14"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette from the couple (TJ, 21 Nov): gold words, emerald tag with a gold edge, dark green glass buttons,
@@ -89,11 +72,7 @@ var SCENE = {
         navsh:"0 1px 3px rgba(0,0,0,.85),0 0 14px rgba(4,20,10,.9)"},
    // the name in antique gold over a dark green shade across the top of the picture, instead of frosted glass
    nameStyle:{fill:["#F3DC9A","#D9AE52","#9C7225"], op:0.92, glow:"rgba(0,0,0,.55)", blur:18, shade:0.55, shadeTo:0.42, shadeRGB:"6,28,16"},
-   // test scene (21 Nov): Congo rainforest couple. Whole photo as one layer for now; the people are not cut out yet, so the
-   // front layer is an empty placeholder (their heads sit well below the name). Sources: scene/oud-panga-scene*.jpg
-   // keepR (TJ, 21 Nov): the man's right edge sits at 94 percent of the wide picture; the picture slides left so he is never cut off
-   layers:{wide:{w:2048,h:1143,keepR:0.955,fg:"img/empty-fg.webp"},
-           tall:{w:1080,h:2160,head:0.44,fg:"img/empty-fg.webp"}}},   // head: the man's head top, 44 percent down
+  },
   "omeya-dew":{
    col:["#e3b54a","#8fa35a","#5f6b45"], sc:["#f1d58a","#c9a14a","#6b5a2a"], hover:true,
    bot:"o",   // its own bottle frames, lit by this scene (img/ob*), shown while this scene is behind the bottle
@@ -103,9 +82,7 @@ var SCENE = {
    seal:{wide:[0.156,0.335], tall:[0.25,0.532]},   // tall: where TJ sketched it, on the grass just below the horizon (15 Nov)
    // order of the note pictures in the pop-up, tall and low alternating (scents.json keeps its own order)
    row:{top:["Blackcurrant","Neroli","African marigold"], heart:["Violet","Jasmine","Cyclamen"], base:["Vetiver","Cedar","Musk"]},
-   // three layer scene: sky with the people and tree taken out, then the glass name, then people, lion, tree and land in front
-   layers:{wide:{w:2752,h:1536,fg:"img/omeya-dew-fg.webp"},
-           tall:{w:1536,h:2752,fg:"img/omeya-dew-fg-tall.webp"}}},
+  },
   "timbila-truffle-royale":{
    col:["#c88a3a","#a07a50","#6a4a2a"], sc:["#d9a35a","#8a5a28","#3a2410"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette (4 Dec): a near black carved room, so warm gold words and edges, ember orange for the lit number, near black brown glass
@@ -117,16 +94,7 @@ var SCENE = {
    // (TJ, 7 Dec) phones: the two line name now sits at the top like every other page (it used to sit on the label box, leaving a gap above)
    // (TJ, 4 Dec, second pass: "too bright") an older antique gold, nearer bronze and brass, a little see through so the carved wall shows in the letters
    nameStyle:{fill:["#D9B36A","#B88A3E","#8C6424","#A87B34"], op:0.85, glow:"rgba(0,0,0,.45)", blur:10, shade:0.25, shadeTo:0.35, shadeRGB:"10,6,2"},
-   // scene (TJ, 4 Dec): a black and gold carved room, he lights a cigar in a leather chair, she pours from a bottle into a glass tower.
-   // Nothing cut out yet, so the front layer is the empty placeholder on both shapes and the name sits over the wall above their heads.
-   // headW: her hair top (she is the taller); with the one line name it lands at 30 percent of the screen height, well under the letters.
-   // head (phones): her hair top, 14px under the bottle's base as on the other pages. midX: the middle of the two people in the tall picture.
-   // Sources: lab/scene-options timbila-royale-black-gold-room-wide.jpg and -tall.jpg
-   // zoomW and headGap (TJ, 4 Dec: her head "much closer" to the name): the picture enlarged so her hair top can sit headGap px under the foot of the letters on every computer screen
-   layers:{wide:{w:3584,h:2016,headW:0.30,zoomW:1.15,headGap:16,fg:"img/empty-fg.webp"},
-           tall:{w:2178,h:4852,head:0.452,zoom:0.94,midX:0.4875,fg:"img/empty-fg.webp"}}},
-   // phone (4 Dec): the tall picture has plain darkness added above (450px) and a dark floor below (530px), so it is fitted by the
-   // screen width; zoom 0.94 trims the spare edge so his shoe (0.009) and her fingertips (0.966) both stay on screen; midX centres that span
+  },
   "sabo-silk":{
    col:["#5a6ad0","#e0c0d0","#c0a888"], sc:["#a9b8e8","#5a6ab0","#1e2a5e"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette: warm dusk amber words (opposite the page's blue), deep navy glass, periwinkle for the lit number
@@ -134,20 +102,17 @@ var SCENE = {
         navsh:"0 1px 3px rgba(0,0,0,.85),0 0 14px rgba(6,10,30,.9)"},
    // the name is sheer like her silk and a clean crisp see-through line on the dusk sky (TJ, 22 Nov: no emboss outside the line, keep the transparency)
    nameStyle:{kind:"press", inner:true, tint:"226,231,255", op:0.50, d:0},   // one flat colour, see-through, no shadow or edge (TJ, 22 Nov)
-   // scene (TJ, 22 Nov): infinity pool edge above an African city at dusk, no building. Desktop: she on the left, he on the
-   // right, her sheer silk streaming across the centre to him. Phone: both on the right, the silk lifting up and to the left.
-   // Sources: Downloads sabo-silk-scene-desktop.jpg and sabo-silk-scene-phone.jpg (Gemini, free). The tall picture has 225px of
-   // sky added on top; head: the man's head top (TJ, 22 Nov: his head under the bottle, not his hand; zoom back to 1.0 later the same day so their feet and the pool show on most phones). headW: the man's head top in the wide picture.
-   layers:{wide:{w:3615,h:2067,headW:0.9,fg:"img/sabo-silk-fg.webp",fgd:0.15},
-           tall:{w:2144,h:3072,head:0.421,zoom:1.0,midX:0.541,fg:"img/empty-fg.webp"}}},
+  },
 };
 /* (21 Dec 2026) the scent facts (number, name, notes, description, tease, sky pictures) come from src/data/scents.json through
-   window.ENZ_SCENTS (BaseLayout), in number order; SCENE above only holds how each scene looks, keyed by slug. */
+   window.ENZ_SCENTS (BaseLayout), in number order; SCENE above only holds how each scene looks, keyed by slug.
+   s.frame is the scent's entry in src/data/scene-frames.mjs; a shape with no fg there gets the empty placeholder. */
 var BL = SDATA.map(function(s){
   var v=SCENE[s.slug]; if(!v) throw new Error("scenes.js: no SCENE entry for "+s.slug);
   var b={n:s.n, name:s.name, top:s.top, heart:s.heart, base:s.base, desc:s.desc, tease:s.tease};
   for(var key in v) b[key]=v[key];
-  b.layers={wide:Object.assign({},v.layers.wide,{sky:s.sky}), tall:Object.assign({},v.layers.tall,{sky:s.skyTall})};
+  var layer=function(f,sky){ return Object.assign({fg:"img/empty-fg.webp"},f,{sky:sky}); };
+  b.layers={wide:layer(s.frame.wide,s.sky), tall:layer(s.frame.tall,s.skyTall)};
   return b; });
 var TIERS=["top","heart","base"], TL={top:"Top",heart:"Heart",base:"Base"};
 var CREAM="#F2EACF";

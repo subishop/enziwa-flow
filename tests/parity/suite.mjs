@@ -171,7 +171,7 @@ async function main() {
     const A = astro.base, M = mainSrv?.base;
     console.log(`[parity] groups ${ONLY.join(", ")}; astro ${A}${needMain ? `  main ${M} (${mainDir})` : ""}`);
   
-    cr = await chromium.launch(); wk = await webkit.launch();   // first run: npx playwright install chromium webkit
+    cr = await chromium.launch(); if (run("preload")) wk = await webkit.launch();   // first run: npx playwright install chromium webkit
     /* 1. screenshots, weight, runtime errors */
     if (run("visual")) for (const [n, [p, v]] of PAGES.flatMap((p) => Object.keys(VIEWS).map((v) => [p, v])).entries()) {
       console.log(`[parity] visual ${n + 1}/${PAGES.length * 2}: ${p} ${v}`);

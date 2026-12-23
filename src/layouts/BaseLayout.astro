@@ -2,6 +2,7 @@
 import SeoHead, { type ProductMeta } from "../components/SeoHead.astro";
 import TopbarAndMenu from "../components/TopbarAndMenu.astro";
 import { getCollection } from "astro:content";
+import { SCENE_FRAMES } from "../data/scene-frames.mjs";
 import { assetUrl, getOfferManifest, getRuntimeManifest } from "../lib/assets";
 
 export interface Props {
@@ -39,14 +40,16 @@ const {
 } = Astro.props;
 
 /* The scent facts and content-hash asset manifest the front-end scripts use (site.js, scenes.js, grid.js), set before site.js runs.
-   Non-scene/non-grid pages receive only { n, slug } and the two offer pop-up hashes; grid pages add sky/skyTall; scene pages get full facts. */
+   Non-scene/non-grid pages receive only { n, slug } and the two offer pop-up hashes; grid pages add sky/skyTall; scene pages get full facts.
+   frame: how the scene picture is framed (src/data/scene-frames.mjs). */
 const scentsForScripts = (await getCollection("scents"))
   .map((e) => e.data)
   .sort((a, b) => a.n - b.n)
   .map((s) =>
     includeScenes || includeGrid
       ? { n: s.n, name: s.name, slug: s.slug, desc: s.desc, top: s.notes.top, heart: s.notes.heart, base: s.notes.base,
-          tease: s.tease, juice: s.juice, body: s.body, sky: s.sky, skyTall: s.skyTall }
+          tease: s.tease, juice: s.juice, body: s.body, sky: s.sky, skyTall: s.skyTall,
+          frame: SCENE_FRAMES[s.slug as keyof typeof SCENE_FRAMES] }
       : { n: s.n, slug: s.slug }
   );
 const assetsForScripts = includeScenes || includeGrid ? getRuntimeManifest() : getOfferManifest();
