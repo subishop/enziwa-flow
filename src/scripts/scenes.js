@@ -1,4 +1,8 @@
 import { WORDS } from "./scenes/name-outlines.js";   // the build joins the parts in scenes/ into this one file
+import { cl, rng, ease, toward, mk, rgbOf, FILTER_OK } from "./scenes/util.js";
+import { liveGlass } from "./scenes/live-glass.js";
+import { listenButton } from "./scenes/listen.js";
+import { notePainter } from "./scenes/note-painter.js";
 
 var STAGE_EXTRA="<section id=\"panel\" aria-live=\"polite\">\n      <div class=\"phead\"><div class=\"num\" id=\"num\"></div><h2 class=\"name\" id=\"name\"></h2></div>\n      <div id=\"groups\"></div>\n      <div class=\"pdesc\"><p class=\"desc\" id=\"desc\"></p><a class=\"order\" href=\"{ROOT}find-your-scent/\">Find your scent</a></div>\n    </section>\n    <button id=\"seal\" type=\"button\" aria-label=\"Explore this scent\"><svg viewBox=\"7.05 11.1 25.65 6.45\" aria-hidden=\"true\"><use href=\"#enzBand\"/></svg><span>Explore this scent</span></button>";
 var OVERLAY_MARKUP="<div id=\"flyB\" aria-hidden=\"true\"></div>\n<div id=\"scrim\"></div>\n<div id=\"card\" role=\"dialog\" aria-live=\"polite\"><button type=\"button\" aria-label=\"Close\" id=\"cardX\">&times;</button>\n      <h4 id=\"cName\"></h4><div class=\"tier\" id=\"cTier\"></div><p>Placeholder line about this note, to be written.</p></div>\n\n<div id=\"popShade\"></div>\n<button type=\"button\" class=\"tchev\" id=\"tPrev\" aria-label=\"Previous scent\"><svg viewBox=\"0 0 12 22\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M10 1 L2 11 L10 21\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\" vector-effect=\"non-scaling-stroke\"/></svg></button><button type=\"button\" class=\"tchev\" id=\"tNext\" aria-label=\"Next scent\"><svg viewBox=\"0 0 12 22\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M2 1 L10 11 L2 21\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\" vector-effect=\"non-scaling-stroke\"/></svg></button>\n<div id=\"veil\" role=\"dialog\" aria-label=\"Scent notes\"><button type=\"button\" id=\"popX\" aria-label=\"Close\">&times;</button>\n  <div class=\"pin\"><div class=\"pleft\"><div class=\"num\" id=\"pNum\"></div><div class=\"ptitle\"><button type=\"button\" class=\"pchev\" id=\"pPrev\" aria-label=\"Previous scent\"><svg viewBox=\"0 0 12 22\" aria-hidden=\"true\"><path d=\"M10 1 L2 11 L10 21\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\"/></svg></button><h2 class=\"name\" id=\"pName\"></h2><button type=\"button\" class=\"pchev\" id=\"pNext\" aria-label=\"Next scent\"><svg viewBox=\"0 0 12 22\" aria-hidden=\"true\"><path d=\"M2 1 L10 11 L2 21\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\"/></svg></button></div><p class=\"desc\" id=\"pDesc\"></p>\n    <a class=\"order\" href=\"{ROOT}find-your-scent/\">Find your scent</a></div></div></div>\n<div id=\"noteRow\" aria-label=\"Notes\"></div>\n<canvas id=\"btop\" aria-hidden=\"true\"></canvas>\n<svg id=\"bloom\" aria-hidden=\"true\"><defs><!-- the label band (label H, locked), in label millimetres, drawn in currentColor -->\n<g id=\"enzBand\"><g transform=\"matrix(0,0.02671,0.02671,0,4.02187,2.35892)\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9.360\" stroke-linejoin=\"miter\" stroke-miterlimit=\"12\"><path d=\"M337.88,1045.33L410.00,1000.00L345.00,955.00L415.00,910.00L349.50,865.00L414.62,829.00L339.88,791.50L414.62,753.50L336.60,718.00L405.07,615.52M447.62,858.89L447.62,664.16M415.17,299.50L415.17,355.17M405.07,586.98L336.61,484.50L414.62,446.00L339.50,409.00L415.18,372.33L415.18,347.50M558.67,137.50L558.67,280.17L514.10,210.18L480.45,157.33L480.45,252.67L480.45,292.00M480.45,252.67L514.10,210.18M447.97,302.59L447.97,162.84M480.84,347.50L480.84,372.50L556.12,409.00L480.50,446.00L558.92,484.50L490.94,586.99M558.12,1045.33L486.00,1000.00L551.00,955.00L481.00,910.00L546.00,864.62L480.88,829.00L555.62,791.50L480.83,753.33L559.40,718.00L490.93,615.52M480.33,298.50L480.33,355.67M447.61,535.56L447.61,345.26M448.32,901.70L448.32,1023.24M337.33,137.50L337.33,280.17L381.90,210.18L415.55,157.33L415.55,252.67L415.55,292.00M415.55,252.67L381.90,210.18M415.20,305.50L415.20,271.50M480.30,305.50L480.30,271.50M336.60,559.22L336.60,643.28L375.60,601.25L336.60,559.22L336.60,559.22ZM559.40,559.22L559.40,643.28L520.40,601.25L559.40,559.22L559.40,559.22ZM415.17,299.50L415.17,355.17L415.18,372.33M415.17,299.50L415.17,355.17L415.18,347.50M415.17,355.17L415.17,299.50L415.20,305.50M415.17,355.17L415.17,299.50L415.20,271.50M415.18,372.33L415.18,347.50L415.17,299.50M415.18,372.33L415.18,347.50L415.17,355.17M480.45,252.67L480.45,292.00L480.30,305.50M480.45,252.67L480.45,292.00L480.30,271.50M480.45,252.67L514.10,210.18L558.67,280.17M480.45,252.67L514.10,210.18L480.45,157.33M514.10,210.18L480.45,252.67L480.45,157.33M514.10,210.18L480.45,252.67L480.45,292.00M480.84,372.50L480.84,347.50L480.33,298.50M480.84,372.50L480.84,347.50L480.33,355.67M480.33,298.50L480.33,355.67L480.84,347.50M480.33,298.50L480.33,355.67L480.84,372.50M480.33,355.67L480.33,298.50L480.30,305.50M480.33,355.67L480.33,298.50L480.30,271.50M415.55,252.67L415.55,292.00L415.20,305.50M415.55,252.67L415.55,292.00L415.20,271.50M415.55,252.67L381.90,210.18L337.33,280.17M415.55,252.67L381.90,210.18L415.55,157.33M381.90,210.18L415.55,252.67L415.55,157.33M381.90,210.18L415.55,252.67L415.55,292.00M415.20,305.50L415.20,271.50L415.55,252.67M415.20,305.50L415.20,271.50L415.55,292.00M415.20,271.50L415.20,305.50L415.17,299.50M415.20,271.50L415.20,305.50L415.17,355.17M480.30,305.50L480.30,271.50L480.45,252.67M480.30,305.50L480.30,271.50L480.45,292.00M480.30,271.50L480.30,305.50L480.33,298.50M480.30,271.50L480.30,305.50L480.33,355.67\"/><circle cx=\"447.89\" cy=\"141.45\" r=\"21.39\"/><circle cx=\"447.89\" cy=\"323.93\" r=\"21.33\"/><circle cx=\"447.88\" cy=\"556.88\" r=\"21.32\"/><circle cx=\"447.85\" cy=\"599.92\" r=\"21.27\"/><circle cx=\"447.91\" cy=\"642.82\" r=\"21.34\"/><circle cx=\"447.91\" cy=\"880.30\" r=\"21.41\"/><circle cx=\"447.89\" cy=\"1044.73\" r=\"21.49\"/></g></g></defs>\n  <g id=\"bTop\"><use href=\"#enzBand\"/></g><g id=\"bBot\"><use href=\"#enzBand\"/></g>\n  <g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"square\"><line id=\"ln0\"/><line id=\"ln1\"/><line id=\"ln2\"/><line id=\"ln3\"/><line id=\"ln4\"/><line id=\"ln5\"/><line id=\"ln6\"/><line id=\"ln7\"/>\n  <circle id=\"rg0\"/><circle id=\"rg1\"/><circle id=\"rg2\"/><circle id=\"rg3\"/></g></svg>\n\n<nav id=\"pill\" class=\"idle\" aria-label=\"Blends\"><p class=\"cur\" id=\"pillCur\">Pick a<br> scent</p></nav>";
@@ -202,7 +206,6 @@ function ensure(j){ if(j<BL.length && !MIST[j].length){ var k=CLIPK[j];   /* mis
 function ok(im){ if(im && im.img) im=im.img; return im && im.complete && im.naturalWidth>0 }
 function pick(arr,j){if(!arr.length) return null; j=Math.max(0,Math.min(arr.length-1,j)); while(j>=0 && !ok(arr[j])) j--; return j<0?null:arr[j]}
 
-function mk(w,h){var c=document.createElement("canvas");c.width=w;c.height=h;return c}
 var M=mk(1,1), mc=M.getContext("2d");          // reveal mask, stage space
 var SS=mk(1,1), ssx=SS.getContext("2d");       // scene cut by the mask
 var FZ=mk(1,1), fzx=FZ.getContext("2d");       // frozen composite while fading back
@@ -285,7 +288,7 @@ function size(){
 // Visibility 78, Frost 60, Lightness 38, Parallax 67.
 var GLASS={op:0.78, blur:0.60*18, bright:1+0.38*0.25, white:0.38*0.35};
 var DEPTH=FR.DEPTH, NAMEBOX=FR.NAMEBOX;
-var FILTER_OK=(function(){ try{ var t=mk(1,1).getContext("2d"); t.filter="blur(2px)"; return t.filter==="blur(2px)"; }catch(e){ return false; } })();
+
 var PS=BL.map(function(){return null});        // prepared layers per blend
 function shapeNow(){ return FR.shape(W,H); }
 function nameClr(){ return FR.nameClear(shapeNow()); }
@@ -469,7 +472,7 @@ function noteAsset(nm,wide){        // wide: the lying-down version made for the
   qload(n.img,"img/"+k+".webp",6); qload(n.dep,"img/"+k+"-depth.webp",6); return n;   // notes come last unless the pop-up is opened
 }
 function fillPop(j){
-  readMore(0); var b=BL[j]; $("pNum").textContent="No. "+b.n; $("pName").textContent=b.name; $("pDesc").textContent=b.desc; pTx.textContent=b.tease+"..."; voSet(j);
+  readMore(0); var b=BL[j]; $("pNum").textContent="No. "+b.n; $("pName").textContent=b.name; $("pDesc").textContent=b.desc; pTx.textContent=b.tease+"..."; LISTEN.set(slug(b.name));
   noteRow.innerHTML=""; TILES=[];
   TIERS.forEach(function(t,ti){            // nine slots in order: top notes left, heart middle, base right
     ((b.row&&b.row[t])||b[t]).forEach(function(nm){
@@ -497,27 +500,7 @@ var pTease=document.createElement("p"), pTx=document.createElement("span"); pTea
 var readOpen=0;
 function readMore(on){ readOpen=on?1:0; veil.classList.toggle("rd",!!readOpen); pMore.textContent=readOpen?"Show notes":"Read more"; if(!readOpen) veil.querySelector(".pin").scrollTop=0; }
 pMore.onclick=function(e){ e.stopPropagation(); readMore(!readOpen); };
-// (16 Dec 2026, TJ) Listen: each scent's description read aloud (assets/voice-SLUG.mp3). Nothing downloads until it is pressed, it never starts by
-// itself, and it stops when the pop-up shuts, the scent changes or the page is left, so two voices never overlap.
-var VLEN={"tamu-orchard":31,"velvet-zawadi":29,"ruby-oba":29,"oud-panga":29,"omeya-dew":37,"timbila-truffle-royale":31,"sabo-silk":27};
-var lsn=document.createElement("button"), VO=null, voK=""; lsn.type="button"; lsn.className="lsn";
-lsn.innerHTML='<span class="l-fill" aria-hidden="true"></span><svg class="l-ic" viewBox="0 0 16 16" aria-hidden="true"><path class="l-play" d="M3 1.5 14 8 3 14.5Z"/><path class="l-pause" d="M3 2h3.6v12H3ZM9.4 2H13v12H9.4Z"/></svg><span class="l-tx"></span><span class="l-t"></span>';
-pAct.insertBefore(lsn,pTease);
-function voSay(w){ lsn.querySelector(".l-tx").textContent=w; lsn.setAttribute("aria-label",w==="Listen"?"Listen to the description":w); }
-function voDraw(){ var d=VO&&isFinite(VO.duration)&&VO.duration?VO.duration:(VLEN[voK]||30), c=VO?VO.currentTime:0, s=Math.max(0,Math.round(d-c));
-  lsn.querySelector(".l-t").textContent=Math.floor(s/60)+":"+("0"+s%60).slice(-2); lsn.querySelector(".l-fill").style.transform="scaleX("+(c/d).toFixed(4)+")"; if(VO&&!VO.paused) requestAnimationFrame(voDraw); }
-function voStop(){ var a=VO; VO=null; if(a){ a.pause(); a.removeAttribute("src"); a.load(); } lsn.classList.remove("on"); }
-function voSet(j){ voStop(); voK=slug(BL[j].name); lsn.style.display=VLEN[voK]?"":"none"; voSay("Listen"); voDraw(); }
-lsn.onclick=function(e){ e.stopPropagation();
-  if(!VO){ var a=VO=new Audio(A("assets/voice-"+voK+".mp3")), mine=function(f){ return function(){ if(VO===a) f(); }; };
-    a.addEventListener("playing",mine(function(){ lsn.classList.add("on"); voSay("Pause"); voDraw(); }));
-    a.addEventListener("pause",mine(function(){ lsn.classList.remove("on"); if(!a.ended) voSay("Keep listening"); }));
-    a.addEventListener("ended",mine(function(){ a.currentTime=0; lsn.classList.remove("on"); voSay("Listen again"); voDraw(); }));
-    a.addEventListener("error",mine(function(){ VO=null; lsn.classList.remove("on"); voSay("Try again"); })); }
-  var v=VO; if(v.paused){ if(!v.currentTime) voSay("Loading"); var p=v.play(); if(p&&p.catch) p.catch(function(){ if(VO===v&&v.paused) voSay("Listen"); }); } else v.pause(); };
-lsn.onkeydown=function(e){ if(e.key===" "){ e.preventDefault(); e.stopPropagation(); if(!e.repeat) lsn.click(); } };   // the page blocks Space while the pop-up is open
-window.addEventListener("pagehide",function(){ if(VO) VO.pause(); });
-document.addEventListener("visibilitychange",function(){ if(document.hidden&&VO) VO.pause(); });
+var LISTEN=listenButton(A); pAct.insertBefore(LISTEN.el,pTease);
 var TIERL=[];
 function tierEls(){ if(!TIERL.length||TIERL[0].parentNode!==noteRow){ TIERL=TIERS.map(function(tr){ var s=document.createElement("span"); s.className="tier"; s.textContent=TL[tr]; noteRow.appendChild(s); return s; }); } }
 function drawTilesPhone(t,time,R,line,d){
@@ -561,65 +544,7 @@ function drawTilesPhone(t,time,R,line,d){
   });
   NG.flush();
 }
-// one shared WebGL painter brings every picture to life: depth parallax with the pointer or phone tilt, a soft breeze, a slow glint of light.
-// (23 Dec 2026) NG(...) only queues a note; NG.flush() paints all queued notes side by side on the one WebGL canvas in a single pass and then
-// copies each into its own tile. Copying out of WebGL makes the browser wait for the GPU, so one wait per refresh instead of one per note
-// (nine waits every 40 ms kept every frame at 50-90 ms while the pop-up was open).
-var NG=(function(){
-  var c=document.createElement("canvas"), gl=c.getContext("webgl",{preserveDrawingBuffer:true,premultipliedAlpha:false,alpha:true});
-  if(!gl) return null;
-  function sh(type,src){ var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
-    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) console.error("note painter:",gl.getShaderInfoLog(s)); return s; }
-  var pr=gl.createProgram();
-  gl.attachShader(pr,sh(gl.VERTEX_SHADER,"attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}"));
-  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,
-    // cut-out plant: sways from its stem (base still, top moves most), shifts in depth with the pointer, a slow glint passes over it
-    "precision mediump float;uniform sampler2D I,D;uniform vec2 M;uniform float T,P,A;varying vec2 v;"+
-    "void main(){float up=pow(1.-v.y,1.6);float d=texture2D(D,v).r;"+
-    "vec2 o=M*(d-.45)*.016*mix(.6,up,A);"+
-    "o.x+=(sin(T*.8+P)*.014+sin(T*1.9+P*2.+v.y*6.)*.003)*up*A;o.y+=cos(T*1.3+P+v.x*5.)*.002*up*A;"+
-    "vec4 c=texture2D(I,clamp(v-o,0.,1.));"+
-    "float s=v.x+v.y*.6-mod(T*.11+P*.1,2.6)+.4;float g=exp(-s*s/.012);"+
-    "c.rgb+=g*.14*d*smoothstep(.45,1.,dot(c.rgb,vec3(.333)));gl_FragColor=c;}"));
-  gl.linkProgram(pr); gl.useProgram(pr);
-  var bf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,bf); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-  var lp=gl.getAttribLocation(pr,"p"); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
-  gl.uniform1i(gl.getUniformLocation(pr,"I"),0); gl.uniform1i(gl.getUniformLocation(pr,"D"),1);
-  var uM=gl.getUniformLocation(pr,"M"), uT=gl.getUniformLocation(pr,"T"), uP=gl.getUniformLocation(pr,"P"), uA=gl.getUniformLocation(pr,"A");
-  gl.clearColor(0,0,0,0);
-  function tex(img){ var t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
-    [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(function(k){gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)});
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img); return t; }
-  var jobs=[], MAXW=2048, upQ=[], upBusy=false;
-  c.width=2048; c.height=512;                                 // room for a phone's nine notes in one row (most computers fit too)
-  /* (23 Dec 2026) a note's two pictures go to the GPU as soon as both have arrived, one note per task and decoded in the background
-     (ImageBitmap) first, so opening the pop-up does not upload eighteen pictures inside one frame. */
-  function bm(im){ return window.createImageBitmap ? createImageBitmap(im).catch(function(){ return im; }) : Promise.resolve(im); }
-  function upNext(){ if(upBusy) return; var n=upQ.shift(); if(!n) return; upBusy=true;
-    Promise.all([bm(n.img),bm(n.dep)]).then(function(b){ setTimeout(function(){ upBusy=false;
-      if(!n.tex && !gl.isContextLost()) n.tex=[tex(b[0]),tex(b[1])];
-      b.forEach(function(x){ if(x.close) x.close(); }); upNext(); },0); }); }
-  function ng(n,w,h,time,mxv,myv,ph,sway,dst){ if(w>0&&h>0) jobs.push({n:n,w:w,h:h,t:time,mx:mxv,my:myv,ph:ph,sw:sway,dst:dst}); }
-  ng.up=function(n){ if(n.tex) return true; ng.prep(n); return false; };
-  ng.prep=function(n){ if(!n.tex && upQ.indexOf(n)<0){ upQ.push(n); upNext(); } };
-  ng.flush=function(){
-    if(!jobs.length) return; var J=jobs; jobs=[];
-    var x=0, y=0, rh=0, aw=0;                                   // shelf packing: left to right, a new row when the width runs out
-    J.forEach(function(j){ if(x+j.w>MAXW){ x=0; y+=rh; rh=0; } j.x=x; j.y=y; x+=j.w; rh=Math.max(rh,j.h); aw=Math.max(aw,x); });
-    var ah=y+rh;
-    // resizing a WebGL canvas reallocates its buffers (35-70 ms), so it is sized once up front and only ever grows, to a power of two
-    var p2=function(v){ var q=1; while(q<v) q*=2; return q; };
-    if(c.width<aw||c.height<ah){ c.width=Math.max(c.width,p2(aw)); c.height=Math.max(c.height,p2(ah)); }
-    gl.viewport(0,0,c.width,c.height); gl.clear(gl.COLOR_BUFFER_BIT);
-    J.forEach(function(j){ var n=j.n;
-      gl.viewport(j.x,c.height-j.y-j.h,j.w,j.h);                // GL counts rows from the bottom
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,n.tex[0]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,n.tex[1]);
-      gl.uniform2f(uM,j.mx,j.my); gl.uniform1f(uT,j.t); gl.uniform1f(uP,j.ph); gl.uniform1f(uA,j.sw==null?1:j.sw); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); });
-    J.forEach(function(j){ var c2=j.dst.getContext("2d"); c2.clearRect(0,0,j.dst.width,j.dst.height); c2.drawImage(c,j.x,j.y,j.w,j.h,0,0,j.w,j.h); });
-  };
-  return ng;
-})();
+var NG=notePainter();
 // how each kind of note sits on the line. Plants grow on a stem and sway (the default). Resting things (pods, woods, resins,
 // powders) lie on the line, sit lower and do not sway. Add a note here only when it is not a plant.
 var NOTE_KIND={"blackcurrant":{rest:1, size:0.42}, "musk":{rest:1, size:0.42}, "bergamot":{rest:1, size:0.42}, "cedar":{rest:1, size:0.42},
@@ -735,7 +660,7 @@ function openPop(e){
   pop.i=sealJ; fillPop(sealJ); pop.goal=1; document.documentElement.classList.add("popgoal"); key="";
   if(SCENT) setTimeout(function(){ if(pop.goal===1) $("popX").focus({preventScroll:true}); },60);
 }
-function closePop(){ var was=pop.goal===1; readMore(0); voStop(); pop.goal=0; document.documentElement.classList.remove("popgoal"); if(was&&SCENT) $("explore").focus({preventScroll:true}); }
+function closePop(){ var was=pop.goal===1; readMore(0); LISTEN.stop(); pop.goal=0; document.documentElement.classList.remove("popgoal"); if(was&&SCENT) $("explore").focus({preventScroll:true}); }
 // (TJ, 6 Dec) every chevron, beside the big name or in the pop up, slides the whole page sideways onto the blend either side and
 // lands as it is now: pop up open stays open, shut stays shut. Nothing closes, sprays or reopens. A still of this page (scene,
 // glass, border, notes, bottle) slides out while the next page, already at rest, slides in beside it.
@@ -857,11 +782,6 @@ function ensureScentBar(){
 }
 if(SCENT) ensureScentBar();
 
-// helpers
-function cl(x){return x<0?0:x>1?1:x}
-function rng(t,a,b){return cl((t-a)/(b-a))}
-function ease(x){return x*x*(3-2*x)}
-function toward(v,goal,maxStep){return v<goal?Math.min(goal,v+maxStep):Math.max(goal,v-maxStep)}
 
 // scroll
 var cur=0, tgt=0, jumpTo=null;
@@ -1067,7 +987,6 @@ function wheelPick(i){ SK.cur=i; pageAddr(i); pillN.classList.toggle("idle",i<0)
   if(CTA.mode==="order"&&$("scentCta")&&i>=0) $("scentCta").setAttribute("data-wa",BL[i].n+" "+BL[i].name);
   if(NV.hold) NV.palW=i; else applyPal(i);   // (4 Dec) the bar keeps Home colours while Home is still on screen
   pillBtns.forEach(function(x,j){ x.classList.toggle("active",j===i); x.setAttribute("aria-pressed",j===i); whlCl[0][j].classList.toggle("active",j===i); whlCl[1][j].classList.toggle("active",j===i); }); placeTag(); whlCentre(i,true); }
-function rgbOf(h){ h=h.replace("#",""); return [0,2,4].map(function(k){return parseInt(h.substr(k,2),16)}); }
 function hexOf(c){ var m=c&&c.match(/\d+/g); return m?"#"+m.slice(0,3).map(function(v){return ("0"+(+v).toString(16)).slice(-2)}).join(""):null; }
 function applyPal(i){
   var pal=i>=0&&BL[i].nav, de=document.documentElement; de.classList.toggle("pal",!!pal); de.classList.toggle("pal2",!!(pal&&pal.tag)); de.classList.toggle("lite",!!(pal&&pal.light));
@@ -1146,143 +1065,11 @@ function ensureScentGlass(i){
 if(SCENT){ ensureScentGlass(START_J);
   var warmGlass=function(){ setTimeout(function(){ LG.warm(); },1000); };
   if(document.readyState==="complete") warmGlass(); else window.addEventListener("load",warmGlass,{once:true}); }   // the other labels, ready for the chevrons
-/* LIVE GLASS (16 Dec 2026, TJ): the scent bottle is drawn fresh each time it moves or the scene behind it does. The 3D bottle was
-   measured once: how each point of the glass bends what is behind it (glass-bend), and how much gets through, how thick the juice is,
-   the shine, and the outline (glass-layers). Here the real picture behind the bottle is bent through that, tinted by the juice, then the
-   shine, the printed label and the cap go on top. While the pop-up forms, the glass shows the frosted panel instead. */
-var LG=(function(){
-  var gl=null, cv=null, prog, U={}, ready=0, dead=false, tex={}, labels={}, sc=mk(2,2), bl=mk(2,2), grid=null, done="", capC=mk(320,413), capKey="", comp=mk(2,2), shC=mk(2,2), compKey="", compI=-1, compMeta=null, pendingKey="", pendingId=0, TN=window.__glass||{};
-  var JUICE=SDATA.map(function(s){ return s.juice; }), BODY=SDATA.map(function(s){ return s.body; });   // share of light left after the thickest part, and the juice colours TJ approved (src/data/scents.json)
-  /* each scent set by eye against its own picture: how much the juice glows, how warm that glow is, how much the view through it is lifted,
-     how soft that view is, how strongly the juice colours it, how deep the glow colour is, and
-     (when the picture is very dark) how much of the glow is kept in front of the pop-up, which is far lighter;
-     last, how soft the view through the clear glass is, for a dark shape close by that would bend into a hard block */
-  var PGLOW={"ruby-oba":2.3,"oud-panga":1.9,"tamu-orchard":1.25};   // phones: a darker part of the picture stands behind these, so the juice glows more
-  var TUNE={"ruby-oba":[.56,1,.9,9,1,2.2],"sabo-silk":[.10,0,.35,20,1,2.2],"oud-panga":[.5,0,.8,12,.62,1.15],"timbila-truffle-royale":[1.5,.45,1.6,12,.62,1.2,.42],"omeya-dew":[.42,.55,.5,14,.72,1.35],"velvet-zawadi":[.58,.7,.5,34,1,1.4,.75,16],"tamu-orchard":[.95,1.15,.55,18,.8,1.3,.6]}, TUNE0=[.5,1,.6,12,1,2.2];
-  var VS="#version 300 es\nin vec2 p;out vec2 q;void main(){q=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
-  var FS=["#version 300 es","precision highp float;in vec2 q;out vec4 o;",
-   "uniform sampler2D bend,lay,lab,scn,blr;uniform vec4 pic;uniform vec2 scr;uniform vec3 juice,body,amL,amR;uniform float v,shine,glow,warm,lift,soft,deep,clr;",
-   "vec3 lin(vec3 c){return pow(c,vec3(2.2));}",
-   "vec2 bTap(ivec2 p,int hw,int hh){p=clamp(p,ivec2(0),ivec2(hw-1,hh-1));vec2 hi=texelFetch(bend,p,0).rg*255.;vec2 lo=texelFetch(bend,p+ivec2(hw,0),0).rg*255.;return (hi*16.+lo/16.)/4095.;}",
-   "vec2 bendAt(vec2 uv){ivec2 sz=textureSize(bend,0);int hw=sz.x/2,hh=sz.y;vec2 fc=clamp(uv,0.,1.)*vec2(float(hw),float(hh))-.5;vec2 f=fract(fc);ivec2 p0=ivec2(floor(fc));return mix(mix(bTap(p0,hw,hh),bTap(p0+ivec2(1,0),hw,hh),f.x),mix(bTap(p0+ivec2(0,1),hw,hh),bTap(p0+ivec2(1,1),hw,hh),f.x),f.y);}",
-   "float L(float n){return texture(lay,vec2((n+clamp(q.x,.004,.996))/5.,q.y)).r;}",
-   "vec3 behind(vec2 s,float l){vec2 t=s/scr;vec3 c=textureLod(scn,t,l).rgb,b=texture(blr,t).rgb;",
-   " return lin(mix(c,b,v));}",
-   "void main(){float m=L(4.);if(m<.004){o=vec4(0.);return;}",
-   " vec2 b=bendAt(q);float T=L(0.);T*=T;T=mix(pow(T,1.7),T,smoothstep(.8,.95,T));float a=L(1.);a*=a;float d=L(2.)*1.25;float s=L(3.);s*=s;",
-   " vec2 w=(b-.5)*.4;float ya=.063*(1.-.8791)+w.y*.8791;",        /* metres on the wall behind, as the camera sees them */
-   " vec2 p=pic.xy+pic.zw*vec2(.5+w.x*.8791/.112*633./377.,.5-ya/.112);",
-   /* the juice smears what is behind it into a soft wash; the clear glass around it stays sharp */
-   " float jz=clamp(d,0.,1.),sf=smoothstep(.15,.75,d);float sr=mix(clr,soft,sf);vec2 fx=vec2(sr)*pic.w/633.;float lo=log2(max(1.,pic.w/633.*sr*float(textureSize(scn,0).x)/scr.x));vec3 S=behind(p,lo)*2.;",
-   " for(int n=0;n<8;n++){float r=float(n)*.7854;S+=behind(p+fx*vec2(cos(r),sin(r))*(n%2==0?1.:.55),lo);}S/=10.;",
-   " vec3 am=lin(mix(amL,amR,smoothstep(.15,.85,q.x))),J=pow(juice,vec3(d));",
-   " vec3 c=S*T*J*(1.+lift*jz)+am*a*.9*(1.-.75*jz)*J+am*(1.-T)*.06;",
-   " float ed=smoothstep(.22,.32,abs(q.x-.5))*(1.-jz*.6);",
-   " float g=max(am.r,max(am.g,am.b))+.02;vec3 tint=mix(vec3(1.),am/g,.4);",
-   /* a soft glow in the juice, like the card a photographer stands behind a bottle: it shows the juice's own colour and lets the black print read */
-   /* clear liquid: light gathers low in the middle and the colour deepens to the sides and under the surface */
-   " vec2 gp=(q-vec2(.5,.72))/vec2(.20,.31);float gr=exp(-dot(gp,gp)),hx=abs(q.x-.5)/.30;",
-   " c*=mix(1.,1.-.62*smoothstep(.5,1.,hx)-.22*smoothstep(.55,.36,q.y),jz);",
-   " c+=pow(lin(body),vec3(deep))*mix(vec3(1.),vec3(1.1,.9,.74),warm)*mix(vec3(1.),tint,.4)*jz*glow*(.10*(1.-smoothstep(.35,.95,hx))+1.05*gr)*(.6+.4*sqrt(min(g,1.)));",
-   " float y1=smoothstep(.37,.43,q.y)*(1.-smoothstep(.76,.82,q.y));",
-   " c+=tint*y1*jz*(.62*smoothstep(.015,.006,abs(q.x-.268))+.16*smoothstep(.034,.0,abs(q.x-.292))+.12*smoothstep(.022,.0,abs(q.x-.728)))*shine;",
-   " c+=tint*(s*.05+smoothstep(.42,1.,s)*1.)*shine;",
-   " c+=mix(vec3(1.),tint,.5)*a*a*(.08+.5*ed)*step(.24,q.y)*(.35+.65*sqrt(min(g,1.)))*shine;",
-   " float ink=min(1.,pow(texture(lab,q,-.6).r,.6)*1.15);c=mix(c,vec3(.002),ink);",
-   " c=pow(clamp(c,0.,1.),vec3(1./2.2));o=vec4(c*m,m);}"].join("\n");
-  function im(u,f){ var i=new Image(); i.decoding="async"; i.onload=function(){ try{ f(i); }catch(e){ dead=true; } key=""; bDrawn=""; }; i.onerror=function(){ dead=true; key=""; }; i.src=A("img/"+u); }
-  function T(n,wrap){ var t=tex[n]=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,wrap||gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,wrap||gl.CLAMP_TO_EDGE]].forEach(function(a){ gl.texParameteri(gl.TEXTURE_2D,a[0],a[1]); }); return t; }
-  function mip(){ gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); }
-  function init(){
-    cv=document.createElement("canvas"); gl=cv.getContext("webgl2",{alpha:true,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true}); if(!gl){ dead=true; return; }
-    cv.addEventListener("webglcontextlost",function(){ dead=true; doneI=-1; compKey=""; compI=-1; compMeta=null; pendingKey=""; pendingId++; key=""; bDrawn=""; });
-    prog=gl.createProgram(); [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]].forEach(function(a){ var s=gl.createShader(a[0]); gl.shaderSource(s,a[1]); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); gl.attachShader(prog,s); });
-    gl.linkProgram(prog); if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){ dead=true; return; } gl.useProgram(prog);
-    var b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW); var p=gl.getAttribLocation(prog,"p"); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);
-    ["bend","lay","lab","scn","blr","pic","scr","juice","body","amL","amR","v","shine","glow","warm","lift","soft","deep","clr"].forEach(function(n){ U[n]=gl.getUniformLocation(prog,n); });
-    ["bend","lay","lab","scn","blr"].forEach(function(n,k){ gl.uniform1i(U[n],k); });
-    T("scn",gl.MIRRORED_REPEAT); T("blr",gl.MIRRORED_REPEAT);
-    im("glass-bend.webp",function(i){    // two halves side by side: unpacked on the GPU in bendAt() so the main thread never loops over pixels
-      T("bend"); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,i); ready++; });
-    im("glass-layers.webp",function(i){ T("lay"); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,i); mip(); ready++; });
-  }
-  function label(i){ if(labels[i]===undefined){ labels[i]=0; im("glass-label-"+SLUGS[i]+".webp",function(m){ labels[i]=T("lab"+i); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,m); mip(); }); } return labels[i]; }
-  function put(n,c){ gl.bindTexture(gl.TEXTURE_2D,tex[n]); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c); }
-  var sceneAsk="", doneI=-1;
-  function scene(i){                          // the picture behind, sharp and as the frosted panel shows it
-    var ps=PS[i]; if(!ps||!SC[i].width||SC[i].width<3) return false; var k=i+"|"+ps.done, veil=getComputedStyle(document.documentElement).getPropertyValue("--veil"); k+=veil; if(k===done) return true;
-    // (23 Dec 2026) the copy and the light grid read the scene back from the GPU (50-150 ms on a phone): done in its own task, not in the frame.
-    // Meanwhile the glass goes on showing the copy it has of this same scene: the scene moves with the mouse (and phone tilt) by a few
-    // pixels, so the key changes on most frames, and waiting for each new copy left frames with no bottle at all (it blinked).
-    // Only a scene the glass has no copy of yet (the first one, or another scent) is waited for.
-    if(sceneAsk!==k){ sceneAsk=k; setTimeout(function(){ if(sceneAsk===k && !dead && SC[i] && SC[i].width>=3){ sceneBuild(i,k,veil); key=""; bDrawn=""; } },0); }
-    return doneI===i; }
-  function sceneBuild(i,k,veil){
-    var f=Math.min(1,(mq.matches?900:1400)/Math.max(W,H)), w=Math.round(W*f), h=Math.round(H*f);
-    if(sc.width!==w||sc.height!==h){ sc.width=w; sc.height=h; } var x=sc.getContext("2d"); x.drawImage(SC[i],0,0,w,h); put("scn",sc); mip();
-    var bw=Math.max(24,Math.round(W/10)), bh=Math.max(24,Math.round(H/10)); bl.width=bw; bl.height=bh; x=bl.getContext("2d"); x.imageSmoothingQuality="high";
-    if(FILTER_OK){ x.filter="blur(1.6px)"; x.drawImage(sc,-2,-2,bw+4,bh+4); x.filter="none"; } else { var m=mk(Math.max(8,bw>>2),Math.max(8,bh>>2)); m.getContext("2d").drawImage(sc,0,0,m.width,m.height); x.drawImage(m,0,0,bw,bh); }
-    x.fillStyle=veil||"rgba(255,248,232,.42)"; x.fillRect(0,0,bw,bh); put("blr",bl);
-    if(!grid||grid.k!==i+"|"+W+"|"+H+veil){ var g=mk(16,10), y=g.getContext("2d",{willReadFrequently:true}); y.imageSmoothingQuality="high"; y.drawImage(bl,0,0,16,10); grid={k:i+"|"+W+"|"+H+veil,p:y.getImageData(0,0,16,10).data};   // frosted light
-      y.drawImage(sc,0,0,bw,bh,0,0,1,1); var z=mk(48,30), zx=z.getContext("2d"); zx.imageSmoothingQuality="high"; zx.drawImage(sc,0,0,48,30); y.drawImage(z,0,0,16,10); grid.s=y.getImageData(0,0,16,10).data; }
-    done=k; doneI=i; return true; }
-  function light(x,y,v){ var gx=Math.max(0,Math.min(14.99,x/W*16-.5)), gy=Math.max(0,Math.min(8.99,y/H*10-.5)), a=gx|0, b=gy|0, fx=gx-a, fy=gy-b, r=[0,0,0];
-    for(var c=0;c<3;c++) [[0,0],[1,0],[0,1],[1,1]].forEach(function(q){ var n=((b+q[1])*16+a+q[0])*4+c; r[c]+=(q[0]?fx:1-fx)*(q[1]?fy:1-fy)*(grid.s[n]*(1-v)+grid.p[n]*v)/255; }); return r; }
-  function bakeComp(srcImg,meta){
-    var S=0.25, pad=meta.pad, bw=meta.bw, bh=meta.bh, k=meta.k, tr=meta.tr, pw=meta.pw, ph=meta.ph, cw2=meta.cw2;
-    shC.width=Math.max(8,Math.ceil(bw*tr*S)); shC.height=Math.max(8,Math.ceil(bh*tr*S));
-    var sx=shC.getContext("2d"); sx.setTransform(tr*S,0,0,tr*S,0,0); sx.clearRect(0,0,bw,bh);
-    var off=bw+40; sx.shadowColor="rgba("+meta.sk+","+(.62*meta.sh).toFixed(3)+")"; sx.shadowBlur=ph*.13*tr*S; sx.shadowOffsetX=off*tr*S; sx.shadowOffsetY=ph*.03*tr*S;
-    sx.drawImage(capC,pad+377*k*.344-off,pad+633*k*.035,cw2,cw2*413/320);
-    var g=meta.src;                             // the part of the glass canvas this bottle was drawn in (it is larger, see draw)
-    sx.drawImage(srcImg,g[0],g[1],g[2],g[3],pad+38.8*k-off,pad+41.8*k,pw,ph);
-    comp.width=Math.max(2,Math.ceil(bw*tr)); comp.height=Math.max(2,Math.ceil(bh*tr));
-    var cx2=comp.getContext("2d"); cx2.setTransform(tr,0,0,tr,0,0); cx2.clearRect(0,0,bw,bh); cx2.imageSmoothingEnabled=true; cx2.imageSmoothingQuality="high";
-    cx2.drawImage(shC,0,0,bw,bh);
-    cx2.drawImage(srcImg,g[0],g[1],g[2],g[3],pad+38.8*k,pad+41.8*k,pw,ph);
-    compKey=meta.ck; compI=meta.i; compMeta={pad:pad,bw:bw,bh:bh};
-  }
-  return {draw:function(ctx,bx,by,k,i,dy){   // bx, by, k: resting spot and scale of the 377 x 633 bottle; dy: optional arrival offset (reuses cached glass + shadow)
-      if(dead) return false; if(!gl) init(); if(dead) return false; var lb=label(i); if(ready<2||!lb||!ok(SCAP)) return false; if(!scene(i)) return false;
-      var K=k*.7913, px=bx+38.8*k, py=by+41.8*k, pw=377*K, ph=633*K, tr=ctx.getTransform().a||1;
-      var on=pop.t>0.0005&&pop.i===i, v=on?ease(rng(pop.t,0.86,1)):0;
-      var pad=Math.ceil(ph*0.26), bw=377*k+2*pad, bh=633*k+2*pad;
-      var ck=[i,done,Math.round(bx*2),Math.round(by*2),k.toFixed(4),tr.toFixed(2),v.toFixed(3)].join("|");
-      if(ck!==compKey && pendingKey!==ck && (!pendingKey || compI!==i)){
-        var cw=Math.min(1000,Math.max(60,Math.round(pw*tr*1.6))), ch=Math.round(cw*633/377);
-        // (23 Dec 2026) resizing a WebGL canvas reallocates it (35-70 ms): while the bottle grows or shrinks (the pop-up on computers)
-        // that happened every frame. The canvas only grows now, to a power of two, and the bottle is drawn in its lower left corner.
-        var p2=function(v){ var q=64; while(q<v) q*=2; return q; };
-        if(cv.width<cw||cv.height<ch){ cv.width=Math.max(cv.width,p2(cw)); cv.height=Math.max(cv.height,p2(ch)); } gl.viewport(0,0,cw,ch);
-        var cy=py+ph*.6, wL=light(px-pw*.3,cy,v), wR=light(px+pw*1.3,cy,v);
-        ["bend","lay"].forEach(function(n,q){ gl.activeTexture(gl.TEXTURE0+q); gl.bindTexture(gl.TEXTURE_2D,tex[n]); });
-        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,lb); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D,tex.scn); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D,tex.blr); gl.activeTexture(gl.TEXTURE5);
-        gl.uniform4f(U.pic,px,py,pw,ph); gl.uniform2f(U.scr,W,H); gl.uniform3fv(U.juice,JUICE[i].map(function(c){return Math.max(.0008,c)})); gl.uniform3fv(U.amL,wL); gl.uniform3fv(U.amR,wR);
-        gl.uniform3fv(U.body,rgbOf(BODY[i]).map(function(c){return c/255})); gl.uniform1f(U.v,v); gl.uniform1f(U.shine,TN.shine||1); var tu=TUNE[SLUGS[i]]||TUNE0; gl.uniform1f(U.glow,tu[0]*((1-v)*(W/H<0.9&&PGLOW[SLUGS[i]]||1)+v*(tu[6]||1))); gl.uniform1f(U.warm,tu[1]); gl.uniform1f(U.lift,tu[2]); gl.uniform1f(U.soft,tu[3]); gl.uniform1f(U.deep,tu[5]); gl.uniform1f(U.clr,tu[7]||.6); gl.uniform3fv(U.juice,JUICE[i].map(function(c){return Math.pow(Math.max(.0008,c),tu[4])}));
-        gl.drawArrays(gl.TRIANGLES,0,3); gl.flush();
-        // the cap takes on the scene's light: a little of its colour overall, and each side from what stands beside it
-        var kk=[wL,wR].map(function(c){return c.map(function(q){return Math.round(q*40)}).join()}).join("|");
-        if(kk!==capKey){ capKey=kk; var x=capC.getContext("2d"); x.globalCompositeOperation="copy"; x.drawImage(SCAP,0,0,320,413);
-          var f=function(c,a){ var m=Math.max(c[0],c[1],c[2],.05); return "rgb("+c.map(function(q){return Math.round(255*(1-a+a*q/m))}).join()+")"; }, G=x.createLinearGradient(0,0,320,0); G.addColorStop(0,f(wL,.38)); G.addColorStop(1,f(wR,.38));
-          x.globalCompositeOperation="multiply"; x.fillStyle=G; x.fillRect(0,0,320,413);
-          G=x.createLinearGradient(0,0,320,0); var g=function(c,a){ return "rgba("+c.map(function(q){return Math.round(255*q)}).join()+","+a+")"; }; G.addColorStop(0,g(wL,.26)); G.addColorStop(.2,g(wL,0)); G.addColorStop(.8,g(wR,0)); G.addColorStop(1,g(wR,.26));
-          x.globalCompositeOperation="screen"; x.fillStyle=G; x.fillRect(0,0,320,413);
-          x.globalCompositeOperation="destination-in"; x.drawImage(SCAP,0,0,320,413); }
-        var cw2=377*k*.306, lm=(wL[0]+wR[0])*.15+(wL[1]+wR[1])*.295+(wL[2]+wR[2])*.055, sh=(1-.45*v)*(1-.62*Math.min(1,Math.max(0,(lm-.12)/.4))), sk=[0,1,2].map(function(q){return Math.round(255*.28*(wL[q]+wR[q])/2)}).join();
-        var meta={ck:ck,i:i,pad:pad,bw:bw,bh:bh,k:k,tr:tr,pw:pw,ph:ph,cw2:cw2,sk:sk,sh:sh,src:[0,cv.height-ch,cw,ch]};
-        var myId=++pendingId; pendingKey=ck;
-        setTimeout(function(){
-          if(myId!==pendingId||dead) return;
-          pendingKey=""; bakeComp(cv,meta); key=""; bDrawn="";
-        },0);
-      }
-      if(compMeta && compI===i){
-        ctx.drawImage(comp,bx-pad,by+(dy||0)-pad,bw,bh);
-        return true;
-      }
-      return false; }, cap:capC, off:function(){ return dead; }, prep:function(i){ if(!dead){ if(!gl) init(); if(!dead&&i>=0) label(i); } }, warm:function(){ if(gl&&!dead) SLUGS.forEach(function(x,i){ label(i); }); }};
-})();
+var LG=liveGlass({scents:SDATA, url:A, phone:mq, get W(){ return W; }, get H(){ return H; },
+  scene:function(i){ return PS[i] && SC[i].width>=3 ? {pic:SC[i], done:PS[i].done} : null; },   // the finished picture behind the bottle
+  cap:function(){ return ok(SCAP) ? SCAP : null; },
+  frosted:function(i){ return pop.t>0.0005&&pop.i===i ? ease(rng(pop.t,0.86,1)) : 0; },        // how far the pop-up's frosted panel stands behind it, 0 to 1
+  redraw:function(){ key=""; bDrawn=""; }});
 var GSTAT={drawn:0,missed:0,waiting:0};
 function drawRealBottle(ctx,x,y,w,h,lift,i){   // lift: 0 the cap sits on the bottle, 1 it is lifted clear; i: which scent
   if(!ok(SCAP)) return false;

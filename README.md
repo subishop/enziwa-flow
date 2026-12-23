@@ -107,7 +107,7 @@ The browser code: each script with the style file of the same name. The build mi
 | File | What it is |
 |---|---|
 | `site.js`, `site.css` | Shared by every page: the side menu, the one call to action setting (`CTA`), the WhatsApp round button on phones, the Home logo that shrinks into the header, the offer pop-up (`offerPop`), and `noindex` on `github.io` or `workers.dev` hosts. |
-| `scenes.js`, `scenes.css` | The scene engine for the scent pages, about 1,520 lines. Its parts are in `src/scripts/scenes/` (so far `name-outlines.js`, the scent names as drawings); the build joins them into one file. Scent facts come from `scents.json` and picture framing from `src/data/scene-frames.mjs`; its own `SCENE` table holds only the look (colours, name style). |
+| `scenes.js`, `scenes.css` | The scene engine for the scent pages, about 1,300 lines. Its parts are in `src/scripts/scenes/`: `live-glass.js` (the glass bottle and its per-scent tuning), `note-painter.js` (the moving note pictures), `listen.js` (the Listen button and the length of each recording), `name-outlines.js` (the scent names as drawings) and `util.js` (small shared helpers). The build joins them into one file. Scent facts come from `scents.json` and picture framing from `src/data/scene-frames.mjs`; its own `SCENE` table holds only the look (colours, name style). |
 | `framing.js` | Where each scent's picture and name sit on a screen: sums only, shared by `scenes.js`, `grid.js` and `hero.js`. |
 | `hero.js`, `hero.css` | The Home hero: the couple clip, the spray and the name. Its part `src/scripts/hero/apple-couple.js` plays the couple on iPhone and Safari. |
 | `quiz.js`, `quiz.css` | The quiz and the join form. |
