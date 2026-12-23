@@ -1,0 +1,35 @@
+# ENZIWA staging: the test copy of the site on Cloudflare (23 Dec 2026). Deploy with: npm run deploy:staging
+# Same code, files and rules as priority-list-wrangler.toml (tests/test_staging_config.mjs fails if they drift apart), but its own
+# empty database, no houseofenziwa.com address, no timer, and no RESEND_KEY, so it never sends an email or touches a real customer.
+# Never add a secret here or to enziwa-staging. Use made-up names and numbers when you test a sign up.
+name = "enziwa-staging"
+account_id = "cdc84dc1084d96e31ebc16f9529189cc"   # the account with the live site, so it cannot go to another account you are logged in to
+main = "priority-list-worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/stop", "/desk", "/desk/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "enziwa-staging-priority-list"
+database_id = "5c9293bb-35f7-4834-b72f-a797a9c2b45f"
+migrations_dir = "../migrations"
+
+[[ratelimits]]
+name = "JOIN_LIMIT"
+namespace_id = "1002"
+simple = { limit = 10, period = 60 }
+
+[vars]
+SITE = "https://enziwa-staging.tunjibamgbola.workers.dev"   # only used in emails, which staging never sends
+MAIL_FROM = "ENZIWA staging <contact@houseofenziwa.com>"
+MAIL_REPLY = "contact@houseofenziwa.com"
+OFFER_MESSAGES = "off"
+
+[observability]
+enabled = true

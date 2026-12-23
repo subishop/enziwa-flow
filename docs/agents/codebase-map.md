@@ -75,6 +75,10 @@ Follow the list for your kind of change. Every item in it is a place the change 
 - Test locally with `npm run demo` or `PARITY_ONLY=worker node tests/parity/suite.mjs` (both run `wrangler d1 migrations apply DB --local`).
 - Before pushing a release with a new migration to `live`, a person checks pending migrations (`npx wrangler d1 migrations list enziwa-priority-list --remote --config tools/priority-list-wrangler.toml`) and applies them (`npx wrangler d1 migrations apply enziwa-priority-list --remote --config tools/priority-list-wrangler.toml`).
 
+**The Worker config**
+- `tools/priority-list-wrangler.toml` is live, `tools/staging-wrangler.toml` is the test site. A new binding, route or compatibility date goes in both; `tests/test_staging_config.mjs` fails if they drift. Staging keeps its own database, and never gets a route, a timer or a secret.
+- `npm run deploy:staging`, then `npm run check:site -- https://enziwa-staging.tunjibamgbola.workers.dev`. Never deploy the live config by hand.
+
 ## Known rough edges
 
 The open bugs and observations are in README section 9, "Known issues and open items". Check there before changing joins or emails.

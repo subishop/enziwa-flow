@@ -31,7 +31,7 @@ jobs:
       - run: npm run build
       # wrangler --dry-run: bundles the worker, uploads nothing
       - run: npm run check:worker
-      - run: node --test tests/test_sql_sync.mjs tests/test_scent_sync.mjs tests/test_framing.mjs tests/test_pages_sync.mjs tests/test_asset_versions.mjs tests/test_release_tag.mjs
+      - run: node --test tests/test_sql_sync.mjs tests/test_staging_config.mjs tests/test_scent_sync.mjs tests/test_framing.mjs tests/test_pages_sync.mjs tests/test_asset_versions.mjs tests/test_release_tag.mjs
       # the read-only site check (npm run check:site) against a fake local site; needs Chromium
       - run: npx playwright install --with-deps chromium
       - run: node --test tests/test_site_check.mjs

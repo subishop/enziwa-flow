@@ -44,7 +44,7 @@ The pages are built by Astro (static output, nothing rendered per request) from 
 | Thing | Value |
 |---|---|
 | Live site | https://houseofenziwa.com |
-| Test site | None. Try changes locally with `npm run demo`: the whole site, the real Worker, a local database, and an email sink that prints every email. GitHub Pages is still switched on for `main` but shows 404, because `main` now holds source code; TJ can switch it off in the repo's Settings → Pages. |
+| Test site | https://enziwa-staging.tunjibamgbola.workers.dev, a separate Worker (`enziwa-staging`) with its own database. It has no email key, so it sends nothing. `npm run deploy:staging` puts your current copy there (needs a Cloudflare login); use made-up names and numbers. The `/desk` sign-in needs email, so test that locally. Before that, try changes locally with `npm run demo`: the whole site, the real Worker, a local database, and an email sink that prints every email. GitHub Pages is still switched on for `main` but shows 404, because `main` now holds source code; TJ can switch it off in the repo's Settings → Pages. |
 | Repo | `subishop/enziwa-flow` on GitHub (public) |
 | Branch `main` | TJ's working branch. Everything released comes from here. Pushing it deploys nothing. |
 | Branch `astro` | Rannie's working branch. It reaches `main` through a pull request merged with "Create a merge commit". |
@@ -129,6 +129,7 @@ Picture groups in `public/img/`. Rule from the owner: new pictures are made else
 |---|---|
 | `priority-list-worker.js` | The Cloudflare Worker (section 6). |
 | `priority-list-wrangler.toml` | Worker config: name, assets folder (`../dist`), run-first routes, D1 binding and `migrations_dir` (`../migrations`), rate limit, cron, variables. |
+| `staging-wrangler.toml` | Config of the test site `enziwa-staging`. `tests/test_staging_config.mjs` keeps it in step with the live config and away from live data. |
 | `local_demo.mjs` | `npm run demo`. |
 | `site_check.mjs` | `npm run check:site -- <address>`: a read-only health check of a running site (every page, sitemap, robots, cache header, console errors, `/desk`). |
 | `next_release_tag.mjs` | Computes the next dated GitHub Release tag (`vYYYY.MM.DD`, or `.2`, `.3` on same-day repeats) for `.github/workflows/live-release.yml`. |
