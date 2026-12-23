@@ -1,6 +1,6 @@
 /**
  * Build-time guard asserting that every scent in `src/data/scents.json` stays
- * in sync across the hand-maintained tables in `public/assets/scenes.js`
+ * in sync across the hand-maintained tables in `src/scripts/scenes.js`
  * (`SCENE`), `src/data/scene-frames.mjs` (`SCENE_FRAMES`), `src/pages/find-your-scent/index.astro`
  * (`STATEMENTS`), and `tests/parity/tap-flash.mjs` (`WHEEL`), and that each frame's
  * name size matches the name outline (`WORDS`) scenes.js draws.
@@ -43,7 +43,7 @@ export function verifyScentSync({ scents, scenesSource, sceneFrames, quizSource,
 
   const sceneBlock = extractBlock(scenesSource, /var\s+SCENE\s*=\s*\{/, /\r?\n\};/, "scenes.js SCENE");
   const sceneSlugs = [...sceneBlock.matchAll(/^\s{2}"([a-z0-9-]+)"\s*:/gm)].map((m) => m[1]);
-  assertSameSet(sceneSlugs, expectedSlugs, "public/assets/scenes.js SCENE");
+  assertSameSet(sceneSlugs, expectedSlugs, "src/scripts/scenes.js SCENE");
 
   assertSameSet(Object.keys(sceneFrames), expectedSlugs, "src/data/scene-frames.mjs SCENE_FRAMES");
   const words = new Map(
@@ -80,7 +80,7 @@ export function verifyScentSync({ scents, scenesSource, sceneFrames, quizSource,
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const scents = JSON.parse(fs.readFileSync(path.join(repoRoot, "src", "data", "scents.json"), "utf8"));
-  const scenesSource = fs.readFileSync(path.join(repoRoot, "public", "assets", "scenes.js"), "utf8");
+  const scenesSource = fs.readFileSync(path.join(repoRoot, "src", "scripts", "scenes.js"), "utf8");
   const quizSource = fs.readFileSync(path.join(repoRoot, "src", "pages", "find-your-scent", "index.astro"), "utf8");
   const tapFlashSource = fs.readFileSync(path.join(repoRoot, "tests", "parity", "tap-flash.mjs"), "utf8");
   const { count } = verifyScentSync({ scents, scenesSource, sceneFrames: SCENE_FRAMES, quizSource, tapFlashSource });

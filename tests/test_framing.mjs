@@ -1,4 +1,4 @@
-/** Where every scent's picture and name land, over many screens: the promises public/assets/framing.js makes (TJ's rules, in its comments). */
+/** Where every scent's picture and name land, over many screens: the promises src/scripts/framing.js makes (TJ's rules, in its comments). */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -10,7 +10,7 @@ import { SCENE_FRAMES } from "../src/data/scene-frames.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const context = vm.createContext({ window: {} });
-vm.runInContext(fs.readFileSync(path.join(repoRoot, "public", "assets", "framing.js"), "utf8"), context);
+vm.runInContext(fs.readFileSync(path.join(repoRoot, "src", "scripts", "framing.js"), "utf8"), context);
 const framing = context.window.ENZ.framing;
 
 const SCREENS = [[360, 640], [390, 844], [412, 915], [768, 1024], [820, 1180], [1024, 768], [1280, 800], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440]];

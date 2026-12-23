@@ -33,8 +33,8 @@ test("computeAssetState hashes leaf assets and cascades image edits into referen
     writeFile(path.join(pub, "img", "offer-sabo-silk.webp"), "offer-desk");
     writeFile(path.join(pub, "img", "offer-sabo-silk-phone.webp"), "offer-phone");
     writeFile(path.join(pub, "assets", "share-home.jpg"), "seo-share");
-    writeFile(path.join(pub, "assets", "site.css"), ".logo{mask:url(logo.svg)} .bg{background:url(../img/bg.webp)}");
-    writeFile(path.join(pub, "assets", "grid.css"), ".g{background:url(../img/bg.webp)}");
+    writeFile(path.join(dir, "src", "styles", "site.css"), ".logo{mask:url(logo.svg)} .bg{background:url(../img/bg.webp)}");
+    writeFile(path.join(dir, "src", "styles", "grid.css"), ".g{background:url(../img/bg.webp)}");
 
     const before = computeAssetState(pub);
     assert.match(before.hashes["assets/logo.svg"], /^[0-9a-f]{8}$/);
@@ -52,11 +52,15 @@ test("computeAssetState hashes leaf assets and cascades image edits into referen
       `.logo{mask:url(logo.svg?v=${after.hashes["assets/logo.svg"]})} .bg{background:url(../img/bg.webp?v=${after.hashes["img/bg.webp"]})}`
     );
 
-    writeFile(path.join(pub, "assets", "site.js"), "/* comment */\nfunction greet(name) { return 'hi ' + name; }\n");
+    writeFile(path.join(dir, "src", "scripts", "site.js"), "/* comment */\nfunction greet(name) { return 'hi ' + name; }\n");
     const min = computeAssetState(pub, { minify: true });
     assert.ok(min.rewrittenJs["assets/site.js"].length < 55, "JS should be minified when minify: true");
     assert.equal(min.hashes["assets/site.js"], sha256Short(min.rewrittenJs["assets/site.js"]));
     assert.ok(!min.rewrittenCss["assets/site.css"].includes(" .bg"), "CSS should be minified when minify: true");
+    const misplaced = path.join(pub, "assets", "stray.js");
+    writeFile(misplaced, "var a;");
+    assert.throws(() => computeAssetState(pub), /stray\.js.*src\/scripts/, "code left in public/assets/ must be refused");
+    fs.rmSync(misplaced);
     assert.match(min.rewrittenCss["assets/site.css"], new RegExp(`logo\\.svg\\?v=${min.hashes["assets/logo.svg"]}`));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -92,7 +96,7 @@ test("rewriteCssUrls preserves comments, handles quotes/data URIs, and rejects m
   );
 });
 
-test("assetVersionsIntegration dev middleware serves rewritten CSS", () => {
+test("assetVersionsIntegration dev middleware serves rewritten CSS and the scripts", () => {
   const integration = assetVersionsIntegration();
   let middleware;
   integration.hooks["astro:server:setup"]({
@@ -132,6 +136,12 @@ test("assetVersionsIntegration dev middleware serves rewritten CSS", () => {
   assert.match(headers["content-type"], /text\/css/);
   assert.match(body, /url\(logo\.svg\?v=[0-9a-f]{8}\)/);
   assert.match(body, /url\(\.\.\/img\/hero-pattern\.webp\?v=[0-9a-f]{8}\)/);
+
+  const res = { setHeader: (k, v) => { headers[k.toLowerCase()] = v; }, end: (chunk) => { body = chunk || ""; } };
+  middleware({ method: "GET", url: "/assets/site.js" }, res, () => { calledNext = true; });
+  assert.equal(calledNext, false);
+  assert.match(headers["content-type"], /text\/javascript/);
+  assert.equal(body, fs.readFileSync(path.join(repoRoot, "src", "scripts", "site.js"), "utf8"));
 });
 
 test("verifySourceAssets passes on the repo and catches manual ?v= and missing files", () => {

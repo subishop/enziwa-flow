@@ -278,7 +278,7 @@
     // if the page is in a hidden tab the frames never run: go on by the clock
     setTimeout(function(){ if(cur===st && !st.done && (!st.t0 || performance.now()-st.t0>=T.total)) go(); },T.total+2500);
   }
-  /* The scent page's first screen picture, placed by the same sums as the page (assets/framing.js), at rest and with no pointer.
+  /* The scent page's first screen picture, placed by the same sums as the page (framing.js), at rest and with no pointer.
      The name, bottle and buttons are the page's own. */
   function framePicture(d,pre,W,H,dp){
     var FR=ENZ.framing, shape=FR.shape(W,H), s=d[shape], a=(shape==="tall"&&d.at)||d.a;

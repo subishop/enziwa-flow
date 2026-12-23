@@ -10,7 +10,7 @@ import { verifyScentSync } from "../tools/check_scent_sync.mjs";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const real = {
   scents: JSON.parse(fs.readFileSync(path.join(repoRoot, "src", "data", "scents.json"), "utf8")),
-  scenesSource: fs.readFileSync(path.join(repoRoot, "public", "assets", "scenes.js"), "utf8"),
+  scenesSource: fs.readFileSync(path.join(repoRoot, "src", "scripts", "scenes.js"), "utf8"),
   sceneFrames: SCENE_FRAMES,
   quizSource: fs.readFileSync(path.join(repoRoot, "src", "pages", "find-your-scent", "index.astro"), "utf8"),
   tapFlashSource: fs.readFileSync(path.join(repoRoot, "tests", "parity", "tap-flash.mjs"), "utf8"),

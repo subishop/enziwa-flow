@@ -35,7 +35,7 @@ The site does four jobs for the business:
 
 Behind it there is one small Cloudflare Worker that saves the list, sends the welcome email and a "money off" email a day later, and serves TJ's private sales page at `/desk`. There is no shop and no payments on the site. Orders are taken on WhatsApp.
 
-The pages are built by Astro (static output, nothing rendered per request) from `src/`; the behaviour is plain JavaScript in `public/assets/`, loaded as is. Live since 20 Dec 2026.
+The pages are built by Astro (static output, nothing rendered per request) from `src/`; the behaviour is plain JavaScript in `src/scripts/`, published under `/assets/`. Live since 20 Dec 2026.
 
 ---
 
@@ -75,7 +75,7 @@ Diagram A (at the start of section 4) shows how the services connect. `docs/agen
 | Path | What it is |
 |---|---|
 | `src/` | What Astro builds the pages from (below). |
-| `public/` | Copied into the site as is: scripts, styles, pictures, sounds, and the serving rules (below). |
+| `public/` | Copied into the site as is: pictures, sounds, fonts, icons, and the serving rules (below). No code. |
 | `dist/` | The built site. **Generated** by `npm run build`, not in git. This is what Cloudflare serves. |
 | `migrations/` | Numbered D1 SQL migrations (baseline `0001_initial.sql`), configured via `migrations_dir = "../migrations"` in `tools/priority-list-wrangler.toml`. |
 | `tools/` | The Worker's config, and helper scripts (below). |
@@ -99,17 +99,24 @@ Diagram A (at the start of section 4) shows how the services connect. `docs/agen
 | `worker/priority-list-worker.js` | The API: sign ups, emails, `/stop` and `/desk` (section 6). Runs on Cloudflare, never in the browser. Its config stays in `tools/`, because Cloudflare's deploy command names it there. |
 | `layouts/BaseLayout.astro`, `components/` | The shared page frame: head and SEO tags (`SeoHead`), top bar and menu (`TopbarAndMenu`), the Collection grid markup. |
 
+### `src/scripts/` and `src/styles/`
+
+The browser code: each script with the style file of the same name. The build minifies them and publishes them as `/assets/<name>`, so pages and scripts refer to `assets/site.js`, not to the source folder.
+
+| File | What it is |
+|---|---|
+| `site.js`, `site.css` | Shared by every page: the side menu, the one call to action setting (`CTA`), the WhatsApp round button on phones, the Home logo that shrinks into the header, the offer pop-up (`offerPop`), and `noindex` on `github.io` or `workers.dev` hosts. |
+| `scenes.js`, `scenes.css` | The scene engine for the scent pages, about 1,530 lines. Scent facts come from `scents.json` and picture framing from `src/data/scene-frames.mjs`; its own `SCENE` table holds only the look (colours, name style). |
+| `framing.js` | Where each scent's picture and name sit on a screen: sums only, shared by `scenes.js`, `grid.js` and `hero.js`. |
+| `hero.js`, `hero.css` | The Home hero: the couple clip, the spray and the name. |
+| `quiz.js`, `quiz.css` | The quiz and the join form. |
+| `grid.js`, `grid.css` | The Collection grid, the Home "frame dive" scroll effect, and the tap on a bottle into a scent page. |
+
 ### `public/`
 
 | Path | What it is |
 |---|---|
-| `assets/site.js`, `site.css` | Shared by every page: the side menu, the one call to action setting (`CTA`), the WhatsApp round button on phones, the Home logo that shrinks into the header, the offer pop-up (`offerPop`), and `noindex` on `github.io` or `workers.dev` hosts. |
-| `assets/scenes.js`, `scenes.css` | The scene engine for the scent pages, about 1,530 lines. Scent facts come from `scents.json` and picture framing from `src/data/scene-frames.mjs`; its own `SCENE` table holds only the look (colours, name style). |
-| `assets/framing.js` | Where each scent's picture and name sit on a screen: sums only, shared by `scenes.js`, `grid.js` and `hero.js`. |
-| `assets/hero.js`, `hero.css` | The Home hero: the couple clip, the spray and the name. |
-| `assets/quiz.js`, `quiz.css` | The quiz and the join form. |
-| `assets/grid.js`, `grid.css` | The Collection grid, the Home "frame dive" scroll effect, and the tap on a bottle into a scent page. |
-| `assets/` (other) | Logos and icons, email logos, `share-*.jpg` link previews (jpg on purpose, for WhatsApp and Facebook), `voice-<slug>.mp3` and `our-own-story.mp3`. |
+| `assets/` | Logos and icons, email logos, `share-*.jpg` link previews (jpg on purpose, for WhatsApp and Facebook), `voice-<slug>.mp3` and `our-own-story.mp3`. |
 | `img/` | All pictures, flat (see the groups below). |
 | `_headers` | Browsers keep `/img/*` and `/assets/*` for a year (a changed file gets a new `?v=` tag, so it is fetched at once). Share pictures, icons and email logos are kept for one hour. Pages are always checked. |
 | `_redirects` | Old addresses: `/quiz` and `/quiz/` to `/find-your-scent/`, `/privacy.html` and `/terms.html` to their folders. |
@@ -215,7 +222,7 @@ flowchart TD
 
 ### The cache tag rule
 
-* Cache tags are automatic: `tools/asset_versions.mjs` hashes every runtime file in `public/img/` and `public/assets/` into `?v=<8-char sha256>`.
+* Cache tags are automatic: `tools/asset_versions.mjs` hashes every runtime file in `public/img/`, `public/assets/`, `src/scripts/` and `src/styles/` into `?v=<8-char sha256>`.
 * Astro templates stamp HTML URLs directly, an integration in `astro.config.mjs` rewrites CSS `url(...)` references and cascades image/SVG changes into the stylesheet's own hash, and `BaseLayout.astro` inlines `window.ENZ_ASSETS` so vanilla scripts resolve URLs through `ENZ.url()`.
 * Never write `?v=` by hand. `npm run build` fails on manual `?v=` tags, missing referenced files, or stale hashes in `dist/`. SEO and email URLs (`share-*.jpg`, `icon-*.png`, `email-logo-*.png`, JSON-LD bottle) stay untagged.
 
@@ -247,7 +254,7 @@ flowchart TD
 
 *Caption: what a visitor sees from arrival to booking, and which emails follow. Joiners without the quiz get a welcome email that invites them to the quiz, and no money off email.*
 
-### 5.1 The pop-up (`offerPop` in `public/assets/site.js`)
+### 5.1 The pop-up (`offerPop` in `src/scripts/site.js`)
 
 * Shows once, after **20 seconds** (`WAIT`) of the visitor looking around, then not again for **14 days** (`REST`). The time of the last showing is kept in `localStorage` under `enziwa-offer`.
 * Never shown on `/find-your-scent/`, `/privacy/` or `/terms/`. Never shown if `localStorage` has `enziwa-joined` (set after a successful join).
@@ -530,7 +537,7 @@ One row per person. `phone`, `email_key`, `code` and `token` are each unique.
 Please do not "clean these up" blindly. Most were tuned by eye against phone and desktop screenshots with TJ, over many rounds. The code comments carry the history; read them first.
 
 * **Scene layers (`src/data/scene-frames.mjs`).** Each scent page is a stack, back to front: a sky picture, the scent name drawn as frosted glass, and a foreground picture. On desktop, `wide` holds `fg` (a cut out of the people, so the name passes behind their heads) and numbers such as `headW`, `keepR`, `midX`, `zoomW`, `headGap`, `fgd`. These say where the heads are, which edge of the picture must stay in frame, and how far the foreground moves. `tall` is the portrait phone version. Where there is no cut out, `fg` is left out. The sky pictures are named in `scents.json`. The numbers match the pictures exactly, so changing a picture's size or crop breaks the framing. Most entries carry a dated comment from TJ explaining the choice.
-* **Placing and parallax (`public/assets/framing.js`).** The one copy of the sums that place a picture and its name on a screen, including the layer depths (`DEPTH = {sky:0.15, word:0.4, fg:1}`) and `NAMEBOX` (where the name sits as a share of the scene). The scent page, the Collection tap reveal and Home's name all use it. `tests/test_framing.mjs` checks the results on many screen sizes.
+* **Placing and parallax (`src/scripts/framing.js`).** The one copy of the sums that place a picture and its name on a screen, including the layer depths (`DEPTH = {sky:0.15, word:0.4, fg:1}`) and `NAMEBOX` (where the name sits as a share of the scene). The scent page, the Collection tap reveal and Home's name all use it. `tests/test_framing.mjs` checks the results on many screen sizes.
 * **Name outlines (`WORDS`).** The scent names are not live text. They are SVG outlines drawn from TJ's own font (made with fontTools, with extra tracking), so no font file loads. Changing a scent's name means producing a new outline. (I also saw an entry for "MAWIMBI NIGHTS" that no current scent uses.)
 * **Sprite sheets (`img/sheet-*.webp`).** About 450 single frames were packed into 12 sheets on 15 Nov 2026 because each file from Kampala took around a second to start. On 19 Dec 2026 the 8 old 3D bottle sheets (`sheet-b*`, `sheet-ob*`) were retired to `archive/img` (Home shows only the hero and scent pages draw the WebGL glass bottle), leaving the 4 mist and mask sheets. Their cell sizes (427 x 240 for mist, 214 x 240 for masks), the columns per row and the frame counts (`SQ`) are hard coded and must match how the sheets were cut. `tools/make_sheets.py` makes them, but the single source frames are not in this repo. The mist and reveal sheets are one shared test clip (`CLIPK` is `k8` for every scent).
 * **Load queue.** `qload` fetches pictures three at a time, lowest priority number first, with one retry. The numbers are tuned so the first screen arrives before the rest. Do not replace it with plain `<img>` loading without testing on slow mobile data.
@@ -538,7 +545,7 @@ Please do not "clean these up" blindly. Most were tuned by eye against phone and
 * **Home hero.** The couple video is fetched whole and turned into a blob so the breath animation can show any frame at once. Apple WebKit (Safari, and every browser on iPhone and iPad) cannot draw the clip's VP9 transparency, so `hero.js` skips fetching it there and the couple stay as the still picture (`APPLE_WEBKIT` / `COUPLE_CLIP`). The couple box is scaled 1.53 and dropped 29.5 percent of the screen by comment, and the breath timing (`PER`, 9.4 s) drives the spray, the sprayer puff and the couple together.
 * **The frame dive (`grid.js`).** The Collection panel rises over the pinned hero as you scroll. Its length `D` is shared with the logo in `site.js` (`ENZ.frameD`), so the logo settling into the header and the panel filling the screen are one move. The track height comes from `grid.css` (`html.frame-on`). Reduced motion turns it off.
 * **Glass bottle (WebGL).** The tap and the quiz bottle bend the picture behind through a glass map (`glass-layers.webp`, `glass-bend.webp`). It is the most fragile part and it is untested on old phones.
-* **Quiz page.** The questions and form are in `public/assets/quiz.js`; its pictures are `img/quiz-*.webp`. The pattern is turned into a faint pressed look on a canvas (`makeWall`).
+* **Quiz page.** The questions and form are in `src/scripts/quiz.js`; its pictures are `img/quiz-*.webp`. The pattern is turned into a faint pressed look on a canvas (`makeWall`).
 * **Scent numbers.** The scents keep their numbers in the wider catalogue (2, 3, 13, 31, 34, 36, 37). `SLUG` in `site.js` maps number to page, and old links like `/#13` are redirected by a script in `src/pages/index.astro`. **Public addresses are permanent: never rename a folder or slug.** Links with these addresses have been sent in WhatsApp messages and search results.
 * **Duplicated numbers.** Scent codes, names and colours have one home, `scents.json`. The price (100,000) is in `PRICE` in `src/data/site.ts`, in the terms page text and in the pop-up and Home copy. The 5K and 20K rules appear in the SQL view, the Worker (`MOST`), the emails, the pop-up and the privacy and terms pages. Change one and check the rest.
 
