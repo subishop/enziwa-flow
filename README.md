@@ -50,6 +50,7 @@ The pages are built by Astro (static output, nothing rendered per request) from 
 | Branch `astro` | Rannie's working branch. It reaches `main` through a pull request merged with "Create a merge commit". |
 | Branch `live` | Production: every push deploys. Only a person releases it, from `main` (section 4). |
 | Hosting (live) | One Cloudflare Worker named `enziwa`. It serves the built `dist/` folder as static assets and runs the Worker code first only for `/api/*`, `/stop`, `/desk` and `/desk/*`. |
+| Staging | https://enziwa-staging.tunjibamgbola.workers.dev, its own Worker (`enziwa-staging`) and test database. Every push to `main` updates it (Workers Builds: production branch `main`, build `npm ci && npm run build`, deploy `npx wrangler deploy -c tools/staging-wrangler.toml`, preview builds off; set up 23 Dec 2026). To try `astro` there first: `npm run deploy:staging`; the next push to `main` replaces it. A new file in `migrations/` also needs `npm run deploy:staging`, because the automatic build does not run migrations. |
 | Deploys | Cloudflare Workers Builds, connected to this repo, production branch `live`, root `/`. Build command `npm ci && npm run build`; deploy command `npx wrangler deploy -c tools/priority-list-wrangler.toml`; version command `npx wrangler versions upload -c tools/priority-list-wrangler.toml`. Node 22, from `.node-version`. Builds for non-production branches are off. The Production and Previews Base tabs share these settings. Static files and Worker code go out together; nobody deploys from a laptop. |
 | Build token | "Workers Builds - 2026-12-20 19:27", made by Rannie on 20 Dec 2026 after the old one turned out deleted. It belongs to Rannie's Cloudflare login: if that login loses access, builds fail until someone makes a new one (`enziwa` → Settings → Builds → API token → Create new token). |
 | Domain | houseofenziwa.com. Registered at Namecheap. DNS has been on Cloudflare since 17 Dec 2026. |
@@ -108,7 +109,7 @@ The browser code: each script with the style file of the same name. The build mi
 | `site.js`, `site.css` | Shared by every page: the side menu, the one call to action setting (`CTA`), the WhatsApp round button on phones, the Home logo that shrinks into the header, the offer pop-up (`offerPop`), and `noindex` on `github.io` or `workers.dev` hosts. |
 | `scenes.js`, `scenes.css` | The scene engine for the scent pages, about 1,520 lines. Its parts are in `src/scripts/scenes/` (so far `name-outlines.js`, the scent names as drawings); the build joins them into one file. Scent facts come from `scents.json` and picture framing from `src/data/scene-frames.mjs`; its own `SCENE` table holds only the look (colours, name style). |
 | `framing.js` | Where each scent's picture and name sit on a screen: sums only, shared by `scenes.js`, `grid.js` and `hero.js`. |
-| `hero.js`, `hero.css` | The Home hero: the couple clip, the spray and the name. |
+| `hero.js`, `hero.css` | The Home hero: the couple clip, the spray and the name. Its part `src/scripts/hero/apple-couple.js` plays the couple on iPhone and Safari. |
 | `quiz.js`, `quiz.css` | The quiz and the join form. |
 | `grid.js`, `grid.css` | The Collection grid, the Home "frame dive" scroll effect, and the tap on a bottle into a scent page. |
 
@@ -129,7 +130,7 @@ Picture groups in `public/img/`. Rule from the owner: new pictures are made else
 * `sheet-*.webp`: sprite sheets (spray mist, reveal masks). See section 8.
 * `collection-*.webp`, `tile-*.webp`, `scent-bottle-*.webp`, `glass-*.webp`: the Collection grid, tap animation and the glass bottle effects.
 * `offer-sabo-silk.webp`, `offer-sabo-silk-phone.webp`: the pop-up pictures.
-* `couple-breath.webm`, `couple-still.webp`: the Home hero clip and its still.
+* `couple-breath.webm`, `couple-breath-mobile.webm`, `couple-still.webp`: the Home hero clip (computer, phone) and its still. `couple-breath-apple.mp4`: the same clip for iPhone and Safari, made by `tools/make_apple_couple.mjs`; a new couple clip needs all of them.
 
 ### `tools/`
 
@@ -542,7 +543,7 @@ Please do not "clean these up" blindly. Most were tuned by eye against phone and
 * **Sprite sheets (`img/sheet-*.webp`).** About 450 single frames were packed into 12 sheets on 15 Nov 2026 because each file from Kampala took around a second to start. On 19 Dec 2026 the 8 old 3D bottle sheets (`sheet-b*`, `sheet-ob*`) were retired to `archive/img` (Home shows only the hero and scent pages draw the WebGL glass bottle), leaving the 4 mist and mask sheets. Their cell sizes (427 x 240 for mist, 214 x 240 for masks), the columns per row and the frame counts (`SQ`) are hard coded and must match how the sheets were cut. `tools/make_sheets.py` makes them, but the single source frames are not in this repo. The mist and reveal sheets are one shared test clip (`CLIPK` is `k8` for every scent).
 * **Load queue.** `qload` fetches pictures three at a time, lowest priority number first, with one retry. The numbers are tuned so the first screen arrives before the rest. Do not replace it with plain `<img>` loading without testing on slow mobile data.
 * **Hand placed note groups (`NOTE_PLACE`).** In each scent's notes pop-up on desktop, a group of three "resting" notes is placed by hand: `x` (offset from the group centre), `y` (height off the baseline), `s` (size), `z` (stacking) and sometimes `r` (tilt). `NOTE_KIND` sets which notes are plants (they sway) and which rest on the line, and each note's size. Per the git log these positions were matched to TJ's Photoshop layouts.
-* **Home hero.** The couple video is fetched whole and turned into a blob so the breath animation can show any frame at once. Apple WebKit (Safari, and every browser on iPhone and iPad) cannot draw the clip's VP9 transparency, so `hero.js` skips fetching it there and the couple stay as the still picture (`APPLE_WEBKIT` / `COUPLE_CLIP`). The couple box is scaled 1.53 and dropped 29.5 percent of the screen by comment, and the breath timing (`PER`, 9.4 s) drives the spray, the sprayer puff and the couple together.
+* **Home hero.** The couple video is fetched whole and turned into a blob so the breath animation can show any frame at once. Apple WebKit (Safari, and every browser on iPhone and iPad) cannot draw the clip's VP9 transparency, so there `hero.js` fetches `couple-breath-apple.mp4` instead: the couple on the left half, their outline on the right, put together on a canvas by `src/scripts/hero/apple-couple.js` (23 Dec 2026). The still stays if that fails, with Reduce Motion, and in Low Power Mode until the first touch. Keep loading it whole: Cloudflare does not send files in pieces, which iPhones need to play a video by its address. Test: `tests/test_apple_couple.mjs`, also with `APPLE_ENGINE=webkit`. The couple box is scaled 1.53 and dropped 29.5 percent of the screen by comment, and the breath timing (`PER`, 9.4 s) drives the spray, the sprayer puff and the couple together.
 * **The frame dive (`grid.js`).** The Collection panel rises over the pinned hero as you scroll. Its length `D` is shared with the logo in `site.js` (`ENZ.frameD`), so the logo settling into the header and the panel filling the screen are one move. The track height comes from `grid.css` (`html.frame-on`). Reduced motion turns it off.
 * **Glass bottle (WebGL).** The tap and the quiz bottle bend the picture behind through a glass map (`glass-layers.webp`, `glass-bend.webp`). It is the most fragile part and it is untested on old phones.
 * **Quiz page.** The questions and form are in `src/scripts/quiz.js`; its pictures are `img/quiz-*.webp`. The pattern is turned into a faint pressed look on a canvas (`makeWall`).
@@ -557,7 +558,7 @@ From the owner's notes:
 
 * ~~**Home page weight** (was about 15 MB).~~ Measured on the live site 23 Dec 2026, first load with no scrolling: about 1.1 MB on a phone, 2.6 MB on a computer (1.7 MB of it `couple-breath.webm`).
 * ~~**Scent pages weight** (was about 11 MB each).~~ Sabo Silk, 23 Dec 2026: about 0.8 MB on a phone, 1.3 MB on a computer.
-* **Safari and iPhone.** The couple `webm` has no transparency on iPhone and Safari.
+* ~~**Safari and iPhone.** The couple `webm` has no transparency on iPhone and Safari.~~ They get their own clip since 23 Dec 2026 (see Home hero above).
 * ~~**Joiners without the quiz get no emails.**~~ Done 20 Dec 2026: they get a welcome email that invites the quiz.
 * **WhatsApp automation is asleep** (no `YCLOUD_KEY`), until the business is registered or a spare number is used.
 * ~~No end to end test of a real sign up on the live site.~~ Done 20 Dec 2026: Rannie's real quiz sign up got the welcome email in the Gmail Inbox within minutes.

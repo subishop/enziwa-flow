@@ -1,3 +1,4 @@
+import { appleCouple } from "./hero/apple-couple.js";   // the build joins the parts in hero/ into this one file
 /* ENZIWA Home hero engine: runs only on data-page="home" so Home does not wait for scenes.js. */
 (function(){
   var body=document.body;
@@ -13,8 +14,9 @@
   var APPLE_WEBKIT=/AppleWebKit\//.test(UA) && !/Chrome\/|Chromium\/|Edg\/|OPR\/|Android/.test(UA);
   var SAVE_DATA=!!(navigator.connection && navigator.connection.saveData);
   var INIT_MOB=(window.innerWidth/window.innerHeight<0.9) || mq.matches;
-  var COUPLE_CLIP=!APPLE_WEBKIT && !SAVE_DATA;
-  var COUPLE_SRC=COUPLE_CLIP ? A(INIT_MOB ? "img/couple-breath-mobile.webm" : "img/couple-breath.webm") : "";
+  var COUPLE_CLIP=!SAVE_DATA && !(APPLE_WEBKIT && RM);   // less motion: the still, on Apple with no download
+  var COUPLE_SRC=COUPLE_CLIP ? A(APPLE_WEBKIT ? "img/couple-breath-apple.mp4" : INIT_MOB ? "img/couple-breath-mobile.webm" : "img/couple-breath.webm") : "";
+  var APPLE_COUPLE=null;   // set once its clip has loaded
 
   /* Home's name is sized like Omeya Dew's (src/data/scene-frames.mjs, through window.ENZ_SCENTS) */
   var OMEYA=window.ENZ_SCENTS.find(function(s){ return s.slug==="omeya-dew"; }).frame;
@@ -145,7 +147,8 @@
       if(T<4.3) return Math.min(T,4.0);
       return Math.min(9.04, 4.0417+(T-4.3));
     }
-    window.__coupleTime=function(){ var c=RM?0.5:(performance.now()-T0)/PER; return coupleTime(c-Math.floor(c)); };
+    function phaseNow(){ var c=RM?0.5:(performance.now()-T0)/PER; return c-Math.floor(c); }
+    window.__coupleTime=function(){ return coupleTime(phaseNow()); };
     function stream(ph){ var x=(ph+.1)%1; return x<.08 ? x/.08 : Math.exp(-(x-.08)*3.2); }
     function set(left,holeY,h,fx,fy){
       var w=h*AR, top=holeY-HY*h;
@@ -169,14 +172,15 @@
     function tick(now){
       if(!isHome()) return;
       requestAnimationFrame(tick);
-      if(document.hidden || hero.style.visibility==="hidden" || ENZ.heroFrozen || (window.scrollY||0)>=H){ last=now; return; }
+      if(document.hidden || hero.style.visibility==="hidden" || ENZ.heroFrozen || (window.scrollY||0)>=H){ last=now; if(APPLE_COUPLE) APPLE_COUPLE.pause(); return; }
       var dt=Math.min(.05,(now-(last||now))/1000); last=now;
       var c=RM?0.5:(now-T0)/PER, ph=c-Math.floor(c), b=breath(ph), s=stream(ph);
-      var cp=$("heroCouple"), cv2=$("coupleVid");
+      var cp=$("heroCouple"), cv2=APPLE_WEBKIT?null:$("coupleVid");
       if(cp){
         var pc=W/H>=0.9?[179,58.5]:[153,29.5];
         cp.style.transform="translate(0,"+(pc[1]*H/100).toFixed(1)+"px) scale("+(pc[0]/100)+")";
       }
+      if(APPLE_COUPLE) APPLE_COUPLE.tick();
       if(cv2 && cv2.readyState>=1 && !cv2.seeking){
         var vt=coupleTime(ph);
         if(Math.abs(cv2.currentTime-vt)>(W/H<0.9?0.055:0.035)) cv2.currentTime=vt;
@@ -198,7 +202,7 @@
       gl.uniform1i(U.pat,0); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); dirty=false;
     }
     requestAnimationFrame(tick);
-    return {set:set, AR:AR, HY:HY};
+    return {set:set, AR:AR, HY:HY, phase:phaseNow};
   })();
 
   function layoutHero(top,lh,lx,lw){
@@ -280,6 +284,7 @@
         var v=$("coupleVid"); if(!v) return;
         fetch(COUPLE_SRC,{priority:"low"}).then(function(r){ return r.blob(); }).then(function(b){
           if(!isHome()) return;
+          if(APPLE_WEBKIT){ APPLE_COUPLE=appleCouple($("heroCouple"),v,b,COUPLE_SRC,HS.phase); return; }
           v.src=URL.createObjectURL(b);
           v.addEventListener("loadeddata",function(){
             var t=window.__coupleTime ? window.__coupleTime() : 4.0;
