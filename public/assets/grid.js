@@ -98,7 +98,7 @@
   var T={lift:620, mist:430, total:1900};         // ms: cap lift length, mist starts, whole tap
   var MK={cols:15, cw:214, ch:240, n:75};          // reveal mask sheet (sheet-k8-m.webp): columns, cell, frames
   /* The first-screen scene of each scent page: the numbers scenes.js frames it with (src/data/scene-frames.mjs, through window.ENZ_SCENTS),
-     so the reveal lands on the same picture. framePicture below still repeats scenes.js's sums (buildScene, fitName, layerOff): change those together.
+     so the reveal lands on the same picture.
      a: name width / height (at: phones). */
   var SC={};
   (window.ENZ_SCENTS||[]).forEach(function(s){ var f=s.frame; if(!f) return;
@@ -134,9 +134,8 @@
   /* the scene pictures of the scent a tile opens: fetched as soon as a finger or pointer is on the tile, and again on the tap */
   var scn={};
   function slugOf(a){ var m=/scents\/([^\/]+)/.exec(a.getAttribute("href")||""); return m?m[1]:""; }
-  function tall(){ return innerWidth/innerHeight<0.9; }
-  function scenePre(slug){
-    var d=SC[slug]; if(!d) return null; var shape=tall()?"tall":"wide", k=slug+"|"+shape;
+    function scenePre(slug){
+    var d=SC[slug]; if(!d) return null; var shape=ENZ.framing.shape(innerWidth,innerHeight), k=slug+"|"+shape;
     if(!scn[k]){ var s=d[shape], o={sky:new Image(),fg:s.fg?new Image():null};
       o.sky.fetchPriority="high"; o.sky.src=A(s.sky); dec(o.sky); if(o.fg){ o.fg.fetchPriority="high"; o.fg.src=A(s.fg); dec(o.fg); }
       scn[k]=o; }
@@ -279,36 +278,15 @@
     // if the page is in a hidden tab the frames never run: go on by the clock
     setTimeout(function(){ if(cur===st && !st.done && (!st.t0 || performance.now()-st.t0>=T.total)) go(); },T.total+2500);
   }
-  /* The scent page's first screen picture, drawn the same way scenes.js (buildScene, fitName, layerOff) frames it at rest: same cover size,
-     same slide (heads under the name, couple centred, people kept in frame), same small resting offsets. The name, bottle and buttons are the page's own. */
+  /* The scent page's first screen picture, placed by the same sums as the page (assets/framing.js), at rest and with no pointer.
+     The name, bottle and buttons are the page's own. */
   function framePicture(d,pre,W,H,dp){
-    var shape=tall()?"tall":"wide", s=d[shape], mob=shape==="tall";
-    var base=H*(mob?0.43:0.60), capT=H*(mob?0.03:0.04), Ls=(base-capT)/(436-50), Ly=base-436*Ls;     // the bottle's place on the scent page
-    var clr=mob?56:64, a=(mob&&d.at?d.at:d.a), ar=a[0]/a[1];
-    var pw=W*1.08, ph=pw*s.h/s.w; if(ph<H*1.08){ ph=H*1.08; pw=ph*s.w/s.h; }
-    var ps={w:pw,h:ph,y0:null,x0:null,nw:null,ny:null};
-    if(s.head && mob){ var want=Ly+436*Ls+14; ph=Math.max(W*1.08*s.h/s.w,want/s.head,(H-want)/(1-s.head))*(s.zoom||1); pw=ph*s.w/s.h; ps.w=pw; ps.h=ph; ps.y0=want-s.head*ph; }
-    var y0f=function(){ return ps.y0!=null?ps.y0:(H-ps.h)/2; };
-    // fitName: the name sits above the bottle's cap and keeps clear of Home and About
-    var lim=Ly+178*Ls-12, nw=0.66*ps.w;
-    if(mob){ nw=Math.min(nw,W-36); var pt=Math.max(104,H*0.13); if(pt>clr+30) lim=Math.min(lim,pt-8); }
-    var band=lim-clr;
-    if(band>=20){ nw=Math.min(nw,band*ar); var nh=nw/ar, y=Math.max(y0f()+0.09*ps.h,clr); ps.nw=nw; ps.ny=Math.max(clr,Math.min(y,lim-nh)); }
-    if(s.headW && !mob){
-      if(s.zoomW){ ps.w*=s.zoomW; ps.h*=s.zoomW; }
-      var nY=ps.ny!=null?ps.ny:Math.max(0,clr), nW=ps.nw||0.66*ps.w, nb=nY+nW/ar+28, wantW=Math.max(nb,H*0.3);
-      if(s.headGap!=null) wantW=nb-28+s.headGap;
-      ps.y0=Math.min(0,Math.max(H-ps.h,wantW-s.headW*ps.h));
-    }
-    if(s.midX) ps.x0=Math.min(0,Math.max(W-ps.w,W/2-s.midX*ps.w));
-    if(s.keepR){ var kl=W-16-s.keepR*ps.w; if((W-ps.w)/2>kl) ps.x0=Math.max(W-ps.w+1,kl); }
-    var x0=ps.x0!=null?ps.x0:(W-ps.w)/2, y0=y0f();
-    // resting offsets: scenes.js layerOff at the rest point (u 0.49, parallax 0.67, no pointer), kept inside the spare edge
-    function off(dd){ var al=0.67, lt=-x0-1, rt=x0+ps.w-W-1, up=-y0-1, dn=y0+ps.h-H-1, oy=(0.5-0.49)*ps.h*0.06*dd*al*2;
-      return Math.max(-Math.max(0,dn),Math.min(Math.max(0,up),oy)); }
+    var FR=ENZ.framing, shape=FR.shape(W,H), s=d[shape], a=(shape==="tall"&&d.at)||d.a;
+    var ps=FR.place(s,{w:a[0],h:a[1]},W,H), x0=FR.left(ps,W), y0=FR.top(ps,H);
+    function off(depth){ return FR.drift(ps,W,H,FR.REST_U,depth,FR.PARALLAX)[1]; }
     var c=document.createElement("canvas"); c.width=Math.round(W*dp); c.height=Math.round(H*dp); var x=c.getContext("2d"); x.setTransform(dp,0,0,dp,0,0);
-    x.drawImage(pix(pre.sky),x0,y0+off(0.15),ps.w,ps.h);
-    if(pre.fg) x.drawImage(pix(pre.fg),x0,y0+off(s.fgd!=null?s.fgd:1),ps.w,ps.h);
+    x.drawImage(pix(pre.sky),x0,y0+off(FR.DEPTH.sky),ps.w,ps.h);
+    if(pre.fg) x.drawImage(pix(pre.fg),x0,y0+off(s.fgd!=null?s.fgd:FR.DEPTH.fg),ps.w,ps.h);
     return c;
   }
   function setFrame(el,i){

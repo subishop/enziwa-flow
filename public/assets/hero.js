@@ -18,8 +18,7 @@
 
   /* Home's name is sized like Omeya Dew's (src/data/scene-frames.mjs, through window.ENZ_SCENTS) */
   var OMEYA=window.ENZ_SCENTS.find(function(s){ return s.slug==="omeya-dew"; }).frame;
-  var OMEYA_WIDE=OMEYA.wide, OMEYA_TALL=OMEYA.tall, OMEYA_WORD={w:OMEYA.nameBox[0], h:OMEYA.nameBox[1]};
-  var SPARE=1.08, NAMEBOX={x:0.17, y:0.09, w:0.66}, DEPTH_WORD=0.4, PAR=0.67, NAVCLR=56;
+  var OMEYA_WORD={w:OMEYA.nameBox[0], h:OMEYA.nameBox[1]}, FR=ENZ.framing;
   var W=1, H=1;
 
   function isHome(){ return document.body.getAttribute("data-page")==="home"; }
@@ -28,13 +27,6 @@
     H=stage.clientHeight || window.innerHeight;
     track.style.height=H+"px";
   }
-  function nameY(y0, ph){ return Math.max(y0+NAMEBOX.y*ph, NAVCLR); }
-  function layerOffY(ph, u, d){
-    var a=RM?0:PAR, y0=(H-ph)/2, up=-y0-1, dn=y0+ph-H-1;
-    var oy=(0.5-u)*ph*0.06*d*a*2;
-    return Math.max(-Math.max(0,dn), Math.min(Math.max(0,up), oy));
-  }
-
   var HS=(function(){
     var SET={emb:.09, sc:.94, sm:.54, sp:.77, ang:35, rip:.40, rf:1.4, lo:.26, hi:.28, plu:.9, gr:.02}, SM_PHONE=.98;
     var cv=$("heroSpray"), sp=$("heroSprayer"), T0=performance.now(), PER=9367, last=0, Fd=0, Rs=0, Pf=0;
@@ -253,11 +245,10 @@
   }
 
   function sizeHero(){
-    var wd=hero.querySelector(".word"), city=$("heroCity"), s=(W/H<0.9)?OMEYA_TALL:OMEYA_WIDE;
+    var wd=hero.querySelector(".word"), city=$("heroCity"), ps=FR.cover(OMEYA[FR.shape(W,H)],W,H);
     if(!wd || !city) return;
-    var pw=W*SPARE, ph=pw*s.h/s.w; if(ph<H*SPARE){ ph=H*SPARE; pw=ph*s.w/s.h; }
-    var k=NAMEBOX.w*pw/OMEYA_WORD.w, lh=OMEYA_WORD.h*k, owy=layerOffY(ph,0,DEPTH_WORD);
-    var top=nameY((H-ph)/2,ph)+owy; if(W/H<0.9) top-=Math.min(24,H*0.028);
+    var k=FR.NAMEBOX.w*ps.w/OMEYA_WORD.w, lh=OMEYA_WORD.h*k, owy=FR.drift(ps,W,H,0,FR.DEPTH.word,RM?0:FR.PARALLAX)[1];
+    var top=Math.max(FR.top(ps,H)+FR.NAMEBOX.y*ps.h,FR.NAVCLR)+owy; if(W/H<0.9) top-=Math.min(24,H*0.028);
     var lw=lh*817.72/197, lx=(W-lw)/2+lw*0.03;
     function placeLogo(h){
       var w=h*817.72/197, x=(W-w)/2+w*0.03, ci=w*0.045, cw=w-2*ci;

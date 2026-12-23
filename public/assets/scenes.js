@@ -134,7 +134,8 @@ var SEG=4, START=1, TOTAL=START+SEG*BL.length; // in stage heights
 var H=1, W=1, dpr=1;
 
 // assets in img: bottle frames with a see-through background (b*), and per clip the mist filmed on black (w_, drawn with screen) and reveal masks (m_)
-var SQ={w:854, h:480, cx:427, base:436, capTop:50, capRest:178, nozY:220, spin:30, lift:27, down:21, out:30, mist:150, mask:75};
+var FR=ENZ.framing;   // where the pictures and names sit (assets/framing.js)
+var SQ={w:854, h:480, cx:FR.BOTTLE.cx, base:FR.BOTTLE.base, capTop:FR.BOTTLE.capTop, capRest:FR.BOTTLE.capRest, nozY:220, spin:30, lift:27, down:21, out:30, mist:150, mask:75};
 var CLIPK=BL.map(function(){return "k8"});   // which black clip each blend uses (one test clip for now)
 // scene layer images, loaded per shape of screen (wide or tall) when first needed
 var LAY=BL.map(function(){return {}});
@@ -246,7 +247,7 @@ function placeTag(){   /* (TJ, 27 Nov, second pass) one box size and one spot fo
       w=Math.max(w,tg.offsetWidth); });
     if(w<=avail) break; }
   w=Math.min(w,avail);
-  var nb=0; BL.forEach(function(b,j){ var ps=PS[j], wd=wordOf(j); if(ps&&wd) nb=Math.max(nb,nameY(sceneY0(ps),ps.h,ps)+nameW(ps)*wd.h/wd.w); });
+  var nb=0; BL.forEach(function(b,j){ var ps=PS[j], wd=wordOf(j); if(ps&&wd) nb=Math.max(nb,nameY(ps)+nameW(ps)*wd.h/wd.w); });
   var x=W/2-w/2; if(x<colR || x+w>botL) x=(colR+botL)/2-w/2;
   /* (TJ, 27 Nov) one level line: the wheel's middle spot, the middle of the box and the middle of the bottle */
   var base=L.y+SQ.base*L.s, bh=(SQ.base-SQ.capRest)*L.s, cy=base-bh/2, P=bh/5, y=cy-TAGH/2, pn=$("pill");
@@ -265,9 +266,7 @@ function size(){
   H=stage.clientHeight; W=stage.clientWidth;
   track.style.height=H+"px";   // tap only: no scroll length
   dpr=Math.min(window.devicePixelRatio||1,1.5);
-  var mob=W/H<0.9, base=H*(mob?0.43:0.60), capT=H*(mob?0.03:0.04);   // upright screens (phones and portrait tablets) get the smaller bottle (TJ, 21 Nov)
-  var s=(base-capT)/(SQ.base-SQ.capTop);
-  L={s:s, x:W/2-SQ.cx*s, y:base-SQ.base*s, lift:0};
+  L=FR.bottle(W,H); L.lift=0;
   fitBottle();
   if(!freeScroll()){
     fx.width=Math.round(W*dpr); fx.height=Math.round(H*dpr); fxm.width=fx.width; fxm.height=fx.height;
@@ -278,9 +277,6 @@ function size(){
   key=""; placeTag();
 }
 
-// placeholder scenes: rich gradient, soft glow behind the bottle, the two grey silhouettes
-var MAN=["M22 66 Q60 54 98 66 L104 170 Q96 176 90 170 L86 110 L84 176 L34 176 L34 110 L30 170 Q24 176 16 170 Z","M36 174 L58 174 L56 296 L40 296 Z","M62 174 L84 174 L80 296 L64 296 Z"];
-var WOMAN=["M60 10 Q86 12 84 46 Q82 70 88 82 Q60 74 32 82 Q38 70 36 46 Q34 12 60 10 Z","M34 66 Q60 58 86 66 L94 150 Q88 156 82 150 L78 104 L106 232 L14 232 L42 104 L38 150 Q32 156 26 150 Z","M44 230 L56 230 L54 296 L44 296 Z","M64 230 L76 230 L76 296 L66 296 Z"];
 // blend names in capitals, set in TJ's Enziwa font and turned into outlines (fontTools, 60 units extra tracking), so no font file loads
 var WORDS={
   "OMEYA DEW":{w:5525,h:717,d:"M127.0 40.0Q85.0 40.0 56.5 68.5Q28.0 97.0 28.0 139.0V586.0Q28.0 628.0 56.5 656.5Q85.0 685.0 127.0 685.0H294.0Q336.0 685.0 364.5 656.5Q393.0 628.0 393.0 586.0V139.0Q393.0 97.0 364.5 68.5Q336.0 40.0 294.0 40.0H127.0ZM294.0 12.0Q320.0 12.0 343.0 22.0Q366.0 32.0 383.5 49.5Q401.0 67.0 411.0 90.0Q421.0 113.0 421.0 139.0V586.0Q421.0 612.0 411.0 635.0Q401.0 658.0 383.5 675.0Q366.0 692.0 343.0 702.0Q320.0 712.0 294.0 712.0H127.0Q101.0 712.0 77.5 702.0Q54.0 692.0 37.0 675.0Q20.0 658.0 10.0 635.0Q0.0 612.0 0.0 586.0V139.0Q0.0 113.0 10.0 90.0Q20.0 67.0 37.0 49.5Q54.0 32.0 77.5 22.0Q101.0 12.0 127.0 12.0ZM870.0 684.0H1054.0L962.0 454.0ZM556.0 712.0 826.0 1.0 963.0 369.0 1100.0 1.0 1370.0 712.0H1340.0L1099.0 98.0L979.0 411.0L1095.0 712.0H830.0L946.0 412.0L825.0 97.0L584.0 712.0ZM1536.0 293.0V387.0H1795.0V293.0ZM1850.0 12.0V41.0L1536.0 40.0V265.0H1823.0V415.0H1536.0V684.0L1851.0 685.0V712.0H1508.0V415.0V265.0V12.0H1509.0V11.0ZM2099.0 283.0H2297.0L2325.0 219.0H2071.0ZM1981.0 12.0 2059.0 191.0H2337.0L2415.0 12.0H2443.0L2325.0 311.0H2212.0V712.0H2184.0V311.0H2071.0L1953.0 12.0ZM2683.0 371.0H2898.0L2870.0 299.0H2712.0ZM2723.0 271.0H2859.0L2791.0 97.0ZM3061.0 712.0H3031.0L2909.0 399.0H2673.0L2551.0 712.0H2522.0L2792.0 0.0ZM3641.0 240.0Q3617.0 240.0 3595.5 249.0Q3574.0 258.0 3558.0 274.0Q3542.0 290.0 3533.0 311.5Q3524.0 333.0 3524.0 357.0Q3524.0 381.0 3533.0 402.5Q3542.0 424.0 3558.0 440.0Q3574.0 456.0 3595.5 465.0Q3617.0 474.0 3641.0 474.0H3653.0Q3657.0 474.0 3665.0 472.0Q3691.0 467.0 3711.5 451.5Q3732.0 436.0 3744.0 413.0Q3758.0 387.0 3758.0 357.0Q3758.0 340.0 3753.0 322.0Q3744.0 295.0 3724.0 275.0Q3699.0 251.0 3665.0 243.0Q3657.0 241.0 3653.0 241.0H3641.0ZM3655.0 214.0Q3681.0 217.0 3703.5 228.0Q3726.0 239.0 3743.5 256.5Q3761.0 274.0 3772.0 296.5Q3783.0 319.0 3786.0 345.0V360.0V375.0Q3783.0 401.0 3772.0 423.5Q3761.0 446.0 3743.5 463.5Q3726.0 481.0 3703.5 492.0Q3681.0 503.0 3655.0 506.0V685.0H3924.0Q3950.0 685.0 3972.5 675.0Q3995.0 665.0 4012.0 648.0Q4029.0 631.0 4039.0 608.5Q4049.0 586.0 4049.0 560.0V165.0Q4049.0 139.0 4039.0 116.5Q4029.0 94.0 4012.0 77.0Q3995.0 60.0 3972.5 50.0Q3950.0 40.0 3924.0 40.0H3655.0ZM3924.0 12.0Q3955.0 12.0 3983.0 24.0Q4011.0 36.0 4031.5 56.5Q4052.0 77.0 4064.0 105.0Q4076.0 133.0 4076.0 164.0V559.0Q4076.0 591.0 4064.0 618.5Q4052.0 646.0 4031.0 667.0Q4010.0 688.0 3982.0 700.0Q3954.0 712.0 3923.0 712.0H3626.0V506.0Q3599.0 503.0 3575.0 491.0Q3551.0 479.0 3533.5 459.5Q3516.0 440.0 3506.0 415.0Q3496.0 390.0 3496.0 362.0Q3496.0 334.0 3506.0 309.0Q3516.0 284.0 3533.5 264.5Q3551.0 245.0 3575.0 233.0Q3599.0 221.0 3626.0 218.0V12.0ZM4294.0 293.0V387.0H4553.0V293.0ZM4608.0 12.0V41.0L4294.0 40.0V265.0H4581.0V415.0H4294.0V684.0L4609.0 685.0V712.0H4266.0V415.0V265.0V12.0H4267.0V11.0ZM5025.0 42.0 5117.0 272.0 5209.0 42.0ZM4739.0 13.0 4980.0 622.0 5101.0 313.0 4985.0 13.0H5250.0L5134.0 314.0L5254.0 621.0L5495.0 12.0H5525.0L5255.0 717.0L5118.0 356.0L4981.0 717.0L4711.0 12.0Z"},
@@ -297,34 +293,16 @@ var WORDS={
 // The glass has no colour of its own: inside the letters sits a blurred, slightly lifted copy of the sky,
 // lined up with the sky behind it, plus a faint white sheen. TJ's settings (13 Nov 2026):
 // Visibility 78, Frost 60, Lightness 38, Parallax 67.
-var GLASS={op:0.78, blur:0.60*18, bright:1+0.38*0.25, white:0.38*0.35, par:0.67};
-var DEPTH={sky:0.15, word:0.4, fg:1};          // the sky barely moves, the name a little, the people and land most
-var NAMEBOX={x:0.17, y:0.09, w:0.66};          // where the name sits, as a share of the scene image (left, top, width)
-var SPARE=1.08;                                // scene image covers the screen with a little spare edge for the movement
+var GLASS={op:0.78, blur:0.60*18, bright:1+0.38*0.25, white:0.38*0.35};
+var DEPTH=FR.DEPTH, NAMEBOX=FR.NAMEBOX;
 var FILTER_OK=(function(){ try{ var t=mk(1,1).getContext("2d"); t.filter="blur(2px)"; return t.filter==="blur(2px)"; }catch(e){ return false; } })();
 var PS=BL.map(function(){return null});        // prepared layers per blend
-function shapeNow(){ return W/H<0.9 ? "tall" : "wide"; }
-var NAVCLR=56;   // Home and About end 46px down; the blend name always starts below them (TJ, 21 Nov)
-/* (13 Dec 2026) the small ENZIWA logo now sits centred at the top of every page but Home, right above the scent name: on wide
-   screens the big name starts 8px lower so it does not crowd the logo (the logo ends 36px down); phones keep 56 */
-function nameClr(){ return shapeNow()==="wide" ? 64 : NAVCLR; }
-function sceneY0(ps){ return ps.y0!=null ? ps.y0 : (H-ps.h)/2; }
-function sceneX0(ps){ return ps.x0!=null ? ps.x0 : (W-ps.w)/2; }   // a picture slid sideways to keep its people in frame   // a picture anchored to the bottle keeps its own top
-function nameY(y0,ph,ps){ return ps&&ps.ny!=null ? ps.ny : Math.max(y0+NAMEBOX.y*ph, ps?nameClr():NAVCLR); }
-function nameW(ps){ return ps.nw||NAMEBOX.w*ps.w; }
-/* (TJ, 22 Nov) the bottle never covers the blend name while it rests: the name sits above the bottle's cap (capRest is where the
-   cap's top rests in the bottle frame). It moves up first, and only shrinks when there is still no room. On upright screens it
-   also stays above the blend buttons and inside the screen edges. A name on several lines keeps its old place for now. */
-function fitName(ps,j,shape){
-  var wd=wordOf(j); if(wd.l1) return;
-  var lim=L.y+SQ.capRest*L.s-12, nw=NAMEBOX.w*ps.w;
-  if(shape==="tall"){ nw=Math.min(nw,W-36); var pt=Math.max(104,H*0.13);   // where the number column used to start; the names keep that size
-    if(pt>nameClr()+30) lim=Math.min(lim,pt-8); }
-  var band=lim-nameClr(); if(band<20) return;
-  nw=Math.min(nw,band*wd.w/wd.h);
-  var nh=nw*wd.h/wd.w, y=Math.max(sceneY0(ps)+NAMEBOX.y*ps.h, nameClr());
-  ps.nw=nw; ps.ny=Math.max(nameClr(),Math.min(y,lim-nh));
-}
+function shapeNow(){ return FR.shape(W,H); }
+function nameClr(){ return FR.nameClear(shapeNow()); }
+function sceneY0(ps){ return FR.top(ps,H); }
+function sceneX0(ps){ return FR.left(ps,W); }
+function nameY(ps){ return FR.nameTop(ps,W,H); }
+function nameW(ps){ return FR.nameWidth(ps); }
 var TGB=null;   // the phone label box (left, top, width) as placeTag last set it
 function pinName(ps,j){   /* (TJ, 4 Dec) phone, a page with nameOnTag: the name block as wide as the label box, on its centre line, its foot 13px above the box;
      smaller only when that would rise into Home and About. It stays put while the picture drifts, as the box does. */
@@ -356,54 +334,11 @@ function namePath(j,lw){                       // the blend name outlines from T
   return new Path2D(wd.d.replace(/-?\d+(\.\d+)?/g,function(n){return (n*k).toFixed(2)}));
 }
 function buildScene(j){
-  var b=BL[j], shape=shapeNow(), ps;
-  if(b.layers){                                // photographic scene in layers
-    var s=b.layers[shape], li=WANT[j]?layerImgs(j,shape,WANT[j]):null;   // a scene nobody can reach yet is not downloaded
-    if(!(li&&ok(li.sky)&&ok(li.fg))){ PS[j]=null; drawFlat(j); return; }
-    var pw=W*SPARE, ph=pw*s.h/s.w; if(ph<H*SPARE){ ph=H*SPARE; pw=ph*s.w/s.h; }
-    ps={w:pw,h:ph,sky:li.sky,fg:li.fg,fgd:s.fgd};   // fgd: this scene's front layer depth, if it moves with the sky
-    if(s.head && shape==="tall"){   /* anchored picture (TJ, 21 Nov): the people's heads land 14px under the bottle's base on every
-         upright screen; the picture is only enlarged when that would leave a gap at the top or bottom */
-      var want=L.y+SQ.base*L.s+14;
-      ph=Math.max(W*SPARE*s.h/s.w, want/s.head, (H-want)/(1-s.head))*(s.zoom||1); pw=ph*s.w/s.h;   // zoom: the people a little larger
-      ps.w=pw; ps.h=ph; ps.y0=want-s.head*ph;
-    }
-    fitName(ps,j,shape); pinName(ps,j);
-    if(s.headW && shape==="wide"){  /* (TJ, 21 Nov) the people's heads land just under the blend name on every desktop screen;
-         headW is how far down the picture their heads start. The picture still covers the whole screen. */
-      if(s.zoomW){ ps.w*=s.zoomW; ps.h*=s.zoomW; }   /* (TJ, 3 Dec) zoomW: a picture with little room above the heads is enlarged a touch, so the heads can rise into the name; the name keeps its size */
-      var wdn=wordOf(j), nb=nameY(0,0,ps)+nameW(ps)*wdn.h/wdn.w+28, wantW=Math.max(nb,H*0.3);
-      if(s.headGap!=null) wantW=nb-28+s.headGap;   // (4 Dec) a page can pin the heads a set gap under the foot of its name
-      ps.y0=Math.min(0,Math.max(H-ps.h, wantW-s.headW*ps.h));
-    }
-    if(s.midX){   /* (TJ, 27 Nov) the couple's middle (midX, a fraction of the picture width) sits on the middle of the screen */
-      ps.x0=Math.min(0,Math.max(W-ps.w, W/2-s.midX*ps.w));
-    }
-    if(s.keepR){  /* a picture with people near its right edge slides left until that edge is inside the screen (wide or tall) */
-      var lim=W-16-s.keepR*ps.w; if((W-ps.w)/2>lim) ps.x0=Math.max(W-ps.w+1,lim);
-    }
-  } else {                                     // placeholder colour scene: gradient sky, grey figures in front
-    var ar=shape==="tall"?1536/2752:2752/1536, pw2=W*SPARE, ph2=pw2/ar; if(ph2<H*SPARE){ ph2=H*SPARE; pw2=ph2*ar; }
-    ps={w:pw2,h:ph2}; var ox=(pw2-W)/2, oy=(ph2-H)/2;
-    var sk=mk(Math.round(pw2),Math.round(ph2)), c=sk.getContext("2d");
-    var g=c.createLinearGradient(0,oy,0,oy+H);
-    g.addColorStop(0,b.sc[0]); g.addColorStop(.55,b.sc[1]); g.addColorStop(1,b.sc[2]);
-    c.fillStyle=g; c.fillRect(0,0,sk.width,sk.height);
-    var r=c.createRadialGradient(ox+W/2,oy+H*0.36,0,ox+W/2,oy+H*0.36,Math.max(W,H)*0.55);
-    r.addColorStop(0,"rgba(255,236,205,.38)"); r.addColorStop(1,"rgba(255,236,205,0)");
-    c.fillStyle=r; c.fillRect(0,0,sk.width,sk.height);
-    var fgc=mk(sk.width,sk.height), f=fgc.getContext("2d"); f.translate(ox,oy);
-    var mob=W<H, hh=H*(mob?0.42:0.6), sc=hh/300, foot=H*(mob?0.70:0.97);
-    var xs=mob?[W*0.07,W*0.93]:[Math.max(W,H*16/9)*0.32+(W-Math.max(W,H*16/9))/2, Math.max(W,H*16/9)*0.68+(W-Math.max(W,H*16/9))/2];
-    var person=function(paths,x,col,r0){
-      f.save(); f.translate(x-60*sc, foot-300*sc); f.scale(sc,sc); f.fillStyle=col;
-      f.beginPath(); f.arc(60,30,r0,0,6.2832); f.fill();
-      paths.forEach(function(d){f.fill(new Path2D(d))}); f.restore();
-    };
-    person(MAN,xs[0],"rgba(150,150,150,.62)",22); person(WOMAN,xs[1],"rgba(165,165,165,.62)",20);
-    ps.sky=sk; ps.fg=fgc;
-  }
-  if(!b.layers) fitName(ps,j,shape);
+  var shape=shapeNow(), s=BL[j].layers[shape], li=WANT[j]?layerImgs(j,shape,WANT[j]):null;   // a scene nobody can reach yet is not downloaded
+  if(!(li&&ok(li.sky)&&ok(li.fg))){ PS[j]=null; drawFlat(j); return; }
+  var ps=FR.place(s,wordOf(j),W,H);
+  ps.sky=li.sky; ps.fg=li.fg; ps.fgd=s.fgd;   // fgd: this scene's front layer depth, if it moves with the sky
+  pinName(ps,j);
   ps.glass=null;
   ps.path=namePath(j,nameW(ps));
   ps.done="";
@@ -420,11 +355,7 @@ function drawFlat(j){                          // until the layers have loaded: 
 var mx=0, my=0, tx=0, ty=0;
 window.addEventListener("pointermove",function(e){ if(e.pointerType==="mouse"){ mx=e.clientX/W-.5; my=e.clientY/H-.5; } },{passive:true});
 window.addEventListener("deviceorientation",function(e){ if(e.gamma!=null){ var nx=Math.max(-.5,Math.min(.5,e.gamma/40)), ny=Math.max(-.5,Math.min(.5,(e.beta-45)/60)); if(Math.abs(nx-mx)>0.015) mx=nx; if(Math.abs(ny-my)>0.015) my=ny; } });
-function layerOff(ps,u,d){
-  var a=RM?0:GLASS.par, x0=sceneX0(ps), lt=-x0-1, rt=x0+ps.w-W-1, y0=sceneY0(ps), up=-y0-1, dn=y0+ps.h-H-1;   // room to slide right (lt), left (rt), down (up) and up (dn)
-  var ox=-tx*ps.w*.012*d*a*2, oy=(.5-u)*ps.h*.06*d*a*2-ty*ps.h*.01*d*a*2;
-  return [Math.max(-Math.max(0,rt),Math.min(Math.max(0,lt),ox)), Math.max(-Math.max(0,dn),Math.min(Math.max(0,up),oy))];
-}
+function layerOff(ps,u,d){ return FR.drift(ps,W,H,u,d,RM?0:FR.PARALLAX,tx,ty); }
 function sceneU(j,p){ return cl((p-(START+SEG*(j+T.press)))/SEG); }   // 0 when the scene is revealed, 1 when the next one is
 function composeScene(j,p){
   var ps=PS[j]; if(!ps) return;
@@ -433,7 +364,7 @@ function composeScene(j,p){
   var k=[os,ow,of].map(function(o){return Math.round(o[0]*4)+","+Math.round(o[1]*4)}).join("|")+"|"+W+"|"+H+"|"+dpr;
   if(k===ps.done) return false; ps.done=k;
   var cv=SC[j]; if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
-  var c=cv.getContext("2d"), x0=sceneX0(ps), y0=sceneY0(ps), ny=nameY(y0,ps.h,ps), nx=ps.nx!=null?ps.nx:W/2-nameW(ps)/2;   // the name stays centred on screen (or on a pinned spot, pinName)
+  var c=cv.getContext("2d"), x0=sceneX0(ps), y0=sceneY0(ps), ny=nameY(ps), nx=ps.nx!=null?ps.nx:W/2-nameW(ps)/2;   // the name stays centred on screen (or on a pinned spot, pinName)
   { var wdr=wordOf(j); ps.nrect=[nx+ow[0], ny+ow[1], nameW(ps), nameW(ps)*wdr.h/wdr.w]; }   // (6 Dec) where the name is, for the page chevrons
   c.setTransform(dpr,0,0,dpr,0,0); c.globalAlpha=1;
   c.drawImage(ps.sky,x0+os[0],y0+os[1],ps.w,ps.h);
@@ -532,7 +463,7 @@ function placeSeal(i,p,show){
 function popRect(){   // nearly full width, from just under the big blend name down to above the strip kept for the menu
   var mob=mq.matches, j=pop.i>=0?pop.i:shown, ps=PS[j], top=H*0.2;
   var dy=0;
-  if(ps){ var wd=wordOf(j); top=nameY(sceneY0(ps),ps.h,ps)+nameW(ps)*(wd.l1||wd.h)/wd.w+(mob?10:16);   // a name on several lines: the pop-up starts under its first line
+  if(ps){ var wd=wordOf(j); top=nameY(ps)+nameW(ps)*(wd.l1||wd.h)/wd.w+(mob?10:16);   // a name on several lines: the pop-up starts under its first line
     dy=layerOff(ps,sceneU(j,cur),DEPTH.word)[1]; }   // the name drifts with parallax: the frame moves with it, so the gap under the name never changes
   var m=mob?12:Math.max(16,W*0.02), bottom=H-(mob?96:Math.max(104,H*0.11));
   return {x:m, y:top+dy, w:W-2*m, h:Math.max(220,bottom-top)};
@@ -1381,7 +1312,7 @@ function drawRealBottle(ctx,x,y,w,h,lift,i){   // lift: 0 the cap sits on the bo
 var PSPOT={"sabo-silk":{right:14}, "omeya-dew":{drop:.028}, "timbila-truffle-royale":{drop:.065}};
 function phoneSpot(i){
   if(!SCENT || W/H>=0.9 || i<0) return null;
-  var ps=PS[i], o=PSPOT[SLUGS[i]]||{}, wd=wordOf(i), nb=ps?nameY(sceneY0(ps),ps.h,ps)+nameW(ps)*wd.h/wd.w:H*0.13;
+  var ps=PS[i], o=PSPOT[SLUGS[i]]||{}, wd=wordOf(i), nb=ps?nameY(ps)+nameW(ps)*wd.h/wd.w:H*0.13;
   var foot=L.y+SQ.base*L.s+2+(o.drop||0)*H, h=Math.max(120,Math.min(foot-nb-13,W*0.9)), s=h/239, x=o.right?W-o.right-h*0.2:W/2;
   return [x-427*s, foot-SQ.base*s, SQ.w*s, SQ.h*s];
 }

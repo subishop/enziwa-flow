@@ -30,6 +30,7 @@ const NEVER_FETCHED = new Set(["img/empty-fg.webp"]);
 const STATIC_ONLY_RUNTIME_EXCLUDED = new Set([
   "assets/site.js",
   "assets/site.css",
+  "assets/framing.js",
   "assets/grid.js",
   "assets/grid.css",
   "assets/hero.js",

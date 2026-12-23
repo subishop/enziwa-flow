@@ -85,6 +85,7 @@ const bootScript = `window.ENZ_SCENTS=${JSON.stringify(scentsForScripts).replace
 <slot />
 <script is:inline set:html={bootScript}></script>
 <script is:inline src={assetUrl("assets/site.js", rootPrefix)}></script>
+{(includeHero || includeScenes || includeGrid) && <script is:inline src={assetUrl("assets/framing.js", rootPrefix)}></script>}
 {includeHero && <script is:inline src={assetUrl("assets/hero.js", rootPrefix)}></script>}
 {includeScenes && <script is:inline src={assetUrl("assets/scenes.js", rootPrefix)} fetchpriority={dataPage === "collection" ? "low" : undefined}></script>}
 {includeGrid && <script is:inline src={assetUrl("assets/grid.js", rootPrefix)}></script>}
