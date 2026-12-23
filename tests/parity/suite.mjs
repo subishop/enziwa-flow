@@ -375,7 +375,9 @@ async function main() {
       await page.keyboard.press("ArrowRight"); await page.waitForURL("**/scents/tamu-orchard/**", { timeout: 5000 }); await page.waitForTimeout(1200);
       await Promise.all([page.waitForRequest(/-depth\.webp/, { timeout: 5000 }), page.click("#explore")]);   // notes start at once
       await page.waitForTimeout(2200);   // the pop-up opens over 2 s (scenes.js pop.t); a tap mid-opening can miss, as it would for a person
-      await Promise.all([page.waitForRequest(/voice-tamu-orchard\.mp3/, { timeout: 5000 }), page.getByRole("button", { name: /Listen to the description/ }).click()]);
+      // click() first waits for the button to hold still, which took over 5 s on a PC without a graphics card (23 Dec 2026, on main too),
+      // so the request gets click()'s own 30 s, not a shorter limit that the waiting alone can use up
+      await Promise.all([page.waitForRequest(/voice-tamu-orchard\.mp3/, { timeout: 30000 }), page.getByRole("button", { name: /Listen to the description/ }).click()]);
     }));
     // red before the fixes: Collection/Home tap 494-734 ms (cache re-checks, 19 Dec), chevron 642-667 ms (no neighbour preload)
     const flashes = [["collection", "velvet-zawadi"], ["collection", "tamu-orchard"], ["home", "velvet-zawadi"], ["chevron", "tamu-orchard"], ["chevron", "ruby-oba"]];
