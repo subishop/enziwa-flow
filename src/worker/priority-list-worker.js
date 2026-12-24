@@ -39,7 +39,7 @@
    {{1}}, your next bottle could be 80K Ush, not 100K. For every friend who takes the quiz through your link and joins the list, you get 5K Ush off. 4 friends is 20K off one bottle. Bring more and the rest comes off your next bottle. It counts when you order from us directly on WhatsApp. Your link: {{2}}
    --- */
 
-import scentsData from "../src/data/scents.json";
+import scentsData from "../data/scents.json";
 import {
   BODA_RANGE,
   CODE_CHARS,
@@ -51,7 +51,7 @@ import {
   VOLUME_ML,
   WHATSAPP,
   formatK,
-} from "../src/data/site.ts";
+} from "../data/site.ts";
 
 const SCENTS = Object.fromEntries(
   Object.entries(scentsData).map(([code, scent]) => [code, [scent.name, scent.colour, scent.ink]])

@@ -1,3 +1,4 @@
+import { appleCouple } from "./hero/apple-couple.js";   // the build joins the parts in hero/ into this one file
 /* ENZIWA Home hero engine: runs only on data-page="home" so Home does not wait for scenes.js. */
 (function(){
   var body=document.body;
@@ -13,12 +14,13 @@
   var APPLE_WEBKIT=/AppleWebKit\//.test(UA) && !/Chrome\/|Chromium\/|Edg\/|OPR\/|Android/.test(UA);
   var SAVE_DATA=!!(navigator.connection && navigator.connection.saveData);
   var INIT_MOB=(window.innerWidth/window.innerHeight<0.9) || mq.matches;
-  var COUPLE_CLIP=!APPLE_WEBKIT && !SAVE_DATA;
-  var COUPLE_SRC=COUPLE_CLIP ? A(INIT_MOB ? "img/couple-breath-mobile.webm" : "img/couple-breath.webm") : "";
+  var COUPLE_CLIP=!SAVE_DATA && !(APPLE_WEBKIT && RM);   // less motion: the still, on Apple with no download
+  var COUPLE_SRC=COUPLE_CLIP ? A(APPLE_WEBKIT ? "img/couple-breath-apple.mp4" : INIT_MOB ? "img/couple-breath-mobile.webm" : "img/couple-breath.webm") : "";
+  var APPLE_COUPLE=null;   // set once its clip has loaded
 
-  /* Omeya Dew reference sizing (mirrors SCENE["omeya-dew"] / WORDS["OMEYA DEW"] in scenes.js) */
-  var OMEYA_WIDE={w:2752, h:1536}, OMEYA_TALL={w:1536, h:2752}, OMEYA_WORD={w:5525, h:717};
-  var SPARE=1.08, NAMEBOX={x:0.17, y:0.09, w:0.66}, DEPTH_WORD=0.4, PAR=0.67, NAVCLR=56;
+  /* Home's name is sized like Omeya Dew's (src/data/scene-frames.mjs, through window.ENZ_SCENTS) */
+  var OMEYA=window.ENZ_SCENTS.find(function(s){ return s.slug==="omeya-dew"; }).frame;
+  var OMEYA_WORD={w:OMEYA.nameBox[0], h:OMEYA.nameBox[1]}, FR=ENZ.framing;
   var W=1, H=1;
 
   function isHome(){ return document.body.getAttribute("data-page")==="home"; }
@@ -27,13 +29,6 @@
     H=stage.clientHeight || window.innerHeight;
     track.style.height=H+"px";
   }
-  function nameY(y0, ph){ return Math.max(y0+NAMEBOX.y*ph, NAVCLR); }
-  function layerOffY(ph, u, d){
-    var a=RM?0:PAR, y0=(H-ph)/2, up=-y0-1, dn=y0+ph-H-1;
-    var oy=(0.5-u)*ph*0.06*d*a*2;
-    return Math.max(-Math.max(0,dn), Math.min(Math.max(0,up), oy));
-  }
-
   var HS=(function(){
     var SET={emb:.09, sc:.94, sm:.54, sp:.77, ang:35, rip:.40, rf:1.4, lo:.26, hi:.28, plu:.9, gr:.02}, SM_PHONE=.98;
     var cv=$("heroSpray"), sp=$("heroSprayer"), T0=performance.now(), PER=9367, last=0, Fd=0, Rs=0, Pf=0;
@@ -152,7 +147,8 @@
       if(T<4.3) return Math.min(T,4.0);
       return Math.min(9.04, 4.0417+(T-4.3));
     }
-    window.__coupleTime=function(){ var c=RM?0.5:(performance.now()-T0)/PER; return coupleTime(c-Math.floor(c)); };
+    function phaseNow(){ var c=RM?0.5:(performance.now()-T0)/PER; return c-Math.floor(c); }
+    window.__coupleTime=function(){ return coupleTime(phaseNow()); };
     function stream(ph){ var x=(ph+.1)%1; return x<.08 ? x/.08 : Math.exp(-(x-.08)*3.2); }
     function set(left,holeY,h,fx,fy){
       var w=h*AR, top=holeY-HY*h;
@@ -176,14 +172,15 @@
     function tick(now){
       if(!isHome()) return;
       requestAnimationFrame(tick);
-      if(document.hidden || hero.style.visibility==="hidden" || ENZ.heroFrozen || (window.scrollY||0)>=H){ last=now; return; }
+      if(document.hidden || hero.style.visibility==="hidden" || ENZ.heroFrozen || (window.scrollY||0)>=H){ last=now; if(APPLE_COUPLE) APPLE_COUPLE.pause(); return; }
       var dt=Math.min(.05,(now-(last||now))/1000); last=now;
       var c=RM?0.5:(now-T0)/PER, ph=c-Math.floor(c), b=breath(ph), s=stream(ph);
-      var cp=$("heroCouple"), cv2=$("coupleVid");
+      var cp=$("heroCouple"), cv2=APPLE_WEBKIT?null:$("coupleVid");
       if(cp){
         var pc=W/H>=0.9?[179,58.5]:[153,29.5];
         cp.style.transform="translate(0,"+(pc[1]*H/100).toFixed(1)+"px) scale("+(pc[0]/100)+")";
       }
+      if(APPLE_COUPLE) APPLE_COUPLE.tick();
       if(cv2 && cv2.readyState>=1 && !cv2.seeking){
         var vt=coupleTime(ph);
         if(Math.abs(cv2.currentTime-vt)>(W/H<0.9?0.055:0.035)) cv2.currentTime=vt;
@@ -205,7 +202,7 @@
       gl.uniform1i(U.pat,0); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); dirty=false;
     }
     requestAnimationFrame(tick);
-    return {set:set, AR:AR, HY:HY};
+    return {set:set, AR:AR, HY:HY, phase:phaseNow};
   })();
 
   function layoutHero(top,lh,lx,lw){
@@ -252,11 +249,10 @@
   }
 
   function sizeHero(){
-    var wd=hero.querySelector(".word"), city=$("heroCity"), s=(W/H<0.9)?OMEYA_TALL:OMEYA_WIDE;
+    var wd=hero.querySelector(".word"), city=$("heroCity"), ps=FR.cover(OMEYA[FR.shape(W,H)],W,H);
     if(!wd || !city) return;
-    var pw=W*SPARE, ph=pw*s.h/s.w; if(ph<H*SPARE){ ph=H*SPARE; pw=ph*s.w/s.h; }
-    var k=NAMEBOX.w*pw/OMEYA_WORD.w, lh=OMEYA_WORD.h*k, owy=layerOffY(ph,0,DEPTH_WORD);
-    var top=nameY((H-ph)/2,ph)+owy; if(W/H<0.9) top-=Math.min(24,H*0.028);
+    var k=FR.NAMEBOX.w*ps.w/OMEYA_WORD.w, lh=OMEYA_WORD.h*k, owy=FR.drift(ps,W,H,0,FR.DEPTH.word,RM?0:FR.PARALLAX)[1];
+    var top=Math.max(FR.top(ps,H)+FR.NAMEBOX.y*ps.h,FR.NAVCLR)+owy; if(W/H<0.9) top-=Math.min(24,H*0.028);
     var lw=lh*817.72/197, lx=(W-lw)/2+lw*0.03;
     function placeLogo(h){
       var w=h*817.72/197, x=(W-w)/2+w*0.03, ci=w*0.045, cw=w-2*ci;
@@ -288,6 +284,7 @@
         var v=$("coupleVid"); if(!v) return;
         fetch(COUPLE_SRC,{priority:"low"}).then(function(r){ return r.blob(); }).then(function(b){
           if(!isHome()) return;
+          if(APPLE_WEBKIT){ APPLE_COUPLE=appleCouple($("heroCouple"),v,b,COUPLE_SRC,HS.phase); return; }
           v.src=URL.createObjectURL(b);
           v.addEventListener("loadeddata",function(){
             var t=window.__coupleTime ? window.__coupleTime() : 4.0;

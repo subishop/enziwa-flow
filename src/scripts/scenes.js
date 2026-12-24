@@ -1,8 +1,14 @@
+import { WORDS } from "./scenes/name-outlines.js";   // the build joins the parts in scenes/ into this one file
+import { cl, rng, ease, toward, mk, rgbOf, FILTER_OK } from "./scenes/util.js";
+import { liveGlass } from "./scenes/live-glass.js";
+import { listenButton } from "./scenes/listen.js";
+import { notePainter } from "./scenes/note-painter.js";
+
 var STAGE_EXTRA="<section id=\"panel\" aria-live=\"polite\">\n      <div class=\"phead\"><div class=\"num\" id=\"num\"></div><h2 class=\"name\" id=\"name\"></h2></div>\n      <div id=\"groups\"></div>\n      <div class=\"pdesc\"><p class=\"desc\" id=\"desc\"></p><a class=\"order\" href=\"{ROOT}find-your-scent/\">Find your scent</a></div>\n    </section>\n    <button id=\"seal\" type=\"button\" aria-label=\"Explore this scent\"><svg viewBox=\"7.05 11.1 25.65 6.45\" aria-hidden=\"true\"><use href=\"#enzBand\"/></svg><span>Explore this scent</span></button>";
 var OVERLAY_MARKUP="<div id=\"flyB\" aria-hidden=\"true\"></div>\n<div id=\"scrim\"></div>\n<div id=\"card\" role=\"dialog\" aria-live=\"polite\"><button type=\"button\" aria-label=\"Close\" id=\"cardX\">&times;</button>\n      <h4 id=\"cName\"></h4><div class=\"tier\" id=\"cTier\"></div><p>Placeholder line about this note, to be written.</p></div>\n\n<div id=\"popShade\"></div>\n<button type=\"button\" class=\"tchev\" id=\"tPrev\" aria-label=\"Previous scent\"><svg viewBox=\"0 0 12 22\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M10 1 L2 11 L10 21\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\" vector-effect=\"non-scaling-stroke\"/></svg></button><button type=\"button\" class=\"tchev\" id=\"tNext\" aria-label=\"Next scent\"><svg viewBox=\"0 0 12 22\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M2 1 L10 11 L2 21\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\" vector-effect=\"non-scaling-stroke\"/></svg></button>\n<div id=\"veil\" role=\"dialog\" aria-label=\"Scent notes\"><button type=\"button\" id=\"popX\" aria-label=\"Close\">&times;</button>\n  <div class=\"pin\"><div class=\"pleft\"><div class=\"num\" id=\"pNum\"></div><div class=\"ptitle\"><button type=\"button\" class=\"pchev\" id=\"pPrev\" aria-label=\"Previous scent\"><svg viewBox=\"0 0 12 22\" aria-hidden=\"true\"><path d=\"M10 1 L2 11 L10 21\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\"/></svg></button><h2 class=\"name\" id=\"pName\"></h2><button type=\"button\" class=\"pchev\" id=\"pNext\" aria-label=\"Next scent\"><svg viewBox=\"0 0 12 22\" aria-hidden=\"true\"><path d=\"M2 1 L10 11 L2 21\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\"/></svg></button></div><p class=\"desc\" id=\"pDesc\"></p>\n    <a class=\"order\" href=\"{ROOT}find-your-scent/\">Find your scent</a></div></div></div>\n<div id=\"noteRow\" aria-label=\"Notes\"></div>\n<canvas id=\"btop\" aria-hidden=\"true\"></canvas>\n<svg id=\"bloom\" aria-hidden=\"true\"><defs><!-- the label band (label H, locked), in label millimetres, drawn in currentColor -->\n<g id=\"enzBand\"><g transform=\"matrix(0,0.02671,0.02671,0,4.02187,2.35892)\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9.360\" stroke-linejoin=\"miter\" stroke-miterlimit=\"12\"><path d=\"M337.88,1045.33L410.00,1000.00L345.00,955.00L415.00,910.00L349.50,865.00L414.62,829.00L339.88,791.50L414.62,753.50L336.60,718.00L405.07,615.52M447.62,858.89L447.62,664.16M415.17,299.50L415.17,355.17M405.07,586.98L336.61,484.50L414.62,446.00L339.50,409.00L415.18,372.33L415.18,347.50M558.67,137.50L558.67,280.17L514.10,210.18L480.45,157.33L480.45,252.67L480.45,292.00M480.45,252.67L514.10,210.18M447.97,302.59L447.97,162.84M480.84,347.50L480.84,372.50L556.12,409.00L480.50,446.00L558.92,484.50L490.94,586.99M558.12,1045.33L486.00,1000.00L551.00,955.00L481.00,910.00L546.00,864.62L480.88,829.00L555.62,791.50L480.83,753.33L559.40,718.00L490.93,615.52M480.33,298.50L480.33,355.67M447.61,535.56L447.61,345.26M448.32,901.70L448.32,1023.24M337.33,137.50L337.33,280.17L381.90,210.18L415.55,157.33L415.55,252.67L415.55,292.00M415.55,252.67L381.90,210.18M415.20,305.50L415.20,271.50M480.30,305.50L480.30,271.50M336.60,559.22L336.60,643.28L375.60,601.25L336.60,559.22L336.60,559.22ZM559.40,559.22L559.40,643.28L520.40,601.25L559.40,559.22L559.40,559.22ZM415.17,299.50L415.17,355.17L415.18,372.33M415.17,299.50L415.17,355.17L415.18,347.50M415.17,355.17L415.17,299.50L415.20,305.50M415.17,355.17L415.17,299.50L415.20,271.50M415.18,372.33L415.18,347.50L415.17,299.50M415.18,372.33L415.18,347.50L415.17,355.17M480.45,252.67L480.45,292.00L480.30,305.50M480.45,252.67L480.45,292.00L480.30,271.50M480.45,252.67L514.10,210.18L558.67,280.17M480.45,252.67L514.10,210.18L480.45,157.33M514.10,210.18L480.45,252.67L480.45,157.33M514.10,210.18L480.45,252.67L480.45,292.00M480.84,372.50L480.84,347.50L480.33,298.50M480.84,372.50L480.84,347.50L480.33,355.67M480.33,298.50L480.33,355.67L480.84,347.50M480.33,298.50L480.33,355.67L480.84,372.50M480.33,355.67L480.33,298.50L480.30,305.50M480.33,355.67L480.33,298.50L480.30,271.50M415.55,252.67L415.55,292.00L415.20,305.50M415.55,252.67L415.55,292.00L415.20,271.50M415.55,252.67L381.90,210.18L337.33,280.17M415.55,252.67L381.90,210.18L415.55,157.33M381.90,210.18L415.55,252.67L415.55,157.33M381.90,210.18L415.55,252.67L415.55,292.00M415.20,305.50L415.20,271.50L415.55,252.67M415.20,305.50L415.20,271.50L415.55,292.00M415.20,271.50L415.20,305.50L415.17,299.50M415.20,271.50L415.20,305.50L415.17,355.17M480.30,305.50L480.30,271.50L480.45,252.67M480.30,305.50L480.30,271.50L480.45,292.00M480.30,271.50L480.30,305.50L480.33,298.50M480.30,271.50L480.30,305.50L480.33,355.67\"/><circle cx=\"447.89\" cy=\"141.45\" r=\"21.39\"/><circle cx=\"447.89\" cy=\"323.93\" r=\"21.33\"/><circle cx=\"447.88\" cy=\"556.88\" r=\"21.32\"/><circle cx=\"447.85\" cy=\"599.92\" r=\"21.27\"/><circle cx=\"447.91\" cy=\"642.82\" r=\"21.34\"/><circle cx=\"447.91\" cy=\"880.30\" r=\"21.41\"/><circle cx=\"447.89\" cy=\"1044.73\" r=\"21.49\"/></g></g></defs>\n  <g id=\"bTop\"><use href=\"#enzBand\"/></g><g id=\"bBot\"><use href=\"#enzBand\"/></g>\n  <g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"square\"><line id=\"ln0\"/><line id=\"ln1\"/><line id=\"ln2\"/><line id=\"ln3\"/><line id=\"ln4\"/><line id=\"ln5\"/><line id=\"ln6\"/><line id=\"ln7\"/>\n  <circle id=\"rg0\"/><circle id=\"rg1\"/><circle id=\"rg2\"/><circle id=\"rg3\"/></g></svg>\n\n<nav id=\"pill\" class=\"idle\" aria-label=\"Blends\"><p class=\"cur\" id=\"pillCur\">Pick a<br> scent</p></nav>";
 /* ENZIWA scenes (moved out of index.html on 12 Dec 2026). The page markup is added here, then the engine below runs as before.
    Pages say what they are on <body>: data-page="home" (hero only, no wheel), "collection" (opens on the first scent) or "scent"
-   with data-scent="<slug>" (opens on that scent). Every file path is built from ENZ.ROOT (assets/site.js), so the pages work at
+   with data-scent="<slug>" (opens on that scent). Every file path is built from ENZ.ROOT (site.js), so the pages work at
    any depth and keep working after the address changes to another scent. */
 var ENZ=window.ENZ, ROOT=ENZ.ROOT, PAGE=document.body.getAttribute("data-page")||"home";
 var GRID_PAGE=PAGE==="collection" && !!document.querySelector(".grid-sec"), FROM_GRID=false, LOOP_ON=false;
@@ -36,9 +42,9 @@ function addrIndex(){ var p=location.pathname, m=p.match(/\/scents\/([a-z-]+)\/?
 /* (12 Dec) ONE place for every call to action: the Home button, the bar button and Explore pop-up button on each scent, the top
    corner word and the About button. mode "list": until the January release they all say label and go to url (the scent quiz,
    which joins the Priority List). mode "order": they go back to Order on WhatsApp with the message builder at the end of the page. */
-var CTA=ENZ.CTA;   /* (12 Dec) the one CTA setting now lives in assets/site.js */
+var CTA=ENZ.CTA;   /* (12 Dec) the one CTA setting now lives in site.js */
 (function(){
-// Per-scent scene visuals, keyed by slug (scent facts live in src/data/scents.json)
+// Per-scent scene visuals, keyed by slug (scent facts live in src/data/scents.json; how each picture is framed lives in src/data/scene-frames.mjs)
 // sc: placeholder scene colours (top, bottom), picked from different parts of the colour wheel
 var SCENE = {
   "tamu-orchard":{
@@ -48,26 +54,13 @@ var SCENE = {
         navsh:"0 1px 3px rgba(0,0,0,.85),0 0 14px rgba(6,24,12,.9)"},
    // the garden is dense green and coral, so frosted glass would not read: solid cream letters over a soft dark green shade at the top, as on Oud Panga
    nameStyle:{fill:["#FFF7E0","#F4E9C8","#E2D2A4"], op:0.95, glow:"rgba(10,30,16,.55)", blur:18, shade:0.40, shadeTo:0.42, shadeRGB:"12,40,22"},
-   // scene (TJ, 3 Dec): a couple in cream walk down a misty orchard garden path, she with a basket of apples, he with a small dog.
-   // Desktop: the whole picture is the sky (people included) and a cut out of the couple is the front layer, so the name passes behind
-   // both heads. Because the sky still holds the people, the front layer moves exactly with the sky (fgd the same as the sky's depth),
-   // or a doubled outline would show. Phone: the tall picture, the garden extended upward by Gemini (free) above the same couple.
-   // headW (TJ, 3 Dec, lighter after seeing it at 1280 x 800): his hat crown and her curls only touch the foot of the letters, as on Ruby Oba,
-   // so every letter reads, the last D included. No zoom needed for that (zoomW 1.12 was tried first and covered half the letters). keepR: the man and dog end at 0.859.
-   // Sources and work files: Downloads tamu-orchard-scene (scene-final-mist.png, scene-tall-extend.png). head: the man's hat top in the tall picture.
-   layers:{wide:{w:3840,h:2143,headW:0.329,keepR:0.875,fg:"img/tamu-orchard-fg.webp",fgd:0.15},
-           tall:{w:1440,h:2560,head:0.400,fg:"img/empty-fg.webp"}}},
+  },
   "velvet-zawadi":{
    col:["#e0606e","#7a4a32","#b87a3a"], sc:["#e58a95","#8a3a3f","#3a1a17"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette (5 Dec): a pale cream velvet wall, so like Omeya Dew a light page: chocolate brown words, strawberry red lit number
    nav:{alt:"#5A3222", pop:"#5A3222", hi:"#C41E2A", light:true},
    nameStyle:{kind:"press", inner:true, tint:"90,50,34", op:0.85, d:0},   // (TJ, 5 Dec) the name in see-through chocolate brown; strawberry red was tried and dropped
-   // scene (TJ, 5 Dec): cream velvet wall with the ENZIWA pattern pressed in, she in strawberry red velvet, he in chocolate velvet feeding her
-   // a chocolate dipped strawberry; desktop: couple on the left, bottle in the middle, chocolate fountain and a bowl of strawberries on a plinth
-   // on the right. Phone: the couple only, the real zigzag motif centred above. Nothing cut out, so the front layer is the empty placeholder.
-   // headW: her hat top in the wide picture. head: her hat top in the tall picture. Sources: lab/scene-options velvet-zawadi-scene-wide-master.jpg and -tall.jpg
-   layers:{wide:{w:3455,h:1846,headW:0.232,fg:"img/empty-fg.webp"},
-           tall:{w:1880,h:3368,head:0.451,zoom:1.0,midX:0.53,fg:"img/empty-fg.webp"}}},
+  },
   "ruby-oba":{
    col:["#b0243c","#9a3050","#8a5a3a"], sc:["#c2425a","#7a1530","#2e0612"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette (TJ, 21 Nov): teal, the opposite of cherry red on the colour wheel, for Home, About and the chosen tag;
@@ -76,11 +69,7 @@ var SCENE = {
         navsh:"0 1px 3px rgba(0,0,0,.85),0 0 14px rgba(20,2,8,.9)"},
       nameStyle:{kind:"press", inner:true, tint:"79,195,184", op:1, d:0},   // Ruby Oba (TJ, 29 Nov: the teal of Home and About, then fully solid at his ask; 27 Nov): one flat see-through black, lighter again at TJ's ask (was 0.75, then 0.45), solid letters, no shadow, glow, edge or gradient
       nameStyleTall:{kind:"press", inner:true, tint:"79,195,184", op:1, d:0},   // phones (TJ, 27 Nov): the same flat see-through black as desktop, over a warm haze of event lights painted into the top of the phone picture
-   // scene (TJ, 26 Nov): red carpet staircase, she on the left, he on the right, three photographers along the bottom edge.
-   // Desktop only: the whole picture is the sky and a cut out of the two standing people is the front layer, so the name sits behind their heads.
-   // The picture is the original widened by mirrored curtain on both sides and a darkened extension on top, so the people sit smaller with more room above. The picture is the empty staircase plate with the two people cut out and set back in, moved sideways so their heads cross solid strokes of the name, with a soft light haze on the drape behind it. Sources: Downloads ruby-oba-red-carpet-scene.jpg (Gemini, free). The phone picture (27 Nov) is built from the empty tall staircase plate (Gemini, free) with the same two cut out people scaled to 0.80 (her) and 0.76 (him), her in front on the floor, him behind her right shoulder with his raised foot on the first step, contact shadows painted in, the top extended with darkened drape and a warm blurred light haze behind the name. Work files: Downloads ruby-oba-red-carpet.
-   layers:{wide:{w:4140,h:2343,headW:0.36,fg:"img/ruby-oba-fg.webp",fgd:0.15},
-           tall:{w:1800,h:3400,head:0.412,fg:"img/empty-fg.webp"}}},
+  },
   "oud-panga":{
    col:["#d98a7a","#c0745c","#8a5640"], sc:["#d9894a","#a8452a","#5c1f14"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette from the couple (TJ, 21 Nov): gold words, emerald tag with a gold edge, dark green glass buttons,
@@ -89,11 +78,7 @@ var SCENE = {
         navsh:"0 1px 3px rgba(0,0,0,.85),0 0 14px rgba(4,20,10,.9)"},
    // the name in antique gold over a dark green shade across the top of the picture, instead of frosted glass
    nameStyle:{fill:["#F3DC9A","#D9AE52","#9C7225"], op:0.92, glow:"rgba(0,0,0,.55)", blur:18, shade:0.55, shadeTo:0.42, shadeRGB:"6,28,16"},
-   // test scene (21 Nov): Congo rainforest couple. Whole photo as one layer for now; the people are not cut out yet, so the
-   // front layer is an empty placeholder (their heads sit well below the name). Sources: scene/oud-panga-scene*.jpg
-   // keepR (TJ, 21 Nov): the man's right edge sits at 94 percent of the wide picture; the picture slides left so he is never cut off
-   layers:{wide:{w:2048,h:1143,keepR:0.955,fg:"img/empty-fg.webp"},
-           tall:{w:1080,h:2160,head:0.44,fg:"img/empty-fg.webp"}}},   // head: the man's head top, 44 percent down
+  },
   "omeya-dew":{
    col:["#e3b54a","#8fa35a","#5f6b45"], sc:["#f1d58a","#c9a14a","#6b5a2a"], hover:true,
    bot:"o",   // its own bottle frames, lit by this scene (img/ob*), shown while this scene is behind the bottle
@@ -103,9 +88,7 @@ var SCENE = {
    seal:{wide:[0.156,0.335], tall:[0.25,0.532]},   // tall: where TJ sketched it, on the grass just below the horizon (15 Nov)
    // order of the note pictures in the pop-up, tall and low alternating (scents.json keeps its own order)
    row:{top:["Blackcurrant","Neroli","African marigold"], heart:["Violet","Jasmine","Cyclamen"], base:["Vetiver","Cedar","Musk"]},
-   // three layer scene: sky with the people and tree taken out, then the glass name, then people, lion, tree and land in front
-   layers:{wide:{w:2752,h:1536,fg:"img/omeya-dew-fg.webp"},
-           tall:{w:1536,h:2752,fg:"img/omeya-dew-fg-tall.webp"}}},
+  },
   "timbila-truffle-royale":{
    col:["#c88a3a","#a07a50","#6a4a2a"], sc:["#d9a35a","#8a5a28","#3a2410"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette (4 Dec): a near black carved room, so warm gold words and edges, ember orange for the lit number, near black brown glass
@@ -117,16 +100,7 @@ var SCENE = {
    // (TJ, 7 Dec) phones: the two line name now sits at the top like every other page (it used to sit on the label box, leaving a gap above)
    // (TJ, 4 Dec, second pass: "too bright") an older antique gold, nearer bronze and brass, a little see through so the carved wall shows in the letters
    nameStyle:{fill:["#D9B36A","#B88A3E","#8C6424","#A87B34"], op:0.85, glow:"rgba(0,0,0,.45)", blur:10, shade:0.25, shadeTo:0.35, shadeRGB:"10,6,2"},
-   // scene (TJ, 4 Dec): a black and gold carved room, he lights a cigar in a leather chair, she pours from a bottle into a glass tower.
-   // Nothing cut out yet, so the front layer is the empty placeholder on both shapes and the name sits over the wall above their heads.
-   // headW: her hair top (she is the taller); with the one line name it lands at 30 percent of the screen height, well under the letters.
-   // head (phones): her hair top, 14px under the bottle's base as on the other pages. midX: the middle of the two people in the tall picture.
-   // Sources: lab/scene-options timbila-royale-black-gold-room-wide.jpg and -tall.jpg
-   // zoomW and headGap (TJ, 4 Dec: her head "much closer" to the name): the picture enlarged so her hair top can sit headGap px under the foot of the letters on every computer screen
-   layers:{wide:{w:3584,h:2016,headW:0.30,zoomW:1.15,headGap:16,fg:"img/empty-fg.webp"},
-           tall:{w:2178,h:4852,head:0.452,zoom:0.94,midX:0.4875,fg:"img/empty-fg.webp"}}},
-   // phone (4 Dec): the tall picture has plain darkness added above (450px) and a dark floor below (530px), so it is fitted by the
-   // screen width; zoom 0.94 trims the spare edge so his shoe (0.009) and her fingertips (0.966) both stay on screen; midX centres that span
+  },
   "sabo-silk":{
    col:["#5a6ad0","#e0c0d0","#c0a888"], sc:["#a9b8e8","#5a6ab0","#1e2a5e"], seal:{wide:[0.5,0.76], tall:[0.5,0.6]},
    // page palette: warm dusk amber words (opposite the page's blue), deep navy glass, periwinkle for the lit number
@@ -134,20 +108,17 @@ var SCENE = {
         navsh:"0 1px 3px rgba(0,0,0,.85),0 0 14px rgba(6,10,30,.9)"},
    // the name is sheer like her silk and a clean crisp see-through line on the dusk sky (TJ, 22 Nov: no emboss outside the line, keep the transparency)
    nameStyle:{kind:"press", inner:true, tint:"226,231,255", op:0.50, d:0},   // one flat colour, see-through, no shadow or edge (TJ, 22 Nov)
-   // scene (TJ, 22 Nov): infinity pool edge above an African city at dusk, no building. Desktop: she on the left, he on the
-   // right, her sheer silk streaming across the centre to him. Phone: both on the right, the silk lifting up and to the left.
-   // Sources: Downloads sabo-silk-scene-desktop.jpg and sabo-silk-scene-phone.jpg (Gemini, free). The tall picture has 225px of
-   // sky added on top; head: the man's head top (TJ, 22 Nov: his head under the bottle, not his hand; zoom back to 1.0 later the same day so their feet and the pool show on most phones). headW: the man's head top in the wide picture.
-   layers:{wide:{w:3615,h:2067,headW:0.9,fg:"img/sabo-silk-fg.webp",fgd:0.15},
-           tall:{w:2144,h:3072,head:0.421,zoom:1.0,midX:0.541,fg:"img/empty-fg.webp"}}},
+  },
 };
 /* (21 Dec 2026) the scent facts (number, name, notes, description, tease, sky pictures) come from src/data/scents.json through
-   window.ENZ_SCENTS (BaseLayout), in number order; SCENE above only holds how each scene looks, keyed by slug. */
+   window.ENZ_SCENTS (BaseLayout), in number order; SCENE above only holds how each scene looks, keyed by slug.
+   s.frame is the scent's entry in src/data/scene-frames.mjs; a shape with no fg there gets the empty placeholder. */
 var BL = SDATA.map(function(s){
   var v=SCENE[s.slug]; if(!v) throw new Error("scenes.js: no SCENE entry for "+s.slug);
   var b={n:s.n, name:s.name, top:s.top, heart:s.heart, base:s.base, desc:s.desc, tease:s.tease};
   for(var key in v) b[key]=v[key];
-  b.layers={wide:Object.assign({},v.layers.wide,{sky:s.sky}), tall:Object.assign({},v.layers.tall,{sky:s.skyTall})};
+  var layer=function(f,sky){ return Object.assign({fg:"img/empty-fg.webp"},f,{sky:sky}); };
+  b.layers={wide:layer(s.frame.wide,s.sky), tall:layer(s.frame.tall,s.skyTall)};
   return b; });
 var TIERS=["top","heart","base"], TL={top:"Top",heart:"Heart",base:"Base"};
 var CREAM="#F2EACF";
@@ -169,7 +140,8 @@ var SEG=4, START=1, TOTAL=START+SEG*BL.length; // in stage heights
 var H=1, W=1, dpr=1;
 
 // assets in img: bottle frames with a see-through background (b*), and per clip the mist filmed on black (w_, drawn with screen) and reveal masks (m_)
-var SQ={w:854, h:480, cx:427, base:436, capTop:50, capRest:178, nozY:220, spin:30, lift:27, down:21, out:30, mist:150, mask:75};
+var FR=ENZ.framing;   // where the pictures and names sit (framing.js)
+var SQ={w:854, h:480, cx:FR.BOTTLE.cx, base:FR.BOTTLE.base, capTop:FR.BOTTLE.capTop, capRest:FR.BOTTLE.capRest, nozY:220, spin:30, lift:27, down:21, out:30, mist:150, mask:75};
 var CLIPK=BL.map(function(){return "k8"});   // which black clip each blend uses (one test clip for now)
 // scene layer images, loaded per shape of screen (wide or tall) when first needed
 var LAY=BL.map(function(){return {}});
@@ -234,7 +206,6 @@ function ensure(j){ if(j<BL.length && !MIST[j].length){ var k=CLIPK[j];   /* mis
 function ok(im){ if(im && im.img) im=im.img; return im && im.complete && im.naturalWidth>0 }
 function pick(arr,j){if(!arr.length) return null; j=Math.max(0,Math.min(arr.length-1,j)); while(j>=0 && !ok(arr[j])) j--; return j<0?null:arr[j]}
 
-function mk(w,h){var c=document.createElement("canvas");c.width=w;c.height=h;return c}
 var M=mk(1,1), mc=M.getContext("2d");          // reveal mask, stage space
 var SS=mk(1,1), ssx=SS.getContext("2d");       // scene cut by the mask
 var FZ=mk(1,1), fzx=FZ.getContext("2d");       // frozen composite while fading back
@@ -281,7 +252,7 @@ function placeTag(){   /* (TJ, 27 Nov, second pass) one box size and one spot fo
       w=Math.max(w,tg.offsetWidth); });
     if(w<=avail) break; }
   w=Math.min(w,avail);
-  var nb=0; BL.forEach(function(b,j){ var ps=PS[j], wd=wordOf(j); if(ps&&wd) nb=Math.max(nb,nameY(sceneY0(ps),ps.h,ps)+nameW(ps)*wd.h/wd.w); });
+  var nb=0; BL.forEach(function(b,j){ var ps=PS[j], wd=wordOf(j); if(ps&&wd) nb=Math.max(nb,nameY(ps)+nameW(ps)*wd.h/wd.w); });
   var x=W/2-w/2; if(x<colR || x+w>botL) x=(colR+botL)/2-w/2;
   /* (TJ, 27 Nov) one level line: the wheel's middle spot, the middle of the box and the middle of the bottle */
   var base=L.y+SQ.base*L.s, bh=(SQ.base-SQ.capRest)*L.s, cy=base-bh/2, P=bh/5, y=cy-TAGH/2, pn=$("pill");
@@ -300,9 +271,7 @@ function size(){
   H=stage.clientHeight; W=stage.clientWidth;
   track.style.height=H+"px";   // tap only: no scroll length
   dpr=Math.min(window.devicePixelRatio||1,1.5);
-  var mob=W/H<0.9, base=H*(mob?0.43:0.60), capT=H*(mob?0.03:0.04);   // upright screens (phones and portrait tablets) get the smaller bottle (TJ, 21 Nov)
-  var s=(base-capT)/(SQ.base-SQ.capTop);
-  L={s:s, x:W/2-SQ.cx*s, y:base-SQ.base*s, lift:0};
+  L=FR.bottle(W,H); L.lift=0;
   fitBottle();
   if(!freeScroll()){
     fx.width=Math.round(W*dpr); fx.height=Math.round(H*dpr); fxm.width=fx.width; fxm.height=fx.height;
@@ -313,53 +282,20 @@ function size(){
   key=""; placeTag();
 }
 
-// placeholder scenes: rich gradient, soft glow behind the bottle, the two grey silhouettes
-var MAN=["M22 66 Q60 54 98 66 L104 170 Q96 176 90 170 L86 110 L84 176 L34 176 L34 110 L30 170 Q24 176 16 170 Z","M36 174 L58 174 L56 296 L40 296 Z","M62 174 L84 174 L80 296 L64 296 Z"];
-var WOMAN=["M60 10 Q86 12 84 46 Q82 70 88 82 Q60 74 32 82 Q38 70 36 46 Q34 12 60 10 Z","M34 66 Q60 58 86 66 L94 150 Q88 156 82 150 L78 104 L106 232 L14 232 L42 104 L38 150 Q32 156 26 150 Z","M44 230 L56 230 L54 296 L44 296 Z","M64 230 L76 230 L76 296 L66 296 Z"];
-// blend names in capitals, set in TJ's Enziwa font and turned into outlines (fontTools, 60 units extra tracking), so no font file loads
-var WORDS={
-  "OMEYA DEW":{w:5525,h:717,d:"M127.0 40.0Q85.0 40.0 56.5 68.5Q28.0 97.0 28.0 139.0V586.0Q28.0 628.0 56.5 656.5Q85.0 685.0 127.0 685.0H294.0Q336.0 685.0 364.5 656.5Q393.0 628.0 393.0 586.0V139.0Q393.0 97.0 364.5 68.5Q336.0 40.0 294.0 40.0H127.0ZM294.0 12.0Q320.0 12.0 343.0 22.0Q366.0 32.0 383.5 49.5Q401.0 67.0 411.0 90.0Q421.0 113.0 421.0 139.0V586.0Q421.0 612.0 411.0 635.0Q401.0 658.0 383.5 675.0Q366.0 692.0 343.0 702.0Q320.0 712.0 294.0 712.0H127.0Q101.0 712.0 77.5 702.0Q54.0 692.0 37.0 675.0Q20.0 658.0 10.0 635.0Q0.0 612.0 0.0 586.0V139.0Q0.0 113.0 10.0 90.0Q20.0 67.0 37.0 49.5Q54.0 32.0 77.5 22.0Q101.0 12.0 127.0 12.0ZM870.0 684.0H1054.0L962.0 454.0ZM556.0 712.0 826.0 1.0 963.0 369.0 1100.0 1.0 1370.0 712.0H1340.0L1099.0 98.0L979.0 411.0L1095.0 712.0H830.0L946.0 412.0L825.0 97.0L584.0 712.0ZM1536.0 293.0V387.0H1795.0V293.0ZM1850.0 12.0V41.0L1536.0 40.0V265.0H1823.0V415.0H1536.0V684.0L1851.0 685.0V712.0H1508.0V415.0V265.0V12.0H1509.0V11.0ZM2099.0 283.0H2297.0L2325.0 219.0H2071.0ZM1981.0 12.0 2059.0 191.0H2337.0L2415.0 12.0H2443.0L2325.0 311.0H2212.0V712.0H2184.0V311.0H2071.0L1953.0 12.0ZM2683.0 371.0H2898.0L2870.0 299.0H2712.0ZM2723.0 271.0H2859.0L2791.0 97.0ZM3061.0 712.0H3031.0L2909.0 399.0H2673.0L2551.0 712.0H2522.0L2792.0 0.0ZM3641.0 240.0Q3617.0 240.0 3595.5 249.0Q3574.0 258.0 3558.0 274.0Q3542.0 290.0 3533.0 311.5Q3524.0 333.0 3524.0 357.0Q3524.0 381.0 3533.0 402.5Q3542.0 424.0 3558.0 440.0Q3574.0 456.0 3595.5 465.0Q3617.0 474.0 3641.0 474.0H3653.0Q3657.0 474.0 3665.0 472.0Q3691.0 467.0 3711.5 451.5Q3732.0 436.0 3744.0 413.0Q3758.0 387.0 3758.0 357.0Q3758.0 340.0 3753.0 322.0Q3744.0 295.0 3724.0 275.0Q3699.0 251.0 3665.0 243.0Q3657.0 241.0 3653.0 241.0H3641.0ZM3655.0 214.0Q3681.0 217.0 3703.5 228.0Q3726.0 239.0 3743.5 256.5Q3761.0 274.0 3772.0 296.5Q3783.0 319.0 3786.0 345.0V360.0V375.0Q3783.0 401.0 3772.0 423.5Q3761.0 446.0 3743.5 463.5Q3726.0 481.0 3703.5 492.0Q3681.0 503.0 3655.0 506.0V685.0H3924.0Q3950.0 685.0 3972.5 675.0Q3995.0 665.0 4012.0 648.0Q4029.0 631.0 4039.0 608.5Q4049.0 586.0 4049.0 560.0V165.0Q4049.0 139.0 4039.0 116.5Q4029.0 94.0 4012.0 77.0Q3995.0 60.0 3972.5 50.0Q3950.0 40.0 3924.0 40.0H3655.0ZM3924.0 12.0Q3955.0 12.0 3983.0 24.0Q4011.0 36.0 4031.5 56.5Q4052.0 77.0 4064.0 105.0Q4076.0 133.0 4076.0 164.0V559.0Q4076.0 591.0 4064.0 618.5Q4052.0 646.0 4031.0 667.0Q4010.0 688.0 3982.0 700.0Q3954.0 712.0 3923.0 712.0H3626.0V506.0Q3599.0 503.0 3575.0 491.0Q3551.0 479.0 3533.5 459.5Q3516.0 440.0 3506.0 415.0Q3496.0 390.0 3496.0 362.0Q3496.0 334.0 3506.0 309.0Q3516.0 284.0 3533.5 264.5Q3551.0 245.0 3575.0 233.0Q3599.0 221.0 3626.0 218.0V12.0ZM4294.0 293.0V387.0H4553.0V293.0ZM4608.0 12.0V41.0L4294.0 40.0V265.0H4581.0V415.0H4294.0V684.0L4609.0 685.0V712.0H4266.0V415.0V265.0V12.0H4267.0V11.0ZM5025.0 42.0 5117.0 272.0 5209.0 42.0ZM4739.0 13.0 4980.0 622.0 5101.0 313.0 4985.0 13.0H5250.0L5134.0 314.0L5254.0 621.0L5495.0 12.0H5525.0L5255.0 717.0L5118.0 356.0L4981.0 717.0L4711.0 12.0Z"},
-  "OUD PANGA":{w:5163,h:717,d:"M127.0 40.0Q85.0 40.0 56.5 68.5Q28.0 97.0 28.0 139.0V586.0Q28.0 628.0 56.5 656.5Q85.0 685.0 127.0 685.0H294.0Q336.0 685.0 364.5 656.5Q393.0 628.0 393.0 586.0V139.0Q393.0 97.0 364.5 68.5Q336.0 40.0 294.0 40.0H127.0ZM294.0 12.0Q320.0 12.0 343.0 22.0Q366.0 32.0 383.5 49.5Q401.0 67.0 411.0 90.0Q421.0 113.0 421.0 139.0V586.0Q421.0 612.0 411.0 635.0Q401.0 658.0 383.5 675.0Q366.0 692.0 343.0 702.0Q320.0 712.0 294.0 712.0H127.0Q101.0 712.0 77.5 702.0Q54.0 692.0 37.0 675.0Q20.0 658.0 10.0 635.0Q0.0 612.0 0.0 586.0V139.0Q0.0 113.0 10.0 90.0Q20.0 67.0 37.0 49.5Q54.0 32.0 77.5 22.0Q101.0 12.0 127.0 12.0ZM641.0 600.0Q646.0 636.0 673.5 660.5Q701.0 685.0 739.0 685.0H906.0Q944.0 685.0 971.5 660.5Q999.0 636.0 1004.0 600.0ZM641.0 12.0V572.0H1005.0V12.0H1033.0V586.0Q1033.0 612.0 1023.0 635.0Q1013.0 658.0 995.5 675.0Q978.0 692.0 955.0 702.0Q932.0 712.0 906.0 712.0H739.0Q713.0 712.0 689.5 702.0Q666.0 692.0 649.0 675.0Q632.0 658.0 622.0 635.0Q612.0 612.0 612.0 586.0V12.0ZM1329.0 240.0Q1305.0 240.0 1283.5 249.0Q1262.0 258.0 1246.0 274.0Q1230.0 290.0 1221.0 311.5Q1212.0 333.0 1212.0 357.0Q1212.0 381.0 1221.0 402.5Q1230.0 424.0 1246.0 440.0Q1262.0 456.0 1283.5 465.0Q1305.0 474.0 1329.0 474.0H1341.0Q1345.0 474.0 1353.0 472.0Q1379.0 467.0 1399.5 451.5Q1420.0 436.0 1432.0 413.0Q1446.0 387.0 1446.0 357.0Q1446.0 340.0 1441.0 322.0Q1432.0 295.0 1412.0 275.0Q1387.0 251.0 1353.0 243.0Q1345.0 241.0 1341.0 241.0H1329.0ZM1343.0 214.0Q1369.0 217.0 1391.5 228.0Q1414.0 239.0 1431.5 256.5Q1449.0 274.0 1460.0 296.5Q1471.0 319.0 1474.0 345.0V360.0V375.0Q1471.0 401.0 1460.0 423.5Q1449.0 446.0 1431.5 463.5Q1414.0 481.0 1391.5 492.0Q1369.0 503.0 1343.0 506.0V685.0H1612.0Q1638.0 685.0 1660.5 675.0Q1683.0 665.0 1700.0 648.0Q1717.0 631.0 1727.0 608.5Q1737.0 586.0 1737.0 560.0V165.0Q1737.0 139.0 1727.0 116.5Q1717.0 94.0 1700.0 77.0Q1683.0 60.0 1660.5 50.0Q1638.0 40.0 1612.0 40.0H1343.0ZM1612.0 12.0Q1643.0 12.0 1671.0 24.0Q1699.0 36.0 1719.5 56.5Q1740.0 77.0 1752.0 105.0Q1764.0 133.0 1764.0 164.0V559.0Q1764.0 591.0 1752.0 618.5Q1740.0 646.0 1719.0 667.0Q1698.0 688.0 1670.0 700.0Q1642.0 712.0 1611.0 712.0H1314.0V506.0Q1287.0 503.0 1263.0 491.0Q1239.0 479.0 1221.5 459.5Q1204.0 440.0 1194.0 415.0Q1184.0 390.0 1184.0 362.0Q1184.0 334.0 1194.0 309.0Q1204.0 284.0 1221.5 264.5Q1239.0 245.0 1263.0 233.0Q1287.0 221.0 1314.0 218.0V12.0ZM2321.0 405.0H2495.0V311.0H2321.0ZM2321.0 283.0H2532.0Q2556.0 283.0 2577.5 273.5Q2599.0 264.0 2615.0 248.0Q2631.0 232.0 2640.5 210.5Q2650.0 189.0 2650.0 165.0V160.0Q2650.0 136.0 2640.5 114.5Q2631.0 93.0 2615.0 77.0Q2599.0 61.0 2577.5 51.5Q2556.0 42.0 2532.0 42.0H2321.0ZM2293.0 14.0H2532.0Q2562.0 14.0 2588.5 25.5Q2615.0 37.0 2634.5 56.5Q2654.0 76.0 2665.5 102.5Q2677.0 129.0 2677.0 159.0V164.0Q2677.0 194.0 2665.5 220.5Q2654.0 247.0 2634.5 266.5Q2615.0 286.0 2588.5 297.5Q2562.0 309.0 2532.0 309.0H2523.0V431.0H2321.0V712.0H2293.0V12.0ZM2930.0 371.0H3145.0L3117.0 299.0H2959.0ZM2970.0 271.0H3106.0L3038.0 97.0ZM3308.0 712.0H3278.0L3156.0 399.0H2920.0L2798.0 712.0H2769.0L3039.0 0.0ZM3477.0 503.0 3623.0 314.0 3477.0 98.0ZM3868.0 621.0 3869.0 12.0H3897.0L3896.0 717.0L3639.0 338.0L3477.0 548.0V712.0H3449.0V0.0ZM4401.0 682.0Q4436.0 676.0 4459.0 649.0Q4482.0 622.0 4482.0 585.0V491.0H4401.0ZM4384.0 11.0Q4410.0 11.0 4433.0 21.0Q4456.0 31.0 4473.5 48.5Q4491.0 66.0 4501.0 89.0Q4511.0 112.0 4511.0 138.0V157.0H4483.0V138.0Q4483.0 96.0 4454.5 67.5Q4426.0 39.0 4384.0 39.0H4217.0Q4175.0 39.0 4146.5 67.5Q4118.0 96.0 4118.0 138.0V585.0Q4118.0 627.0 4146.5 655.5Q4175.0 684.0 4217.0 684.0H4374.0V492.0H4279.0V464.0H4511.0V586.0Q4511.0 612.0 4501.0 635.0Q4491.0 658.0 4473.5 675.0Q4456.0 692.0 4433.0 702.0Q4410.0 712.0 4384.0 712.0H4217.0Q4191.0 712.0 4167.5 702.0Q4144.0 692.0 4127.0 675.0Q4110.0 658.0 4100.0 635.0Q4090.0 612.0 4090.0 586.0V139.0Q4090.0 113.0 4100.0 90.0Q4110.0 67.0 4127.0 49.5Q4144.0 32.0 4167.5 22.0Q4191.0 12.0 4217.0 12.0ZM4785.0 371.0H5000.0L4972.0 299.0H4814.0ZM4825.0 271.0H4961.0L4893.0 97.0ZM5163.0 712.0H5133.0L5011.0 399.0H4775.0L4653.0 712.0H4624.0L4894.0 0.0Z"},
-  "TAMU ORCHARD":{w:7313,h:712,d:"M0.0 10.0 666.0 11.0V39.0H347.0V124.0H539.0V152.0H347.0V711.0H319.0V152.0H127.0V124.0H319.0V39.0H0.0V11.0ZM900.0 371.0H1115.0L1087.0 299.0H929.0ZM940.0 271.0H1076.0L1008.0 97.0ZM1278.0 712.0H1248.0L1126.0 399.0H890.0L768.0 712.0H739.0L1009.0 0.0ZM1674.0 684.0H1858.0L1766.0 454.0ZM1360.0 712.0 1630.0 1.0 1767.0 369.0 1904.0 1.0 2174.0 712.0H2144.0L1903.0 98.0L1783.0 411.0L1899.0 712.0H1634.0L1750.0 412.0L1629.0 97.0L1388.0 712.0ZM2339.0 600.0Q2344.0 636.0 2371.5 660.5Q2399.0 685.0 2437.0 685.0H2604.0Q2642.0 685.0 2669.5 660.5Q2697.0 636.0 2702.0 600.0ZM2339.0 12.0V572.0H2703.0V12.0H2731.0V586.0Q2731.0 612.0 2721.0 635.0Q2711.0 658.0 2693.5 675.0Q2676.0 692.0 2653.0 702.0Q2630.0 712.0 2604.0 712.0H2437.0Q2411.0 712.0 2387.5 702.0Q2364.0 692.0 2347.0 675.0Q2330.0 658.0 2320.0 635.0Q2310.0 612.0 2310.0 586.0V12.0ZM3386.0 40.0Q3344.0 40.0 3315.5 68.5Q3287.0 97.0 3287.0 139.0V586.0Q3287.0 628.0 3315.5 656.5Q3344.0 685.0 3386.0 685.0H3553.0Q3595.0 685.0 3623.5 656.5Q3652.0 628.0 3652.0 586.0V139.0Q3652.0 97.0 3623.5 68.5Q3595.0 40.0 3553.0 40.0H3386.0ZM3553.0 12.0Q3579.0 12.0 3602.0 22.0Q3625.0 32.0 3642.5 49.5Q3660.0 67.0 3670.0 90.0Q3680.0 113.0 3680.0 139.0V586.0Q3680.0 612.0 3670.0 635.0Q3660.0 658.0 3642.5 675.0Q3625.0 692.0 3602.0 702.0Q3579.0 712.0 3553.0 712.0H3386.0Q3360.0 712.0 3336.5 702.0Q3313.0 692.0 3296.0 675.0Q3279.0 658.0 3269.0 635.0Q3259.0 612.0 3259.0 586.0V139.0Q3259.0 113.0 3269.0 90.0Q3279.0 67.0 3296.0 49.5Q3313.0 32.0 3336.5 22.0Q3360.0 12.0 3386.0 12.0ZM3902.0 384.0H4081.0L4043.0 311.0H3902.0ZM3902.0 283.0H4113.0Q4137.0 283.0 4158.5 273.5Q4180.0 264.0 4196.0 248.0Q4212.0 232.0 4221.5 210.5Q4231.0 189.0 4231.0 165.0V160.0Q4231.0 136.0 4221.5 114.5Q4212.0 93.0 4196.0 77.0Q4180.0 61.0 4158.5 51.5Q4137.0 42.0 4113.0 42.0H3902.0ZM3874.0 14.0H4113.0Q4143.0 14.0 4169.5 25.5Q4196.0 37.0 4215.5 56.5Q4235.0 76.0 4246.5 102.5Q4258.0 129.0 4258.0 159.0V164.0Q4258.0 194.0 4246.5 220.5Q4235.0 247.0 4215.5 266.5Q4196.0 286.0 4169.5 297.5Q4143.0 309.0 4113.0 309.0H4074.0L4281.0 712.0H4249.0L4094.0 410.0H3901.0V712.0H3873.0ZM4534.0 240.0Q4510.0 240.0 4488.5 249.0Q4467.0 258.0 4451.0 274.0Q4435.0 290.0 4426.0 311.5Q4417.0 333.0 4417.0 357.0Q4417.0 381.0 4426.0 402.5Q4435.0 424.0 4451.0 440.0Q4467.0 456.0 4488.5 465.0Q4510.0 474.0 4534.0 474.0H4546.0Q4562.0 473.0 4579.0 466.0Q4582.0 465.0 4588.0 461.0Q4599.0 455.0 4607.0 448.0Q4610.0 446.0 4616.0 440.0Q4633.0 423.0 4642.0 402.0Q4651.0 381.0 4651.0 357.0Q4651.0 333.0 4642.0 311.5Q4633.0 290.0 4617.0 274.0Q4601.0 258.0 4579.5 249.0Q4558.0 240.0 4534.0 240.0ZM4673.0 7.0H4893.0V35.0H4673.0Q4647.0 35.0 4624.5 45.0Q4602.0 55.0 4585.0 72.0Q4568.0 89.0 4558.0 111.5Q4548.0 134.0 4548.0 160.0V214.0Q4574.0 217.0 4596.5 228.0Q4619.0 239.0 4636.5 256.5Q4654.0 274.0 4665.0 296.5Q4676.0 319.0 4679.0 345.0V360.0V375.0Q4676.0 401.0 4665.0 423.5Q4654.0 446.0 4636.5 463.5Q4619.0 481.0 4596.5 492.0Q4574.0 503.0 4548.0 506.0V560.0Q4548.0 586.0 4558.0 608.5Q4568.0 631.0 4585.0 648.0Q4602.0 665.0 4624.5 675.0Q4647.0 685.0 4673.0 685.0H4893.0V712.0H4673.0Q4641.0 712.0 4613.5 700.0Q4586.0 688.0 4565.5 667.5Q4545.0 647.0 4533.0 619.5Q4521.0 592.0 4521.0 560.0V506.0Q4494.0 503.0 4470.0 491.0Q4446.0 479.0 4428.5 459.5Q4411.0 440.0 4401.0 415.0Q4391.0 390.0 4391.0 362.0Q4391.0 334.0 4401.0 309.0Q4411.0 284.0 4428.5 264.5Q4446.0 245.0 4470.0 233.0Q4494.0 221.0 4521.0 218.0V164.0Q4521.0 133.0 4533.0 105.0Q4545.0 77.0 4565.5 56.5Q4586.0 36.0 4613.5 24.0Q4641.0 12.0 4673.0 12.0ZM5397.0 10.0 5396.0 710.0H5368.0V502.0V350.0V323.0V11.0ZM5062.0 11.0V259.0H5368.0V287.0H5062.0V371.0H5368.0V399.0H5062.0L5061.0 712.0H5034.0L5035.0 12.0ZM5696.0 371.0H5911.0L5883.0 299.0H5725.0ZM5736.0 271.0H5872.0L5804.0 97.0ZM6074.0 712.0H6044.0L5922.0 399.0H5686.0L5564.0 712.0H5535.0L5805.0 0.0ZM6243.0 384.0H6422.0L6384.0 311.0H6243.0ZM6243.0 283.0H6454.0Q6478.0 283.0 6499.5 273.5Q6521.0 264.0 6537.0 248.0Q6553.0 232.0 6562.5 210.5Q6572.0 189.0 6572.0 165.0V160.0Q6572.0 136.0 6562.5 114.5Q6553.0 93.0 6537.0 77.0Q6521.0 61.0 6499.5 51.5Q6478.0 42.0 6454.0 42.0H6243.0ZM6215.0 14.0H6454.0Q6484.0 14.0 6510.5 25.5Q6537.0 37.0 6556.5 56.5Q6576.0 76.0 6587.5 102.5Q6599.0 129.0 6599.0 159.0V164.0Q6599.0 194.0 6587.5 220.5Q6576.0 247.0 6556.5 266.5Q6537.0 286.0 6510.5 297.5Q6484.0 309.0 6454.0 309.0H6415.0L6622.0 712.0H6590.0L6435.0 410.0H6242.0V712.0H6214.0ZM6878.0 240.0Q6854.0 240.0 6832.5 249.0Q6811.0 258.0 6795.0 274.0Q6779.0 290.0 6770.0 311.5Q6761.0 333.0 6761.0 357.0Q6761.0 381.0 6770.0 402.5Q6779.0 424.0 6795.0 440.0Q6811.0 456.0 6832.5 465.0Q6854.0 474.0 6878.0 474.0H6890.0Q6894.0 474.0 6902.0 472.0Q6928.0 467.0 6948.5 451.5Q6969.0 436.0 6981.0 413.0Q6995.0 387.0 6995.0 357.0Q6995.0 340.0 6990.0 322.0Q6981.0 295.0 6961.0 275.0Q6936.0 251.0 6902.0 243.0Q6894.0 241.0 6890.0 241.0H6878.0ZM6892.0 214.0Q6918.0 217.0 6940.5 228.0Q6963.0 239.0 6980.5 256.5Q6998.0 274.0 7009.0 296.5Q7020.0 319.0 7023.0 345.0V360.0V375.0Q7020.0 401.0 7009.0 423.5Q6998.0 446.0 6980.5 463.5Q6963.0 481.0 6940.5 492.0Q6918.0 503.0 6892.0 506.0V685.0H7161.0Q7187.0 685.0 7209.5 675.0Q7232.0 665.0 7249.0 648.0Q7266.0 631.0 7276.0 608.5Q7286.0 586.0 7286.0 560.0V165.0Q7286.0 139.0 7276.0 116.5Q7266.0 94.0 7249.0 77.0Q7232.0 60.0 7209.5 50.0Q7187.0 40.0 7161.0 40.0H6892.0ZM7161.0 12.0Q7192.0 12.0 7220.0 24.0Q7248.0 36.0 7268.5 56.5Q7289.0 77.0 7301.0 105.0Q7313.0 133.0 7313.0 164.0V559.0Q7313.0 591.0 7301.0 618.5Q7289.0 646.0 7268.0 667.0Q7247.0 688.0 7219.0 700.0Q7191.0 712.0 7160.0 712.0H6863.0V506.0Q6836.0 503.0 6812.0 491.0Q6788.0 479.0 6770.5 459.5Q6753.0 440.0 6743.0 415.0Q6733.0 390.0 6733.0 362.0Q6733.0 334.0 6743.0 309.0Q6753.0 284.0 6770.5 264.5Q6788.0 245.0 6812.0 233.0Q6836.0 221.0 6863.0 218.0V12.0Z"},
-  "VELVET ZAWADI":{w:7347,h:717,d:"M268.0 615.0 371.0 358.0H166.0ZM126.0 258.0 155.0 330.0H383.0L412.0 258.0ZM29.0 12.0 116.0 230.0H423.0L510.0 12.0H540.0L270.0 712.0L0.0 12.0ZM706.0 293.0V387.0H965.0V293.0ZM1020.0 12.0V41.0L706.0 40.0V265.0H993.0V415.0H706.0V684.0L1021.0 685.0V712.0H678.0V415.0V265.0V12.0H679.0V11.0ZM1211.0 12.0 1210.0 624.0H1461.0V652.0H1210.0V685.0L1589.0 686.0V712.0H1183.0L1184.0 12.0ZM1929.0 615.0 2032.0 358.0H1827.0ZM1787.0 258.0 1816.0 330.0H2044.0L2073.0 258.0ZM1690.0 12.0 1777.0 230.0H2084.0L2171.0 12.0H2201.0L1931.0 712.0L1661.0 12.0ZM2367.0 293.0V387.0H2626.0V293.0ZM2681.0 12.0V41.0L2367.0 40.0V265.0H2654.0V415.0H2367.0V684.0L2682.0 685.0V712.0H2339.0V415.0V265.0V12.0H2340.0V11.0ZM2777.0 10.0 3443.0 11.0V39.0H3124.0V124.0H3316.0V152.0H3124.0V711.0H3096.0V152.0H2904.0V124.0H3096.0V39.0H2777.0V11.0ZM4086.0 243.0Q4062.0 243.0 4040.5 252.0Q4019.0 261.0 4003.0 277.0Q3987.0 293.0 3978.0 314.5Q3969.0 336.0 3969.0 360.0Q3969.0 384.0 3978.0 405.5Q3987.0 427.0 4003.0 443.0Q4019.0 459.0 4040.5 468.0Q4062.0 477.0 4086.0 477.0Q4110.0 477.0 4131.5 468.0Q4153.0 459.0 4169.0 443.0Q4185.0 427.0 4194.0 405.5Q4203.0 384.0 4203.0 360.0Q4203.0 336.0 4194.0 314.5Q4185.0 293.0 4169.0 277.0Q4153.0 261.0 4131.5 252.0Q4110.0 243.0 4086.0 243.0ZM4306.0 10.0 4169.0 242.0Q4197.0 262.0 4213.5 292.5Q4230.0 323.0 4230.0 360.0Q4230.0 390.0 4218.5 416.5Q4207.0 443.0 4187.5 462.5Q4168.0 482.0 4141.5 493.5Q4115.0 505.0 4085.0 505.0Q4053.0 505.0 4023.0 491.0L3910.0 683.0L4306.0 684.0V711.0H3866.0L4003.0 479.0Q3975.0 459.0 3958.5 428.5Q3942.0 398.0 3942.0 362.0Q3942.0 332.0 3953.5 305.5Q3965.0 279.0 3984.5 259.5Q4004.0 240.0 4030.5 228.5Q4057.0 217.0 4087.0 217.0Q4119.0 217.0 4149.0 231.0L4262.0 39.0L3867.0 40.0V13.0L4307.0 12.0ZM4561.0 371.0H4776.0L4748.0 299.0H4590.0ZM4601.0 271.0H4737.0L4669.0 97.0ZM4939.0 712.0H4909.0L4787.0 399.0H4551.0L4429.0 712.0H4400.0L4670.0 0.0ZM5333.0 42.0 5425.0 272.0 5517.0 42.0ZM5047.0 13.0 5288.0 622.0 5409.0 313.0 5293.0 13.0H5558.0L5442.0 314.0L5562.0 621.0L5803.0 12.0H5833.0L5563.0 717.0L5426.0 356.0L5289.0 717.0L5019.0 12.0ZM6073.0 371.0H6288.0L6260.0 299.0H6102.0ZM6113.0 271.0H6249.0L6181.0 97.0ZM6451.0 712.0H6421.0L6299.0 399.0H6063.0L5941.0 712.0H5912.0L6182.0 0.0ZM6692.0 240.0Q6668.0 240.0 6646.5 249.0Q6625.0 258.0 6609.0 274.0Q6593.0 290.0 6584.0 311.5Q6575.0 333.0 6575.0 357.0Q6575.0 381.0 6584.0 402.5Q6593.0 424.0 6609.0 440.0Q6625.0 456.0 6646.5 465.0Q6668.0 474.0 6692.0 474.0H6704.0Q6708.0 474.0 6716.0 472.0Q6742.0 467.0 6762.5 451.5Q6783.0 436.0 6795.0 413.0Q6809.0 387.0 6809.0 357.0Q6809.0 340.0 6804.0 322.0Q6795.0 295.0 6775.0 275.0Q6750.0 251.0 6716.0 243.0Q6708.0 241.0 6704.0 241.0H6692.0ZM6706.0 214.0Q6732.0 217.0 6754.5 228.0Q6777.0 239.0 6794.5 256.5Q6812.0 274.0 6823.0 296.5Q6834.0 319.0 6837.0 345.0V360.0V375.0Q6834.0 401.0 6823.0 423.5Q6812.0 446.0 6794.5 463.5Q6777.0 481.0 6754.5 492.0Q6732.0 503.0 6706.0 506.0V685.0H6975.0Q7001.0 685.0 7023.5 675.0Q7046.0 665.0 7063.0 648.0Q7080.0 631.0 7090.0 608.5Q7100.0 586.0 7100.0 560.0V165.0Q7100.0 139.0 7090.0 116.5Q7080.0 94.0 7063.0 77.0Q7046.0 60.0 7023.5 50.0Q7001.0 40.0 6975.0 40.0H6706.0ZM6975.0 12.0Q7006.0 12.0 7034.0 24.0Q7062.0 36.0 7082.5 56.5Q7103.0 77.0 7115.0 105.0Q7127.0 133.0 7127.0 164.0V559.0Q7127.0 591.0 7115.0 618.5Q7103.0 646.0 7082.0 667.0Q7061.0 688.0 7033.0 700.0Q7005.0 712.0 6974.0 712.0H6677.0V506.0Q6650.0 503.0 6626.0 491.0Q6602.0 479.0 6584.5 459.5Q6567.0 440.0 6557.0 415.0Q6547.0 390.0 6547.0 362.0Q6547.0 334.0 6557.0 309.0Q6567.0 284.0 6584.5 264.5Q6602.0 245.0 6626.0 233.0Q6650.0 221.0 6677.0 218.0V12.0ZM7347.0 11.0 7346.0 711.0H7318.0V503.0V351.0V324.0V12.0Z"},
-  "RUBY OBA":{w:4374,h:712,d:"M29.0 384.0H208.0L170.0 311.0H29.0ZM29.0 283.0H240.0Q264.0 283.0 285.5 273.5Q307.0 264.0 323.0 248.0Q339.0 232.0 348.5 210.5Q358.0 189.0 358.0 165.0V160.0Q358.0 136.0 348.5 114.5Q339.0 93.0 323.0 77.0Q307.0 61.0 285.5 51.5Q264.0 42.0 240.0 42.0H29.0ZM1.0 14.0H240.0Q270.0 14.0 296.5 25.5Q323.0 37.0 342.5 56.5Q362.0 76.0 373.5 102.5Q385.0 129.0 385.0 159.0V164.0Q385.0 194.0 373.5 220.5Q362.0 247.0 342.5 266.5Q323.0 286.0 296.5 297.5Q270.0 309.0 240.0 309.0H201.0L408.0 712.0H376.0L221.0 410.0H28.0V712.0H0.0ZM590.0 600.0Q595.0 636.0 622.5 660.5Q650.0 685.0 688.0 685.0H855.0Q893.0 685.0 920.5 660.5Q948.0 636.0 953.0 600.0ZM590.0 12.0V572.0H954.0V12.0H982.0V586.0Q982.0 612.0 972.0 635.0Q962.0 658.0 944.5 675.0Q927.0 692.0 904.0 702.0Q881.0 712.0 855.0 712.0H688.0Q662.0 712.0 638.5 702.0Q615.0 692.0 598.0 675.0Q581.0 658.0 571.0 635.0Q561.0 612.0 561.0 586.0V12.0ZM1410.0 344.0Q1372.0 344.0 1336.5 363.5Q1301.0 383.0 1276.0 415.0H1203.0V683.0L1424.0 682.0Q1453.0 682.0 1479.0 671.0Q1505.0 660.0 1525.5 640.5Q1546.0 621.0 1560.0 595.5Q1574.0 570.0 1579.0 541.0Q1584.0 512.0 1579.0 484.0Q1574.0 456.0 1561.0 431.5Q1548.0 407.0 1527.0 388.0Q1506.0 369.0 1479.0 357.0Q1446.0 342.0 1411.0 342.0ZM1205.0 38.0V273.0H1420.0Q1444.0 274.0 1466.5 266.0Q1489.0 258.0 1505.5 242.5Q1522.0 227.0 1532.5 206.0Q1543.0 185.0 1543.0 161.0Q1544.0 136.0 1534.5 113.5Q1525.0 91.0 1508.0 74.0Q1491.0 57.0 1468.0 47.5Q1445.0 38.0 1420.0 38.0ZM1178.0 10.0H1420.0Q1451.0 10.0 1478.5 22.0Q1506.0 34.0 1526.5 54.5Q1547.0 75.0 1559.0 102.5Q1571.0 130.0 1571.0 161.0V162.0Q1571.0 192.0 1558.5 217.5Q1546.0 243.0 1525.0 261.5Q1504.0 280.0 1476.5 290.5Q1449.0 301.0 1419.0 301.0H1205.0V388.0H1260.0Q1291.0 350.0 1335.0 331.5Q1379.0 313.0 1427.0 317.0Q1462.0 320.0 1492.0 333.0Q1523.0 347.0 1547.0 369.0Q1571.0 391.0 1586.5 419.5Q1602.0 448.0 1608.0 480.5Q1614.0 513.0 1608.0 547.0Q1602.0 580.0 1586.5 608.5Q1571.0 637.0 1548.0 658.5Q1525.0 680.0 1496.0 694.0Q1467.0 708.0 1434.0 712.0H1177.0ZM1864.0 283.0H2062.0L2090.0 219.0H1836.0ZM1746.0 12.0 1824.0 191.0H2102.0L2180.0 12.0H2208.0L2090.0 311.0H1977.0V712.0H1949.0V311.0H1836.0L1718.0 12.0ZM2806.0 40.0Q2764.0 40.0 2735.5 68.5Q2707.0 97.0 2707.0 139.0V586.0Q2707.0 628.0 2735.5 656.5Q2764.0 685.0 2806.0 685.0H2973.0Q3015.0 685.0 3043.5 656.5Q3072.0 628.0 3072.0 586.0V139.0Q3072.0 97.0 3043.5 68.5Q3015.0 40.0 2973.0 40.0H2806.0ZM2973.0 12.0Q2999.0 12.0 3022.0 22.0Q3045.0 32.0 3062.5 49.5Q3080.0 67.0 3090.0 90.0Q3100.0 113.0 3100.0 139.0V586.0Q3100.0 612.0 3090.0 635.0Q3080.0 658.0 3062.5 675.0Q3045.0 692.0 3022.0 702.0Q2999.0 712.0 2973.0 712.0H2806.0Q2780.0 712.0 2756.5 702.0Q2733.0 692.0 2716.0 675.0Q2699.0 658.0 2689.0 635.0Q2679.0 612.0 2679.0 586.0V139.0Q2679.0 113.0 2689.0 90.0Q2699.0 67.0 2716.0 49.5Q2733.0 32.0 2756.5 22.0Q2780.0 12.0 2806.0 12.0ZM3526.0 344.0Q3488.0 344.0 3452.5 363.5Q3417.0 383.0 3392.0 415.0H3319.0V683.0L3540.0 682.0Q3569.0 682.0 3595.0 671.0Q3621.0 660.0 3641.5 640.5Q3662.0 621.0 3676.0 595.5Q3690.0 570.0 3695.0 541.0Q3700.0 512.0 3695.0 484.0Q3690.0 456.0 3677.0 431.5Q3664.0 407.0 3643.0 388.0Q3622.0 369.0 3595.0 357.0Q3562.0 342.0 3527.0 342.0ZM3321.0 38.0V273.0H3536.0Q3560.0 274.0 3582.5 266.0Q3605.0 258.0 3621.5 242.5Q3638.0 227.0 3648.5 206.0Q3659.0 185.0 3659.0 161.0Q3660.0 136.0 3650.5 113.5Q3641.0 91.0 3624.0 74.0Q3607.0 57.0 3584.0 47.5Q3561.0 38.0 3536.0 38.0ZM3294.0 10.0H3536.0Q3567.0 10.0 3594.5 22.0Q3622.0 34.0 3642.5 54.5Q3663.0 75.0 3675.0 102.5Q3687.0 130.0 3687.0 161.0V162.0Q3687.0 192.0 3674.5 217.5Q3662.0 243.0 3641.0 261.5Q3620.0 280.0 3592.5 290.5Q3565.0 301.0 3535.0 301.0H3321.0V388.0H3376.0Q3407.0 350.0 3451.0 331.5Q3495.0 313.0 3543.0 317.0Q3578.0 320.0 3608.0 333.0Q3639.0 347.0 3663.0 369.0Q3687.0 391.0 3702.5 419.5Q3718.0 448.0 3724.0 480.5Q3730.0 513.0 3724.0 547.0Q3718.0 580.0 3702.5 608.5Q3687.0 637.0 3664.0 658.5Q3641.0 680.0 3612.0 694.0Q3583.0 708.0 3550.0 712.0H3293.0ZM3996.0 371.0H4211.0L4183.0 299.0H4025.0ZM4036.0 271.0H4172.0L4104.0 97.0ZM4374.0 712.0H4344.0L4222.0 399.0H3986.0L3864.0 712.0H3835.0L4105.0 0.0Z"},
-  "TIMBILA TRUFFLE ROYALE":{w:5525,h:2596,l1:712,d:"M880.0 10.0 1546.0 11.0V39.0H1227.0V124.0H1419.0V152.0H1227.0V711.0H1199.0V152.0H1007.0V124.0H1199.0V39.0H880.0V11.0ZM1708.0 11.0 1707.0 711.0H1679.0V503.0V351.0V324.0V12.0ZM2161.0 684.0H2345.0L2253.0 454.0ZM1847.0 712.0 2117.0 1.0 2254.0 369.0 2391.0 1.0 2661.0 712.0H2631.0L2390.0 98.0L2270.0 411.0L2386.0 712.0H2121.0L2237.0 412.0L2116.0 97.0L1875.0 712.0ZM3032.0 344.0Q2994.0 344.0 2958.5 363.5Q2923.0 383.0 2898.0 415.0H2825.0V683.0L3046.0 682.0Q3075.0 682.0 3101.0 671.0Q3127.0 660.0 3147.5 640.5Q3168.0 621.0 3182.0 595.5Q3196.0 570.0 3201.0 541.0Q3206.0 512.0 3201.0 484.0Q3196.0 456.0 3183.0 431.5Q3170.0 407.0 3149.0 388.0Q3128.0 369.0 3101.0 357.0Q3068.0 342.0 3033.0 342.0ZM2827.0 38.0V273.0H3042.0Q3066.0 274.0 3088.5 266.0Q3111.0 258.0 3127.5 242.5Q3144.0 227.0 3154.5 206.0Q3165.0 185.0 3165.0 161.0Q3166.0 136.0 3156.5 113.5Q3147.0 91.0 3130.0 74.0Q3113.0 57.0 3090.0 47.5Q3067.0 38.0 3042.0 38.0ZM2800.0 10.0H3042.0Q3073.0 10.0 3100.5 22.0Q3128.0 34.0 3148.5 54.5Q3169.0 75.0 3181.0 102.5Q3193.0 130.0 3193.0 161.0V162.0Q3193.0 192.0 3180.5 217.5Q3168.0 243.0 3147.0 261.5Q3126.0 280.0 3098.5 290.5Q3071.0 301.0 3041.0 301.0H2827.0V388.0H2882.0Q2913.0 350.0 2957.0 331.5Q3001.0 313.0 3049.0 317.0Q3084.0 320.0 3114.0 333.0Q3145.0 347.0 3169.0 369.0Q3193.0 391.0 3208.5 419.5Q3224.0 448.0 3230.0 480.5Q3236.0 513.0 3230.0 547.0Q3224.0 580.0 3208.5 608.5Q3193.0 637.0 3170.0 658.5Q3147.0 680.0 3118.0 694.0Q3089.0 708.0 3056.0 712.0H2799.0ZM3430.0 11.0 3429.0 711.0H3401.0V503.0V351.0V324.0V12.0ZM3655.0 12.0 3654.0 624.0H3905.0V652.0H3654.0V685.0L4033.0 686.0V712.0H3627.0L3628.0 12.0ZM4267.0 371.0H4482.0L4454.0 299.0H4296.0ZM4307.0 271.0H4443.0L4375.0 97.0ZM4645.0 712.0H4615.0L4493.0 399.0H4257.0L4135.0 712.0H4106.0L4376.0 0.0ZM838.5 942.0 1504.5 943.0V971.0H1185.5V1056.0H1377.5V1084.0H1185.5V1643.0H1157.5V1084.0H965.5V1056.0H1157.5V971.0H838.5V943.0ZM1665.5 1316.0H1844.5L1806.5 1243.0H1665.5ZM1665.5 1215.0H1876.5Q1900.5 1215.0 1922.0 1205.5Q1943.5 1196.0 1959.5 1180.0Q1975.5 1164.0 1985.0 1142.5Q1994.5 1121.0 1994.5 1097.0V1092.0Q1994.5 1068.0 1985.0 1046.5Q1975.5 1025.0 1959.5 1009.0Q1943.5 993.0 1922.0 983.5Q1900.5 974.0 1876.5 974.0H1665.5ZM1637.5 946.0H1876.5Q1906.5 946.0 1933.0 957.5Q1959.5 969.0 1979.0 988.5Q1998.5 1008.0 2010.0 1034.5Q2021.5 1061.0 2021.5 1091.0V1096.0Q2021.5 1126.0 2010.0 1152.5Q1998.5 1179.0 1979.0 1198.5Q1959.5 1218.0 1933.0 1229.5Q1906.5 1241.0 1876.5 1241.0H1837.5L2044.5 1644.0H2012.5L1857.5 1342.0H1664.5V1644.0H1636.5ZM2226.5 1532.0Q2231.5 1568.0 2259.0 1592.5Q2286.5 1617.0 2324.5 1617.0H2491.5Q2529.5 1617.0 2557.0 1592.5Q2584.5 1568.0 2589.5 1532.0ZM2226.5 944.0V1504.0H2590.5V944.0H2618.5V1518.0Q2618.5 1544.0 2608.5 1567.0Q2598.5 1590.0 2581.0 1607.0Q2563.5 1624.0 2540.5 1634.0Q2517.5 1644.0 2491.5 1644.0H2324.5Q2298.5 1644.0 2275.0 1634.0Q2251.5 1624.0 2234.5 1607.0Q2217.5 1590.0 2207.5 1567.0Q2197.5 1544.0 2197.5 1518.0V944.0ZM2841.5 1319.0H3100.5V1225.0H2841.5ZM3155.5 944.0V973.0L2841.5 972.0V1197.0H3128.5V1347.0H2841.5V1644.0H2813.5V1347.0V1197.0V944.0H2814.5V943.0ZM3337.5 1319.0H3596.5V1225.0H3337.5ZM3651.5 944.0V973.0L3337.5 972.0V1197.0H3624.5V1347.0H3337.5V1644.0H3309.5V1347.0V1197.0V944.0H3310.5V943.0ZM3833.5 944.0 3832.5 1556.0H4083.5V1584.0H3832.5V1617.0L4211.5 1618.0V1644.0H3805.5L3806.5 944.0ZM4371.5 1225.0V1319.0H4630.5V1225.0ZM4685.5 944.0V973.0L4371.5 972.0V1197.0H4658.5V1347.0H4371.5V1616.0L4686.5 1617.0V1644.0H4343.5V1347.0V1197.0V944.0H4344.5V943.0ZM1171.5 2268.0H1350.5L1312.5 2195.0H1171.5ZM1171.5 2167.0H1382.5Q1406.5 2167.0 1428.0 2157.5Q1449.5 2148.0 1465.5 2132.0Q1481.5 2116.0 1491.0 2094.5Q1500.5 2073.0 1500.5 2049.0V2044.0Q1500.5 2020.0 1491.0 1998.5Q1481.5 1977.0 1465.5 1961.0Q1449.5 1945.0 1428.0 1935.5Q1406.5 1926.0 1382.5 1926.0H1171.5ZM1143.5 1898.0H1382.5Q1412.5 1898.0 1439.0 1909.5Q1465.5 1921.0 1485.0 1940.5Q1504.5 1960.0 1516.0 1986.5Q1527.5 2013.0 1527.5 2043.0V2048.0Q1527.5 2078.0 1516.0 2104.5Q1504.5 2131.0 1485.0 2150.5Q1465.5 2170.0 1439.0 2181.5Q1412.5 2193.0 1382.5 2193.0H1343.5L1550.5 2596.0H1518.5L1363.5 2294.0H1170.5V2596.0H1142.5ZM1826.5 1924.0Q1784.5 1924.0 1756.0 1952.5Q1727.5 1981.0 1727.5 2023.0V2470.0Q1727.5 2512.0 1756.0 2540.5Q1784.5 2569.0 1826.5 2569.0H1993.5Q2035.5 2569.0 2064.0 2540.5Q2092.5 2512.0 2092.5 2470.0V2023.0Q2092.5 1981.0 2064.0 1952.5Q2035.5 1924.0 1993.5 1924.0H1826.5ZM1993.5 1896.0Q2019.5 1896.0 2042.5 1906.0Q2065.5 1916.0 2083.0 1933.5Q2100.5 1951.0 2110.5 1974.0Q2120.5 1997.0 2120.5 2023.0V2470.0Q2120.5 2496.0 2110.5 2519.0Q2100.5 2542.0 2083.0 2559.0Q2065.5 2576.0 2042.5 2586.0Q2019.5 2596.0 1993.5 2596.0H1826.5Q1800.5 2596.0 1777.0 2586.0Q1753.5 2576.0 1736.5 2559.0Q1719.5 2542.0 1709.5 2519.0Q1699.5 2496.0 1699.5 2470.0V2023.0Q1699.5 1997.0 1709.5 1974.0Q1719.5 1951.0 1736.5 1933.5Q1753.5 1916.0 1777.0 1906.0Q1800.5 1896.0 1826.5 1896.0ZM2399.5 2167.0H2597.5L2625.5 2103.0H2371.5ZM2281.5 1896.0 2359.5 2075.0H2637.5L2715.5 1896.0H2743.5L2625.5 2195.0H2512.5V2596.0H2484.5V2195.0H2371.5L2253.5 1896.0ZM2983.5 2255.0H3198.5L3170.5 2183.0H3012.5ZM3023.5 2155.0H3159.5L3091.5 1981.0ZM3361.5 2596.0H3331.5L3209.5 2283.0H2973.5L2851.5 2596.0H2822.5L3092.5 1884.0ZM3529.5 1896.0 3528.5 2508.0H3779.5V2536.0H3528.5V2569.0L3907.5 2570.0V2596.0H3501.5L3502.5 1896.0ZM4067.5 2177.0V2271.0H4326.5V2177.0ZM4381.5 1896.0V1925.0L4067.5 1924.0V2149.0H4354.5V2299.0H4067.5V2568.0L4382.5 2569.0V2596.0H4039.5V2299.0V2149.0V1896.0H4040.5V1895.0Z"},
-  "TIMBILA TRUFFLE ROYALE 2":{w:7595,h:1654,d:"M1915.0 10.0 2581.0 11.0V39.0H2262.0V124.0H2454.0V152.0H2262.0V711.0H2234.0V152.0H2042.0V124.0H2234.0V39.0H1915.0V11.0ZM2743.0 11.0 2742.0 711.0H2714.0V503.0V351.0V324.0V12.0ZM3196.0 684.0H3380.0L3288.0 454.0ZM2882.0 712.0 3152.0 1.0 3289.0 369.0 3426.0 1.0 3696.0 712.0H3666.0L3425.0 98.0L3305.0 411.0L3421.0 712.0H3156.0L3272.0 412.0L3151.0 97.0L2910.0 712.0ZM4067.0 344.0Q4029.0 344.0 3993.5 363.5Q3958.0 383.0 3933.0 415.0H3860.0V683.0L4081.0 682.0Q4110.0 682.0 4136.0 671.0Q4162.0 660.0 4182.5 640.5Q4203.0 621.0 4217.0 595.5Q4231.0 570.0 4236.0 541.0Q4241.0 512.0 4236.0 484.0Q4231.0 456.0 4218.0 431.5Q4205.0 407.0 4184.0 388.0Q4163.0 369.0 4136.0 357.0Q4103.0 342.0 4068.0 342.0ZM3862.0 38.0V273.0H4077.0Q4101.0 274.0 4123.5 266.0Q4146.0 258.0 4162.5 242.5Q4179.0 227.0 4189.5 206.0Q4200.0 185.0 4200.0 161.0Q4201.0 136.0 4191.5 113.5Q4182.0 91.0 4165.0 74.0Q4148.0 57.0 4125.0 47.5Q4102.0 38.0 4077.0 38.0ZM3835.0 10.0H4077.0Q4108.0 10.0 4135.5 22.0Q4163.0 34.0 4183.5 54.5Q4204.0 75.0 4216.0 102.5Q4228.0 130.0 4228.0 161.0V162.0Q4228.0 192.0 4215.5 217.5Q4203.0 243.0 4182.0 261.5Q4161.0 280.0 4133.5 290.5Q4106.0 301.0 4076.0 301.0H3862.0V388.0H3917.0Q3948.0 350.0 3992.0 331.5Q4036.0 313.0 4084.0 317.0Q4119.0 320.0 4149.0 333.0Q4180.0 347.0 4204.0 369.0Q4228.0 391.0 4243.5 419.5Q4259.0 448.0 4265.0 480.5Q4271.0 513.0 4265.0 547.0Q4259.0 580.0 4243.5 608.5Q4228.0 637.0 4205.0 658.5Q4182.0 680.0 4153.0 694.0Q4124.0 708.0 4091.0 712.0H3834.0ZM4465.0 11.0 4464.0 711.0H4436.0V503.0V351.0V324.0V12.0ZM4690.0 12.0 4689.0 624.0H4940.0V652.0H4689.0V685.0L5068.0 686.0V712.0H4662.0L4663.0 12.0ZM5302.0 371.0H5517.0L5489.0 299.0H5331.0ZM5342.0 271.0H5478.0L5410.0 97.0ZM5680.0 712.0H5650.0L5528.0 399.0H5292.0L5170.0 712.0H5141.0L5411.0 0.0ZM0.0 942.0 666.0 943.0V971.0H347.0V1056.0H539.0V1084.0H347.0V1643.0H319.0V1084.0H127.0V1056.0H319.0V971.0H0.0V943.0ZM827.0 1316.0H1006.0L968.0 1243.0H827.0ZM827.0 1215.0H1038.0Q1062.0 1215.0 1083.5 1205.5Q1105.0 1196.0 1121.0 1180.0Q1137.0 1164.0 1146.5 1142.5Q1156.0 1121.0 1156.0 1097.0V1092.0Q1156.0 1068.0 1146.5 1046.5Q1137.0 1025.0 1121.0 1009.0Q1105.0 993.0 1083.5 983.5Q1062.0 974.0 1038.0 974.0H827.0ZM799.0 946.0H1038.0Q1068.0 946.0 1094.5 957.5Q1121.0 969.0 1140.5 988.5Q1160.0 1008.0 1171.5 1034.5Q1183.0 1061.0 1183.0 1091.0V1096.0Q1183.0 1126.0 1171.5 1152.5Q1160.0 1179.0 1140.5 1198.5Q1121.0 1218.0 1094.5 1229.5Q1068.0 1241.0 1038.0 1241.0H999.0L1206.0 1644.0H1174.0L1019.0 1342.0H826.0V1644.0H798.0ZM1388.0 1532.0Q1393.0 1568.0 1420.5 1592.5Q1448.0 1617.0 1486.0 1617.0H1653.0Q1691.0 1617.0 1718.5 1592.5Q1746.0 1568.0 1751.0 1532.0ZM1388.0 944.0V1504.0H1752.0V944.0H1780.0V1518.0Q1780.0 1544.0 1770.0 1567.0Q1760.0 1590.0 1742.5 1607.0Q1725.0 1624.0 1702.0 1634.0Q1679.0 1644.0 1653.0 1644.0H1486.0Q1460.0 1644.0 1436.5 1634.0Q1413.0 1624.0 1396.0 1607.0Q1379.0 1590.0 1369.0 1567.0Q1359.0 1544.0 1359.0 1518.0V944.0ZM2003.0 1319.0H2262.0V1225.0H2003.0ZM2317.0 944.0V973.0L2003.0 972.0V1197.0H2290.0V1347.0H2003.0V1644.0H1975.0V1347.0V1197.0V944.0H1976.0V943.0ZM2499.0 1319.0H2758.0V1225.0H2499.0ZM2813.0 944.0V973.0L2499.0 972.0V1197.0H2786.0V1347.0H2499.0V1644.0H2471.0V1347.0V1197.0V944.0H2472.0V943.0ZM2995.0 944.0 2994.0 1556.0H3245.0V1584.0H2994.0V1617.0L3373.0 1618.0V1644.0H2967.0L2968.0 944.0ZM3533.0 1225.0V1319.0H3792.0V1225.0ZM3847.0 944.0V973.0L3533.0 972.0V1197.0H3820.0V1347.0H3533.0V1616.0L3848.0 1617.0V1644.0H3505.0V1347.0V1197.0V944.0H3506.0V943.0ZM4384.0 1326.0H4563.0L4525.0 1253.0H4384.0ZM4384.0 1225.0H4595.0Q4619.0 1225.0 4640.5 1215.5Q4662.0 1206.0 4678.0 1190.0Q4694.0 1174.0 4703.5 1152.5Q4713.0 1131.0 4713.0 1107.0V1102.0Q4713.0 1078.0 4703.5 1056.5Q4694.0 1035.0 4678.0 1019.0Q4662.0 1003.0 4640.5 993.5Q4619.0 984.0 4595.0 984.0H4384.0ZM4356.0 956.0H4595.0Q4625.0 956.0 4651.5 967.5Q4678.0 979.0 4697.5 998.5Q4717.0 1018.0 4728.5 1044.5Q4740.0 1071.0 4740.0 1101.0V1106.0Q4740.0 1136.0 4728.5 1162.5Q4717.0 1189.0 4697.5 1208.5Q4678.0 1228.0 4651.5 1239.5Q4625.0 1251.0 4595.0 1251.0H4556.0L4763.0 1654.0H4731.0L4576.0 1352.0H4383.0V1654.0H4355.0ZM5039.0 982.0Q4997.0 982.0 4968.5 1010.5Q4940.0 1039.0 4940.0 1081.0V1528.0Q4940.0 1570.0 4968.5 1598.5Q4997.0 1627.0 5039.0 1627.0H5206.0Q5248.0 1627.0 5276.5 1598.5Q5305.0 1570.0 5305.0 1528.0V1081.0Q5305.0 1039.0 5276.5 1010.5Q5248.0 982.0 5206.0 982.0H5039.0ZM5206.0 954.0Q5232.0 954.0 5255.0 964.0Q5278.0 974.0 5295.5 991.5Q5313.0 1009.0 5323.0 1032.0Q5333.0 1055.0 5333.0 1081.0V1528.0Q5333.0 1554.0 5323.0 1577.0Q5313.0 1600.0 5295.5 1617.0Q5278.0 1634.0 5255.0 1644.0Q5232.0 1654.0 5206.0 1654.0H5039.0Q5013.0 1654.0 4989.5 1644.0Q4966.0 1634.0 4949.0 1617.0Q4932.0 1600.0 4922.0 1577.0Q4912.0 1554.0 4912.0 1528.0V1081.0Q4912.0 1055.0 4922.0 1032.0Q4932.0 1009.0 4949.0 991.5Q4966.0 974.0 4989.5 964.0Q5013.0 954.0 5039.0 954.0ZM5612.0 1225.0H5810.0L5838.0 1161.0H5584.0ZM5494.0 954.0 5572.0 1133.0H5850.0L5928.0 954.0H5956.0L5838.0 1253.0H5725.0V1654.0H5697.0V1253.0H5584.0L5466.0 954.0ZM6196.0 1313.0H6411.0L6383.0 1241.0H6225.0ZM6236.0 1213.0H6372.0L6304.0 1039.0ZM6574.0 1654.0H6544.0L6422.0 1341.0H6186.0L6064.0 1654.0H6035.0L6305.0 942.0ZM6742.0 954.0 6741.0 1566.0H6992.0V1594.0H6741.0V1627.0L7120.0 1628.0V1654.0H6714.0L6715.0 954.0ZM7280.0 1235.0V1329.0H7539.0V1235.0ZM7594.0 954.0V983.0L7280.0 982.0V1207.0H7567.0V1357.0H7280.0V1626.0L7595.0 1627.0V1654.0H7252.0V1357.0V1207.0V954.0H7253.0V953.0Z"},
-  "TIMBILA TRUFFLE ROYALE 1":{w:11710,h:712,d:"M0.0 10.0 666.0 11.0V39.0H347.0V124.0H539.0V152.0H347.0V711.0H319.0V152.0H127.0V124.0H319.0V39.0H0.0V11.0ZM828.0 11.0 827.0 711.0H799.0V503.0V351.0V324.0V12.0ZM1281.0 684.0H1465.0L1373.0 454.0ZM967.0 712.0 1237.0 1.0 1374.0 369.0 1511.0 1.0 1781.0 712.0H1751.0L1510.0 98.0L1390.0 411.0L1506.0 712.0H1241.0L1357.0 412.0L1236.0 97.0L995.0 712.0ZM2152.0 344.0Q2114.0 344.0 2078.5 363.5Q2043.0 383.0 2018.0 415.0H1945.0V683.0L2166.0 682.0Q2195.0 682.0 2221.0 671.0Q2247.0 660.0 2267.5 640.5Q2288.0 621.0 2302.0 595.5Q2316.0 570.0 2321.0 541.0Q2326.0 512.0 2321.0 484.0Q2316.0 456.0 2303.0 431.5Q2290.0 407.0 2269.0 388.0Q2248.0 369.0 2221.0 357.0Q2188.0 342.0 2153.0 342.0ZM1947.0 38.0V273.0H2162.0Q2186.0 274.0 2208.5 266.0Q2231.0 258.0 2247.5 242.5Q2264.0 227.0 2274.5 206.0Q2285.0 185.0 2285.0 161.0Q2286.0 136.0 2276.5 113.5Q2267.0 91.0 2250.0 74.0Q2233.0 57.0 2210.0 47.5Q2187.0 38.0 2162.0 38.0ZM1920.0 10.0H2162.0Q2193.0 10.0 2220.5 22.0Q2248.0 34.0 2268.5 54.5Q2289.0 75.0 2301.0 102.5Q2313.0 130.0 2313.0 161.0V162.0Q2313.0 192.0 2300.5 217.5Q2288.0 243.0 2267.0 261.5Q2246.0 280.0 2218.5 290.5Q2191.0 301.0 2161.0 301.0H1947.0V388.0H2002.0Q2033.0 350.0 2077.0 331.5Q2121.0 313.0 2169.0 317.0Q2204.0 320.0 2234.0 333.0Q2265.0 347.0 2289.0 369.0Q2313.0 391.0 2328.5 419.5Q2344.0 448.0 2350.0 480.5Q2356.0 513.0 2350.0 547.0Q2344.0 580.0 2328.5 608.5Q2313.0 637.0 2290.0 658.5Q2267.0 680.0 2238.0 694.0Q2209.0 708.0 2176.0 712.0H1919.0ZM2550.0 11.0 2549.0 711.0H2521.0V503.0V351.0V324.0V12.0ZM2775.0 12.0 2774.0 624.0H3025.0V652.0H2774.0V685.0L3153.0 686.0V712.0H2747.0L2748.0 12.0ZM3387.0 371.0H3602.0L3574.0 299.0H3416.0ZM3427.0 271.0H3563.0L3495.0 97.0ZM3765.0 712.0H3735.0L3613.0 399.0H3377.0L3255.0 712.0H3226.0L3496.0 0.0ZM4115.0 0.0 4781.0 1.0V29.0H4462.0V114.0H4654.0V142.0H4462.0V701.0H4434.0V142.0H4242.0V114.0H4434.0V29.0H4115.0V1.0ZM4942.0 374.0H5121.0L5083.0 301.0H4942.0ZM4942.0 273.0H5153.0Q5177.0 273.0 5198.5 263.5Q5220.0 254.0 5236.0 238.0Q5252.0 222.0 5261.5 200.5Q5271.0 179.0 5271.0 155.0V150.0Q5271.0 126.0 5261.5 104.5Q5252.0 83.0 5236.0 67.0Q5220.0 51.0 5198.5 41.5Q5177.0 32.0 5153.0 32.0H4942.0ZM4914.0 4.0H5153.0Q5183.0 4.0 5209.5 15.5Q5236.0 27.0 5255.5 46.5Q5275.0 66.0 5286.5 92.5Q5298.0 119.0 5298.0 149.0V154.0Q5298.0 184.0 5286.5 210.5Q5275.0 237.0 5255.5 256.5Q5236.0 276.0 5209.5 287.5Q5183.0 299.0 5153.0 299.0H5114.0L5321.0 702.0H5289.0L5134.0 400.0H4941.0V702.0H4913.0ZM5503.0 590.0Q5508.0 626.0 5535.5 650.5Q5563.0 675.0 5601.0 675.0H5768.0Q5806.0 675.0 5833.5 650.5Q5861.0 626.0 5866.0 590.0ZM5503.0 2.0V562.0H5867.0V2.0H5895.0V576.0Q5895.0 602.0 5885.0 625.0Q5875.0 648.0 5857.5 665.0Q5840.0 682.0 5817.0 692.0Q5794.0 702.0 5768.0 702.0H5601.0Q5575.0 702.0 5551.5 692.0Q5528.0 682.0 5511.0 665.0Q5494.0 648.0 5484.0 625.0Q5474.0 602.0 5474.0 576.0V2.0ZM6118.0 377.0H6377.0V283.0H6118.0ZM6432.0 2.0V31.0L6118.0 30.0V255.0H6405.0V405.0H6118.0V702.0H6090.0V405.0V255.0V2.0H6091.0V1.0ZM6614.0 377.0H6873.0V283.0H6614.0ZM6928.0 2.0V31.0L6614.0 30.0V255.0H6901.0V405.0H6614.0V702.0H6586.0V405.0V255.0V2.0H6587.0V1.0ZM7110.0 2.0 7109.0 614.0H7360.0V642.0H7109.0V675.0L7488.0 676.0V702.0H7082.0L7083.0 2.0ZM7648.0 283.0V377.0H7907.0V283.0ZM7962.0 2.0V31.0L7648.0 30.0V255.0H7935.0V405.0H7648.0V674.0L7963.0 675.0V702.0H7620.0V405.0V255.0V2.0H7621.0V1.0ZM8499.0 384.0H8678.0L8640.0 311.0H8499.0ZM8499.0 283.0H8710.0Q8734.0 283.0 8755.5 273.5Q8777.0 264.0 8793.0 248.0Q8809.0 232.0 8818.5 210.5Q8828.0 189.0 8828.0 165.0V160.0Q8828.0 136.0 8818.5 114.5Q8809.0 93.0 8793.0 77.0Q8777.0 61.0 8755.5 51.5Q8734.0 42.0 8710.0 42.0H8499.0ZM8471.0 14.0H8710.0Q8740.0 14.0 8766.5 25.5Q8793.0 37.0 8812.5 56.5Q8832.0 76.0 8843.5 102.5Q8855.0 129.0 8855.0 159.0V164.0Q8855.0 194.0 8843.5 220.5Q8832.0 247.0 8812.5 266.5Q8793.0 286.0 8766.5 297.5Q8740.0 309.0 8710.0 309.0H8671.0L8878.0 712.0H8846.0L8691.0 410.0H8498.0V712.0H8470.0ZM9154.0 40.0Q9112.0 40.0 9083.5 68.5Q9055.0 97.0 9055.0 139.0V586.0Q9055.0 628.0 9083.5 656.5Q9112.0 685.0 9154.0 685.0H9321.0Q9363.0 685.0 9391.5 656.5Q9420.0 628.0 9420.0 586.0V139.0Q9420.0 97.0 9391.5 68.5Q9363.0 40.0 9321.0 40.0H9154.0ZM9321.0 12.0Q9347.0 12.0 9370.0 22.0Q9393.0 32.0 9410.5 49.5Q9428.0 67.0 9438.0 90.0Q9448.0 113.0 9448.0 139.0V586.0Q9448.0 612.0 9438.0 635.0Q9428.0 658.0 9410.5 675.0Q9393.0 692.0 9370.0 702.0Q9347.0 712.0 9321.0 712.0H9154.0Q9128.0 712.0 9104.5 702.0Q9081.0 692.0 9064.0 675.0Q9047.0 658.0 9037.0 635.0Q9027.0 612.0 9027.0 586.0V139.0Q9027.0 113.0 9037.0 90.0Q9047.0 67.0 9064.0 49.5Q9081.0 32.0 9104.5 22.0Q9128.0 12.0 9154.0 12.0ZM9727.0 283.0H9925.0L9953.0 219.0H9699.0ZM9609.0 12.0 9687.0 191.0H9965.0L10043.0 12.0H10071.0L9953.0 311.0H9840.0V712.0H9812.0V311.0H9699.0L9581.0 12.0ZM10311.0 371.0H10526.0L10498.0 299.0H10340.0ZM10351.0 271.0H10487.0L10419.0 97.0ZM10689.0 712.0H10659.0L10537.0 399.0H10301.0L10179.0 712.0H10150.0L10420.0 0.0ZM10857.0 12.0 10856.0 624.0H11107.0V652.0H10856.0V685.0L11235.0 686.0V712.0H10829.0L10830.0 12.0ZM11395.0 293.0V387.0H11654.0V293.0ZM11709.0 12.0V41.0L11395.0 40.0V265.0H11682.0V415.0H11395.0V684.0L11710.0 685.0V712.0H11367.0V415.0V265.0V12.0H11368.0V11.0Z"},   // (4 Dec) the same three words on one line, used on computer screens (BL oneLineW)
-  "SABO SILK":{w:4499,h:725,d:"M50.0 574.0V700.0H269.0Q296.0 700.0 320.0 690.0Q344.0 680.0 362.0 663.0Q380.0 646.0 391.0 623.0Q402.0 600.0 404.0 573.0ZM247.0 13.0Q282.0 13.0 307.0 38.0Q332.0 63.0 332.0 98.0V145.0H304.0V98.0Q304.0 74.0 287.0 57.0Q270.0 40.0 246.0 40.0H109.0Q75.0 40.0 51.5 63.5Q28.0 87.0 28.0 121.0V191.0Q28.0 225.0 51.5 248.5Q75.0 272.0 109.0 272.0H268.0Q302.0 272.0 331.5 285.0Q361.0 298.0 383.5 320.5Q406.0 343.0 419.0 372.5Q432.0 402.0 432.0 436.0V562.0Q432.0 596.0 419.0 625.5Q406.0 655.0 383.5 677.0Q361.0 699.0 331.5 712.0Q302.0 725.0 268.0 725.0H21.0V544.0H404.0V436.0Q404.0 408.0 393.5 383.0Q383.0 358.0 364.5 339.5Q346.0 321.0 321.0 310.5Q296.0 300.0 268.0 300.0H109.0Q86.0 300.0 66.5 291.5Q47.0 283.0 32.0 268.0Q17.0 253.0 8.5 233.5Q0.0 214.0 0.0 191.0V121.0Q0.0 99.0 8.5 79.0Q17.0 59.0 32.0 44.0Q47.0 29.0 66.5 20.5Q86.0 12.0 109.0 12.0ZM702.0 371.0H917.0L889.0 299.0H731.0ZM742.0 271.0H878.0L810.0 97.0ZM1080.0 712.0H1050.0L928.0 399.0H692.0L570.0 712.0H541.0L811.0 0.0ZM1453.0 344.0Q1415.0 344.0 1379.5 363.5Q1344.0 383.0 1319.0 415.0H1246.0V683.0L1467.0 682.0Q1496.0 682.0 1522.0 671.0Q1548.0 660.0 1568.5 640.5Q1589.0 621.0 1603.0 595.5Q1617.0 570.0 1622.0 541.0Q1627.0 512.0 1622.0 484.0Q1617.0 456.0 1604.0 431.5Q1591.0 407.0 1570.0 388.0Q1549.0 369.0 1522.0 357.0Q1489.0 342.0 1454.0 342.0ZM1248.0 38.0V273.0H1463.0Q1487.0 274.0 1509.5 266.0Q1532.0 258.0 1548.5 242.5Q1565.0 227.0 1575.5 206.0Q1586.0 185.0 1586.0 161.0Q1587.0 136.0 1577.5 113.5Q1568.0 91.0 1551.0 74.0Q1534.0 57.0 1511.0 47.5Q1488.0 38.0 1463.0 38.0ZM1221.0 10.0H1463.0Q1494.0 10.0 1521.5 22.0Q1549.0 34.0 1569.5 54.5Q1590.0 75.0 1602.0 102.5Q1614.0 130.0 1614.0 161.0V162.0Q1614.0 192.0 1601.5 217.5Q1589.0 243.0 1568.0 261.5Q1547.0 280.0 1519.5 290.5Q1492.0 301.0 1462.0 301.0H1248.0V388.0H1303.0Q1334.0 350.0 1378.0 331.5Q1422.0 313.0 1470.0 317.0Q1505.0 320.0 1535.0 333.0Q1566.0 347.0 1590.0 369.0Q1614.0 391.0 1629.5 419.5Q1645.0 448.0 1651.0 480.5Q1657.0 513.0 1651.0 547.0Q1645.0 580.0 1629.5 608.5Q1614.0 637.0 1591.0 658.5Q1568.0 680.0 1539.0 694.0Q1510.0 708.0 1477.0 712.0H1220.0ZM1942.0 40.0Q1900.0 40.0 1871.5 68.5Q1843.0 97.0 1843.0 139.0V586.0Q1843.0 628.0 1871.5 656.5Q1900.0 685.0 1942.0 685.0H2109.0Q2151.0 685.0 2179.5 656.5Q2208.0 628.0 2208.0 586.0V139.0Q2208.0 97.0 2179.5 68.5Q2151.0 40.0 2109.0 40.0H1942.0ZM2109.0 12.0Q2135.0 12.0 2158.0 22.0Q2181.0 32.0 2198.5 49.5Q2216.0 67.0 2226.0 90.0Q2236.0 113.0 2236.0 139.0V586.0Q2236.0 612.0 2226.0 635.0Q2216.0 658.0 2198.5 675.0Q2181.0 692.0 2158.0 702.0Q2135.0 712.0 2109.0 712.0H1942.0Q1916.0 712.0 1892.5 702.0Q1869.0 692.0 1852.0 675.0Q1835.0 658.0 1825.0 635.0Q1815.0 612.0 1815.0 586.0V139.0Q1815.0 113.0 1825.0 90.0Q1835.0 67.0 1852.0 49.5Q1869.0 32.0 1892.5 22.0Q1916.0 12.0 1942.0 12.0ZM2793.0 574.0V700.0H3012.0Q3039.0 700.0 3063.0 690.0Q3087.0 680.0 3105.0 663.0Q3123.0 646.0 3134.0 623.0Q3145.0 600.0 3147.0 573.0ZM2990.0 13.0Q3025.0 13.0 3050.0 38.0Q3075.0 63.0 3075.0 98.0V145.0H3047.0V98.0Q3047.0 74.0 3030.0 57.0Q3013.0 40.0 2989.0 40.0H2852.0Q2818.0 40.0 2794.5 63.5Q2771.0 87.0 2771.0 121.0V191.0Q2771.0 225.0 2794.5 248.5Q2818.0 272.0 2852.0 272.0H3011.0Q3045.0 272.0 3074.5 285.0Q3104.0 298.0 3126.5 320.5Q3149.0 343.0 3162.0 372.5Q3175.0 402.0 3175.0 436.0V562.0Q3175.0 596.0 3162.0 625.5Q3149.0 655.0 3126.5 677.0Q3104.0 699.0 3074.5 712.0Q3045.0 725.0 3011.0 725.0H2764.0V544.0H3147.0V436.0Q3147.0 408.0 3136.5 383.0Q3126.0 358.0 3107.5 339.5Q3089.0 321.0 3064.0 310.5Q3039.0 300.0 3011.0 300.0H2852.0Q2829.0 300.0 2809.5 291.5Q2790.0 283.0 2775.0 268.0Q2760.0 253.0 2751.5 233.5Q2743.0 214.0 2743.0 191.0V121.0Q2743.0 99.0 2751.5 79.0Q2760.0 59.0 2775.0 44.0Q2790.0 29.0 2809.5 20.5Q2829.0 12.0 2852.0 12.0ZM3373.0 11.0 3372.0 711.0H3344.0V503.0V351.0V324.0V12.0ZM3598.0 12.0 3597.0 624.0H3848.0V652.0H3597.0V685.0L3976.0 686.0V712.0H3570.0L3571.0 12.0ZM4136.0 386.0H4305.0L4264.0 305.0H4136.0ZM4136.0 12.0V278.0H4265.0L4427.0 12.0H4462.0L4289.0 292.0L4499.0 706.0L4474.0 718.0L4320.0 415.0H4137.0V712.0H4109.0V12.0Z"}
-};
 // Every scene is three layers, back to front: sky, the blend name as flat frosted glass, then the foreground.
 // The glass has no colour of its own: inside the letters sits a blurred, slightly lifted copy of the sky,
 // lined up with the sky behind it, plus a faint white sheen. TJ's settings (13 Nov 2026):
 // Visibility 78, Frost 60, Lightness 38, Parallax 67.
-var GLASS={op:0.78, blur:0.60*18, bright:1+0.38*0.25, white:0.38*0.35, par:0.67};
-var DEPTH={sky:0.15, word:0.4, fg:1};          // the sky barely moves, the name a little, the people and land most
-var NAMEBOX={x:0.17, y:0.09, w:0.66};          // where the name sits, as a share of the scene image (left, top, width)
-var SPARE=1.08;                                // scene image covers the screen with a little spare edge for the movement
-var FILTER_OK=(function(){ try{ var t=mk(1,1).getContext("2d"); t.filter="blur(2px)"; return t.filter==="blur(2px)"; }catch(e){ return false; } })();
+var GLASS={op:0.78, blur:0.60*18, bright:1+0.38*0.25, white:0.38*0.35};
+var DEPTH=FR.DEPTH, NAMEBOX=FR.NAMEBOX;
+
 var PS=BL.map(function(){return null});        // prepared layers per blend
-function shapeNow(){ return W/H<0.9 ? "tall" : "wide"; }
-var NAVCLR=56;   // Home and About end 46px down; the blend name always starts below them (TJ, 21 Nov)
-/* (13 Dec 2026) the small ENZIWA logo now sits centred at the top of every page but Home, right above the scent name: on wide
-   screens the big name starts 8px lower so it does not crowd the logo (the logo ends 36px down); phones keep 56 */
-function nameClr(){ return shapeNow()==="wide" ? 64 : NAVCLR; }
-function sceneY0(ps){ return ps.y0!=null ? ps.y0 : (H-ps.h)/2; }
-function sceneX0(ps){ return ps.x0!=null ? ps.x0 : (W-ps.w)/2; }   // a picture slid sideways to keep its people in frame   // a picture anchored to the bottle keeps its own top
-function nameY(y0,ph,ps){ return ps&&ps.ny!=null ? ps.ny : Math.max(y0+NAMEBOX.y*ph, ps?nameClr():NAVCLR); }
-function nameW(ps){ return ps.nw||NAMEBOX.w*ps.w; }
-/* (TJ, 22 Nov) the bottle never covers the blend name while it rests: the name sits above the bottle's cap (capRest is where the
-   cap's top rests in the bottle frame). It moves up first, and only shrinks when there is still no room. On upright screens it
-   also stays above the blend buttons and inside the screen edges. A name on several lines keeps its old place for now. */
-function fitName(ps,j,shape){
-  var wd=wordOf(j); if(wd.l1) return;
-  var lim=L.y+SQ.capRest*L.s-12, nw=NAMEBOX.w*ps.w;
-  if(shape==="tall"){ nw=Math.min(nw,W-36); var pt=Math.max(104,H*0.13);   // where the number column used to start; the names keep that size
-    if(pt>nameClr()+30) lim=Math.min(lim,pt-8); }
-  var band=lim-nameClr(); if(band<20) return;
-  nw=Math.min(nw,band*wd.w/wd.h);
-  var nh=nw*wd.h/wd.w, y=Math.max(sceneY0(ps)+NAMEBOX.y*ps.h, nameClr());
-  ps.nw=nw; ps.ny=Math.max(nameClr(),Math.min(y,lim-nh));
-}
+function shapeNow(){ return FR.shape(W,H); }
+function nameClr(){ return FR.nameClear(shapeNow()); }
+function sceneY0(ps){ return FR.top(ps,H); }
+function sceneX0(ps){ return FR.left(ps,W); }
+function nameY(ps){ return FR.nameTop(ps,W,H); }
+function nameW(ps){ return FR.nameWidth(ps); }
 var TGB=null;   // the phone label box (left, top, width) as placeTag last set it
 function pinName(ps,j){   /* (TJ, 4 Dec) phone, a page with nameOnTag: the name block as wide as the label box, on its centre line, its foot 13px above the box;
      smaller only when that would rise into Home and About. It stays put while the picture drifts, as the box does. */
@@ -391,54 +327,11 @@ function namePath(j,lw){                       // the blend name outlines from T
   return new Path2D(wd.d.replace(/-?\d+(\.\d+)?/g,function(n){return (n*k).toFixed(2)}));
 }
 function buildScene(j){
-  var b=BL[j], shape=shapeNow(), ps;
-  if(b.layers){                                // photographic scene in layers
-    var s=b.layers[shape], li=WANT[j]?layerImgs(j,shape,WANT[j]):null;   // a scene nobody can reach yet is not downloaded
-    if(!(li&&ok(li.sky)&&ok(li.fg))){ PS[j]=null; drawFlat(j); return; }
-    var pw=W*SPARE, ph=pw*s.h/s.w; if(ph<H*SPARE){ ph=H*SPARE; pw=ph*s.w/s.h; }
-    ps={w:pw,h:ph,sky:li.sky,fg:li.fg,fgd:s.fgd};   // fgd: this scene's front layer depth, if it moves with the sky
-    if(s.head && shape==="tall"){   /* anchored picture (TJ, 21 Nov): the people's heads land 14px under the bottle's base on every
-         upright screen; the picture is only enlarged when that would leave a gap at the top or bottom */
-      var want=L.y+SQ.base*L.s+14;
-      ph=Math.max(W*SPARE*s.h/s.w, want/s.head, (H-want)/(1-s.head))*(s.zoom||1); pw=ph*s.w/s.h;   // zoom: the people a little larger
-      ps.w=pw; ps.h=ph; ps.y0=want-s.head*ph;
-    }
-    fitName(ps,j,shape); pinName(ps,j);
-    if(s.headW && shape==="wide"){  /* (TJ, 21 Nov) the people's heads land just under the blend name on every desktop screen;
-         headW is how far down the picture their heads start. The picture still covers the whole screen. */
-      if(s.zoomW){ ps.w*=s.zoomW; ps.h*=s.zoomW; }   /* (TJ, 3 Dec) zoomW: a picture with little room above the heads is enlarged a touch, so the heads can rise into the name; the name keeps its size */
-      var wdn=wordOf(j), nb=nameY(0,0,ps)+nameW(ps)*wdn.h/wdn.w+28, wantW=Math.max(nb,H*0.3);
-      if(s.headGap!=null) wantW=nb-28+s.headGap;   // (4 Dec) a page can pin the heads a set gap under the foot of its name
-      ps.y0=Math.min(0,Math.max(H-ps.h, wantW-s.headW*ps.h));
-    }
-    if(s.midX){   /* (TJ, 27 Nov) the couple's middle (midX, a fraction of the picture width) sits on the middle of the screen */
-      ps.x0=Math.min(0,Math.max(W-ps.w, W/2-s.midX*ps.w));
-    }
-    if(s.keepR){  /* a picture with people near its right edge slides left until that edge is inside the screen (wide or tall) */
-      var lim=W-16-s.keepR*ps.w; if((W-ps.w)/2>lim) ps.x0=Math.max(W-ps.w+1,lim);
-    }
-  } else {                                     // placeholder colour scene: gradient sky, grey figures in front
-    var ar=shape==="tall"?1536/2752:2752/1536, pw2=W*SPARE, ph2=pw2/ar; if(ph2<H*SPARE){ ph2=H*SPARE; pw2=ph2*ar; }
-    ps={w:pw2,h:ph2}; var ox=(pw2-W)/2, oy=(ph2-H)/2;
-    var sk=mk(Math.round(pw2),Math.round(ph2)), c=sk.getContext("2d");
-    var g=c.createLinearGradient(0,oy,0,oy+H);
-    g.addColorStop(0,b.sc[0]); g.addColorStop(.55,b.sc[1]); g.addColorStop(1,b.sc[2]);
-    c.fillStyle=g; c.fillRect(0,0,sk.width,sk.height);
-    var r=c.createRadialGradient(ox+W/2,oy+H*0.36,0,ox+W/2,oy+H*0.36,Math.max(W,H)*0.55);
-    r.addColorStop(0,"rgba(255,236,205,.38)"); r.addColorStop(1,"rgba(255,236,205,0)");
-    c.fillStyle=r; c.fillRect(0,0,sk.width,sk.height);
-    var fgc=mk(sk.width,sk.height), f=fgc.getContext("2d"); f.translate(ox,oy);
-    var mob=W<H, hh=H*(mob?0.42:0.6), sc=hh/300, foot=H*(mob?0.70:0.97);
-    var xs=mob?[W*0.07,W*0.93]:[Math.max(W,H*16/9)*0.32+(W-Math.max(W,H*16/9))/2, Math.max(W,H*16/9)*0.68+(W-Math.max(W,H*16/9))/2];
-    var person=function(paths,x,col,r0){
-      f.save(); f.translate(x-60*sc, foot-300*sc); f.scale(sc,sc); f.fillStyle=col;
-      f.beginPath(); f.arc(60,30,r0,0,6.2832); f.fill();
-      paths.forEach(function(d){f.fill(new Path2D(d))}); f.restore();
-    };
-    person(MAN,xs[0],"rgba(150,150,150,.62)",22); person(WOMAN,xs[1],"rgba(165,165,165,.62)",20);
-    ps.sky=sk; ps.fg=fgc;
-  }
-  if(!b.layers) fitName(ps,j,shape);
+  var shape=shapeNow(), s=BL[j].layers[shape], li=WANT[j]?layerImgs(j,shape,WANT[j]):null;   // a scene nobody can reach yet is not downloaded
+  if(!(li&&ok(li.sky)&&ok(li.fg))){ PS[j]=null; drawFlat(j); return; }
+  var ps=FR.place(s,wordOf(j),W,H);
+  ps.sky=li.sky; ps.fg=li.fg; ps.fgd=s.fgd;   // fgd: this scene's front layer depth, if it moves with the sky
+  pinName(ps,j);
   ps.glass=null;
   ps.path=namePath(j,nameW(ps));
   ps.done="";
@@ -455,11 +348,7 @@ function drawFlat(j){                          // until the layers have loaded: 
 var mx=0, my=0, tx=0, ty=0;
 window.addEventListener("pointermove",function(e){ if(e.pointerType==="mouse"){ mx=e.clientX/W-.5; my=e.clientY/H-.5; } },{passive:true});
 window.addEventListener("deviceorientation",function(e){ if(e.gamma!=null){ var nx=Math.max(-.5,Math.min(.5,e.gamma/40)), ny=Math.max(-.5,Math.min(.5,(e.beta-45)/60)); if(Math.abs(nx-mx)>0.015) mx=nx; if(Math.abs(ny-my)>0.015) my=ny; } });
-function layerOff(ps,u,d){
-  var a=RM?0:GLASS.par, x0=sceneX0(ps), lt=-x0-1, rt=x0+ps.w-W-1, y0=sceneY0(ps), up=-y0-1, dn=y0+ps.h-H-1;   // room to slide right (lt), left (rt), down (up) and up (dn)
-  var ox=-tx*ps.w*.012*d*a*2, oy=(.5-u)*ps.h*.06*d*a*2-ty*ps.h*.01*d*a*2;
-  return [Math.max(-Math.max(0,rt),Math.min(Math.max(0,lt),ox)), Math.max(-Math.max(0,dn),Math.min(Math.max(0,up),oy))];
-}
+function layerOff(ps,u,d){ return FR.drift(ps,W,H,u,d,RM?0:FR.PARALLAX,tx,ty); }
 function sceneU(j,p){ return cl((p-(START+SEG*(j+T.press)))/SEG); }   // 0 when the scene is revealed, 1 when the next one is
 function composeScene(j,p){
   var ps=PS[j]; if(!ps) return;
@@ -468,7 +357,7 @@ function composeScene(j,p){
   var k=[os,ow,of].map(function(o){return Math.round(o[0]*4)+","+Math.round(o[1]*4)}).join("|")+"|"+W+"|"+H+"|"+dpr;
   if(k===ps.done) return false; ps.done=k;
   var cv=SC[j]; if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
-  var c=cv.getContext("2d"), x0=sceneX0(ps), y0=sceneY0(ps), ny=nameY(y0,ps.h,ps), nx=ps.nx!=null?ps.nx:W/2-nameW(ps)/2;   // the name stays centred on screen (or on a pinned spot, pinName)
+  var c=cv.getContext("2d"), x0=sceneX0(ps), y0=sceneY0(ps), ny=nameY(ps), nx=ps.nx!=null?ps.nx:W/2-nameW(ps)/2;   // the name stays centred on screen (or on a pinned spot, pinName)
   { var wdr=wordOf(j); ps.nrect=[nx+ow[0], ny+ow[1], nameW(ps), nameW(ps)*wdr.h/wdr.w]; }   // (6 Dec) where the name is, for the page chevrons
   c.setTransform(dpr,0,0,dpr,0,0); c.globalAlpha=1;
   c.drawImage(ps.sky,x0+os[0],y0+os[1],ps.w,ps.h);
@@ -567,7 +456,7 @@ function placeSeal(i,p,show){
 function popRect(){   // nearly full width, from just under the big blend name down to above the strip kept for the menu
   var mob=mq.matches, j=pop.i>=0?pop.i:shown, ps=PS[j], top=H*0.2;
   var dy=0;
-  if(ps){ var wd=wordOf(j); top=nameY(sceneY0(ps),ps.h,ps)+nameW(ps)*(wd.l1||wd.h)/wd.w+(mob?10:16);   // a name on several lines: the pop-up starts under its first line
+  if(ps){ var wd=wordOf(j); top=nameY(ps)+nameW(ps)*(wd.l1||wd.h)/wd.w+(mob?10:16);   // a name on several lines: the pop-up starts under its first line
     dy=layerOff(ps,sceneU(j,cur),DEPTH.word)[1]; }   // the name drifts with parallax: the frame moves with it, so the gap under the name never changes
   var m=mob?12:Math.max(16,W*0.02), bottom=H-(mob?96:Math.max(104,H*0.11));
   return {x:m, y:top+dy, w:W-2*m, h:Math.max(220,bottom-top)};
@@ -583,7 +472,7 @@ function noteAsset(nm,wide){        // wide: the lying-down version made for the
   qload(n.img,"img/"+k+".webp",6); qload(n.dep,"img/"+k+"-depth.webp",6); return n;   // notes come last unless the pop-up is opened
 }
 function fillPop(j){
-  readMore(0); var b=BL[j]; $("pNum").textContent="No. "+b.n; $("pName").textContent=b.name; $("pDesc").textContent=b.desc; pTx.textContent=b.tease+"..."; voSet(j);
+  readMore(0); var b=BL[j]; $("pNum").textContent="No. "+b.n; $("pName").textContent=b.name; $("pDesc").textContent=b.desc; pTx.textContent=b.tease+"..."; LISTEN.set(slug(b.name));
   noteRow.innerHTML=""; TILES=[];
   TIERS.forEach(function(t,ti){            // nine slots in order: top notes left, heart middle, base right
     ((b.row&&b.row[t])||b[t]).forEach(function(nm){
@@ -611,27 +500,7 @@ var pTease=document.createElement("p"), pTx=document.createElement("span"); pTea
 var readOpen=0;
 function readMore(on){ readOpen=on?1:0; veil.classList.toggle("rd",!!readOpen); pMore.textContent=readOpen?"Show notes":"Read more"; if(!readOpen) veil.querySelector(".pin").scrollTop=0; }
 pMore.onclick=function(e){ e.stopPropagation(); readMore(!readOpen); };
-// (16 Dec 2026, TJ) Listen: each scent's description read aloud (assets/voice-SLUG.mp3). Nothing downloads until it is pressed, it never starts by
-// itself, and it stops when the pop-up shuts, the scent changes or the page is left, so two voices never overlap.
-var VLEN={"tamu-orchard":31,"velvet-zawadi":29,"ruby-oba":29,"oud-panga":29,"omeya-dew":37,"timbila-truffle-royale":31,"sabo-silk":27};
-var lsn=document.createElement("button"), VO=null, voK=""; lsn.type="button"; lsn.className="lsn";
-lsn.innerHTML='<span class="l-fill" aria-hidden="true"></span><svg class="l-ic" viewBox="0 0 16 16" aria-hidden="true"><path class="l-play" d="M3 1.5 14 8 3 14.5Z"/><path class="l-pause" d="M3 2h3.6v12H3ZM9.4 2H13v12H9.4Z"/></svg><span class="l-tx"></span><span class="l-t"></span>';
-pAct.insertBefore(lsn,pTease);
-function voSay(w){ lsn.querySelector(".l-tx").textContent=w; lsn.setAttribute("aria-label",w==="Listen"?"Listen to the description":w); }
-function voDraw(){ var d=VO&&isFinite(VO.duration)&&VO.duration?VO.duration:(VLEN[voK]||30), c=VO?VO.currentTime:0, s=Math.max(0,Math.round(d-c));
-  lsn.querySelector(".l-t").textContent=Math.floor(s/60)+":"+("0"+s%60).slice(-2); lsn.querySelector(".l-fill").style.transform="scaleX("+(c/d).toFixed(4)+")"; if(VO&&!VO.paused) requestAnimationFrame(voDraw); }
-function voStop(){ var a=VO; VO=null; if(a){ a.pause(); a.removeAttribute("src"); a.load(); } lsn.classList.remove("on"); }
-function voSet(j){ voStop(); voK=slug(BL[j].name); lsn.style.display=VLEN[voK]?"":"none"; voSay("Listen"); voDraw(); }
-lsn.onclick=function(e){ e.stopPropagation();
-  if(!VO){ var a=VO=new Audio(A("assets/voice-"+voK+".mp3")), mine=function(f){ return function(){ if(VO===a) f(); }; };
-    a.addEventListener("playing",mine(function(){ lsn.classList.add("on"); voSay("Pause"); voDraw(); }));
-    a.addEventListener("pause",mine(function(){ lsn.classList.remove("on"); if(!a.ended) voSay("Keep listening"); }));
-    a.addEventListener("ended",mine(function(){ a.currentTime=0; lsn.classList.remove("on"); voSay("Listen again"); voDraw(); }));
-    a.addEventListener("error",mine(function(){ VO=null; lsn.classList.remove("on"); voSay("Try again"); })); }
-  var v=VO; if(v.paused){ if(!v.currentTime) voSay("Loading"); var p=v.play(); if(p&&p.catch) p.catch(function(){ if(VO===v&&v.paused) voSay("Listen"); }); } else v.pause(); };
-lsn.onkeydown=function(e){ if(e.key===" "){ e.preventDefault(); e.stopPropagation(); if(!e.repeat) lsn.click(); } };   // the page blocks Space while the pop-up is open
-window.addEventListener("pagehide",function(){ if(VO) VO.pause(); });
-document.addEventListener("visibilitychange",function(){ if(document.hidden&&VO) VO.pause(); });
+var LISTEN=listenButton(A); pAct.insertBefore(LISTEN.el,pTease);
 var TIERL=[];
 function tierEls(){ if(!TIERL.length||TIERL[0].parentNode!==noteRow){ TIERL=TIERS.map(function(tr){ var s=document.createElement("span"); s.className="tier"; s.textContent=TL[tr]; noteRow.appendChild(s); return s; }); } }
 function drawTilesPhone(t,time,R,line,d){
@@ -675,65 +544,7 @@ function drawTilesPhone(t,time,R,line,d){
   });
   NG.flush();
 }
-// one shared WebGL painter brings every picture to life: depth parallax with the pointer or phone tilt, a soft breeze, a slow glint of light.
-// (23 Dec 2026) NG(...) only queues a note; NG.flush() paints all queued notes side by side on the one WebGL canvas in a single pass and then
-// copies each into its own tile. Copying out of WebGL makes the browser wait for the GPU, so one wait per refresh instead of one per note
-// (nine waits every 40 ms kept every frame at 50-90 ms while the pop-up was open).
-var NG=(function(){
-  var c=document.createElement("canvas"), gl=c.getContext("webgl",{preserveDrawingBuffer:true,premultipliedAlpha:false,alpha:true});
-  if(!gl) return null;
-  function sh(type,src){ var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
-    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) console.error("note painter:",gl.getShaderInfoLog(s)); return s; }
-  var pr=gl.createProgram();
-  gl.attachShader(pr,sh(gl.VERTEX_SHADER,"attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}"));
-  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,
-    // cut-out plant: sways from its stem (base still, top moves most), shifts in depth with the pointer, a slow glint passes over it
-    "precision mediump float;uniform sampler2D I,D;uniform vec2 M;uniform float T,P,A;varying vec2 v;"+
-    "void main(){float up=pow(1.-v.y,1.6);float d=texture2D(D,v).r;"+
-    "vec2 o=M*(d-.45)*.016*mix(.6,up,A);"+
-    "o.x+=(sin(T*.8+P)*.014+sin(T*1.9+P*2.+v.y*6.)*.003)*up*A;o.y+=cos(T*1.3+P+v.x*5.)*.002*up*A;"+
-    "vec4 c=texture2D(I,clamp(v-o,0.,1.));"+
-    "float s=v.x+v.y*.6-mod(T*.11+P*.1,2.6)+.4;float g=exp(-s*s/.012);"+
-    "c.rgb+=g*.14*d*smoothstep(.45,1.,dot(c.rgb,vec3(.333)));gl_FragColor=c;}"));
-  gl.linkProgram(pr); gl.useProgram(pr);
-  var bf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,bf); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-  var lp=gl.getAttribLocation(pr,"p"); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
-  gl.uniform1i(gl.getUniformLocation(pr,"I"),0); gl.uniform1i(gl.getUniformLocation(pr,"D"),1);
-  var uM=gl.getUniformLocation(pr,"M"), uT=gl.getUniformLocation(pr,"T"), uP=gl.getUniformLocation(pr,"P"), uA=gl.getUniformLocation(pr,"A");
-  gl.clearColor(0,0,0,0);
-  function tex(img){ var t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
-    [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(function(k){gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)});
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img); return t; }
-  var jobs=[], MAXW=2048, upQ=[], upBusy=false;
-  c.width=2048; c.height=512;                                 // room for a phone's nine notes in one row (most computers fit too)
-  /* (23 Dec 2026) a note's two pictures go to the GPU as soon as both have arrived, one note per task and decoded in the background
-     (ImageBitmap) first, so opening the pop-up does not upload eighteen pictures inside one frame. */
-  function bm(im){ return window.createImageBitmap ? createImageBitmap(im).catch(function(){ return im; }) : Promise.resolve(im); }
-  function upNext(){ if(upBusy) return; var n=upQ.shift(); if(!n) return; upBusy=true;
-    Promise.all([bm(n.img),bm(n.dep)]).then(function(b){ setTimeout(function(){ upBusy=false;
-      if(!n.tex && !gl.isContextLost()) n.tex=[tex(b[0]),tex(b[1])];
-      b.forEach(function(x){ if(x.close) x.close(); }); upNext(); },0); }); }
-  function ng(n,w,h,time,mxv,myv,ph,sway,dst){ if(w>0&&h>0) jobs.push({n:n,w:w,h:h,t:time,mx:mxv,my:myv,ph:ph,sw:sway,dst:dst}); }
-  ng.up=function(n){ if(n.tex) return true; ng.prep(n); return false; };
-  ng.prep=function(n){ if(!n.tex && upQ.indexOf(n)<0){ upQ.push(n); upNext(); } };
-  ng.flush=function(){
-    if(!jobs.length) return; var J=jobs; jobs=[];
-    var x=0, y=0, rh=0, aw=0;                                   // shelf packing: left to right, a new row when the width runs out
-    J.forEach(function(j){ if(x+j.w>MAXW){ x=0; y+=rh; rh=0; } j.x=x; j.y=y; x+=j.w; rh=Math.max(rh,j.h); aw=Math.max(aw,x); });
-    var ah=y+rh;
-    // resizing a WebGL canvas reallocates its buffers (35-70 ms), so it is sized once up front and only ever grows, to a power of two
-    var p2=function(v){ var q=1; while(q<v) q*=2; return q; };
-    if(c.width<aw||c.height<ah){ c.width=Math.max(c.width,p2(aw)); c.height=Math.max(c.height,p2(ah)); }
-    gl.viewport(0,0,c.width,c.height); gl.clear(gl.COLOR_BUFFER_BIT);
-    J.forEach(function(j){ var n=j.n;
-      gl.viewport(j.x,c.height-j.y-j.h,j.w,j.h);                // GL counts rows from the bottom
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,n.tex[0]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,n.tex[1]);
-      gl.uniform2f(uM,j.mx,j.my); gl.uniform1f(uT,j.t); gl.uniform1f(uP,j.ph); gl.uniform1f(uA,j.sw==null?1:j.sw); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); });
-    J.forEach(function(j){ var c2=j.dst.getContext("2d"); c2.clearRect(0,0,j.dst.width,j.dst.height); c2.drawImage(c,j.x,j.y,j.w,j.h,0,0,j.w,j.h); });
-  };
-  return ng;
-})();
+var NG=notePainter();
 // how each kind of note sits on the line. Plants grow on a stem and sway (the default). Resting things (pods, woods, resins,
 // powders) lie on the line, sit lower and do not sway. Add a note here only when it is not a plant.
 var NOTE_KIND={"blackcurrant":{rest:1, size:0.42}, "musk":{rest:1, size:0.42}, "bergamot":{rest:1, size:0.42}, "cedar":{rest:1, size:0.42},
@@ -849,7 +660,7 @@ function openPop(e){
   pop.i=sealJ; fillPop(sealJ); pop.goal=1; document.documentElement.classList.add("popgoal"); key="";
   if(SCENT) setTimeout(function(){ if(pop.goal===1) $("popX").focus({preventScroll:true}); },60);
 }
-function closePop(){ var was=pop.goal===1; readMore(0); voStop(); pop.goal=0; document.documentElement.classList.remove("popgoal"); if(was&&SCENT) $("explore").focus({preventScroll:true}); }
+function closePop(){ var was=pop.goal===1; readMore(0); LISTEN.stop(); pop.goal=0; document.documentElement.classList.remove("popgoal"); if(was&&SCENT) $("explore").focus({preventScroll:true}); }
 // (TJ, 6 Dec) every chevron, beside the big name or in the pop up, slides the whole page sideways onto the blend either side and
 // lands as it is now: pop up open stays open, shut stays shut. Nothing closes, sprays or reopens. A still of this page (scene,
 // glass, border, notes, bottle) slides out while the next page, already at rest, slides in beside it.
@@ -960,7 +771,7 @@ document.addEventListener("keydown",function(e){ if(e.key==="Escape") closePop()
 
 /* (15 Dec 2026, TJ) Scent pages never scroll. The Explore button opens the pop-up, which unfolds out of it and sits where it always
    sat, under the big name; the X, Escape or a tap outside closes it. The main call to action lies on top of everything at all times,
-   pop-up open or shut. What it says and does is set in one place, CTA in assets/site.js: the quiz now, WhatsApp orders later. */
+   pop-up open or shut. What it says and does is set in one place, CTA in site.js: the quiz now, WhatsApp orders later. */
 function ensureScentBar(){
   if($("sbar")) return;
   var od=veil.querySelector(".order"); if(od&&od.parentNode) od.parentNode.removeChild(od);   // the call to action below does this job
@@ -971,11 +782,6 @@ function ensureScentBar(){
 }
 if(SCENT) ensureScentBar();
 
-// helpers
-function cl(x){return x<0?0:x>1?1:x}
-function rng(t,a,b){return cl((t-a)/(b-a))}
-function ease(x){return x*x*(3-2*x)}
-function toward(v,goal,maxStep){return v<goal?Math.min(goal,v+maxStep):Math.max(goal,v-maxStep)}
 
 // scroll
 var cur=0, tgt=0, jumpTo=null;
@@ -1181,7 +987,6 @@ function wheelPick(i){ SK.cur=i; pageAddr(i); pillN.classList.toggle("idle",i<0)
   if(CTA.mode==="order"&&$("scentCta")&&i>=0) $("scentCta").setAttribute("data-wa",BL[i].n+" "+BL[i].name);
   if(NV.hold) NV.palW=i; else applyPal(i);   // (4 Dec) the bar keeps Home colours while Home is still on screen
   pillBtns.forEach(function(x,j){ x.classList.toggle("active",j===i); x.setAttribute("aria-pressed",j===i); whlCl[0][j].classList.toggle("active",j===i); whlCl[1][j].classList.toggle("active",j===i); }); placeTag(); whlCentre(i,true); }
-function rgbOf(h){ h=h.replace("#",""); return [0,2,4].map(function(k){return parseInt(h.substr(k,2),16)}); }
 function hexOf(c){ var m=c&&c.match(/\d+/g); return m?"#"+m.slice(0,3).map(function(v){return ("0"+(+v).toString(16)).slice(-2)}).join(""):null; }
 function applyPal(i){
   var pal=i>=0&&BL[i].nav, de=document.documentElement; de.classList.toggle("pal",!!pal); de.classList.toggle("pal2",!!(pal&&pal.tag)); de.classList.toggle("lite",!!(pal&&pal.light));
@@ -1260,143 +1065,11 @@ function ensureScentGlass(i){
 if(SCENT){ ensureScentGlass(START_J);
   var warmGlass=function(){ setTimeout(function(){ LG.warm(); },1000); };
   if(document.readyState==="complete") warmGlass(); else window.addEventListener("load",warmGlass,{once:true}); }   // the other labels, ready for the chevrons
-/* LIVE GLASS (16 Dec 2026, TJ): the scent bottle is drawn fresh each time it moves or the scene behind it does. The 3D bottle was
-   measured once: how each point of the glass bends what is behind it (glass-bend), and how much gets through, how thick the juice is,
-   the shine, and the outline (glass-layers). Here the real picture behind the bottle is bent through that, tinted by the juice, then the
-   shine, the printed label and the cap go on top. While the pop-up forms, the glass shows the frosted panel instead. */
-var LG=(function(){
-  var gl=null, cv=null, prog, U={}, ready=0, dead=false, tex={}, labels={}, sc=mk(2,2), bl=mk(2,2), grid=null, done="", capC=mk(320,413), capKey="", comp=mk(2,2), shC=mk(2,2), compKey="", compI=-1, compMeta=null, pendingKey="", pendingId=0, TN=window.__glass||{};
-  var JUICE=SDATA.map(function(s){ return s.juice; }), BODY=SDATA.map(function(s){ return s.body; });   // share of light left after the thickest part, and the juice colours TJ approved (src/data/scents.json)
-  /* each scent set by eye against its own picture: how much the juice glows, how warm that glow is, how much the view through it is lifted,
-     how soft that view is, how strongly the juice colours it, how deep the glow colour is, and
-     (when the picture is very dark) how much of the glow is kept in front of the pop-up, which is far lighter;
-     last, how soft the view through the clear glass is, for a dark shape close by that would bend into a hard block */
-  var PGLOW={"ruby-oba":2.3,"oud-panga":1.9,"tamu-orchard":1.25};   // phones: a darker part of the picture stands behind these, so the juice glows more
-  var TUNE={"ruby-oba":[.56,1,.9,9,1,2.2],"sabo-silk":[.10,0,.35,20,1,2.2],"oud-panga":[.5,0,.8,12,.62,1.15],"timbila-truffle-royale":[1.5,.45,1.6,12,.62,1.2,.42],"omeya-dew":[.42,.55,.5,14,.72,1.35],"velvet-zawadi":[.58,.7,.5,34,1,1.4,.75,16],"tamu-orchard":[.95,1.15,.55,18,.8,1.3,.6]}, TUNE0=[.5,1,.6,12,1,2.2];
-  var VS="#version 300 es\nin vec2 p;out vec2 q;void main(){q=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
-  var FS=["#version 300 es","precision highp float;in vec2 q;out vec4 o;",
-   "uniform sampler2D bend,lay,lab,scn,blr;uniform vec4 pic;uniform vec2 scr;uniform vec3 juice,body,amL,amR;uniform float v,shine,glow,warm,lift,soft,deep,clr;",
-   "vec3 lin(vec3 c){return pow(c,vec3(2.2));}",
-   "vec2 bTap(ivec2 p,int hw,int hh){p=clamp(p,ivec2(0),ivec2(hw-1,hh-1));vec2 hi=texelFetch(bend,p,0).rg*255.;vec2 lo=texelFetch(bend,p+ivec2(hw,0),0).rg*255.;return (hi*16.+lo/16.)/4095.;}",
-   "vec2 bendAt(vec2 uv){ivec2 sz=textureSize(bend,0);int hw=sz.x/2,hh=sz.y;vec2 fc=clamp(uv,0.,1.)*vec2(float(hw),float(hh))-.5;vec2 f=fract(fc);ivec2 p0=ivec2(floor(fc));return mix(mix(bTap(p0,hw,hh),bTap(p0+ivec2(1,0),hw,hh),f.x),mix(bTap(p0+ivec2(0,1),hw,hh),bTap(p0+ivec2(1,1),hw,hh),f.x),f.y);}",
-   "float L(float n){return texture(lay,vec2((n+clamp(q.x,.004,.996))/5.,q.y)).r;}",
-   "vec3 behind(vec2 s,float l){vec2 t=s/scr;vec3 c=textureLod(scn,t,l).rgb,b=texture(blr,t).rgb;",
-   " return lin(mix(c,b,v));}",
-   "void main(){float m=L(4.);if(m<.004){o=vec4(0.);return;}",
-   " vec2 b=bendAt(q);float T=L(0.);T*=T;T=mix(pow(T,1.7),T,smoothstep(.8,.95,T));float a=L(1.);a*=a;float d=L(2.)*1.25;float s=L(3.);s*=s;",
-   " vec2 w=(b-.5)*.4;float ya=.063*(1.-.8791)+w.y*.8791;",        /* metres on the wall behind, as the camera sees them */
-   " vec2 p=pic.xy+pic.zw*vec2(.5+w.x*.8791/.112*633./377.,.5-ya/.112);",
-   /* the juice smears what is behind it into a soft wash; the clear glass around it stays sharp */
-   " float jz=clamp(d,0.,1.),sf=smoothstep(.15,.75,d);float sr=mix(clr,soft,sf);vec2 fx=vec2(sr)*pic.w/633.;float lo=log2(max(1.,pic.w/633.*sr*float(textureSize(scn,0).x)/scr.x));vec3 S=behind(p,lo)*2.;",
-   " for(int n=0;n<8;n++){float r=float(n)*.7854;S+=behind(p+fx*vec2(cos(r),sin(r))*(n%2==0?1.:.55),lo);}S/=10.;",
-   " vec3 am=lin(mix(amL,amR,smoothstep(.15,.85,q.x))),J=pow(juice,vec3(d));",
-   " vec3 c=S*T*J*(1.+lift*jz)+am*a*.9*(1.-.75*jz)*J+am*(1.-T)*.06;",
-   " float ed=smoothstep(.22,.32,abs(q.x-.5))*(1.-jz*.6);",
-   " float g=max(am.r,max(am.g,am.b))+.02;vec3 tint=mix(vec3(1.),am/g,.4);",
-   /* a soft glow in the juice, like the card a photographer stands behind a bottle: it shows the juice's own colour and lets the black print read */
-   /* clear liquid: light gathers low in the middle and the colour deepens to the sides and under the surface */
-   " vec2 gp=(q-vec2(.5,.72))/vec2(.20,.31);float gr=exp(-dot(gp,gp)),hx=abs(q.x-.5)/.30;",
-   " c*=mix(1.,1.-.62*smoothstep(.5,1.,hx)-.22*smoothstep(.55,.36,q.y),jz);",
-   " c+=pow(lin(body),vec3(deep))*mix(vec3(1.),vec3(1.1,.9,.74),warm)*mix(vec3(1.),tint,.4)*jz*glow*(.10*(1.-smoothstep(.35,.95,hx))+1.05*gr)*(.6+.4*sqrt(min(g,1.)));",
-   " float y1=smoothstep(.37,.43,q.y)*(1.-smoothstep(.76,.82,q.y));",
-   " c+=tint*y1*jz*(.62*smoothstep(.015,.006,abs(q.x-.268))+.16*smoothstep(.034,.0,abs(q.x-.292))+.12*smoothstep(.022,.0,abs(q.x-.728)))*shine;",
-   " c+=tint*(s*.05+smoothstep(.42,1.,s)*1.)*shine;",
-   " c+=mix(vec3(1.),tint,.5)*a*a*(.08+.5*ed)*step(.24,q.y)*(.35+.65*sqrt(min(g,1.)))*shine;",
-   " float ink=min(1.,pow(texture(lab,q,-.6).r,.6)*1.15);c=mix(c,vec3(.002),ink);",
-   " c=pow(clamp(c,0.,1.),vec3(1./2.2));o=vec4(c*m,m);}"].join("\n");
-  function im(u,f){ var i=new Image(); i.decoding="async"; i.onload=function(){ try{ f(i); }catch(e){ dead=true; } key=""; bDrawn=""; }; i.onerror=function(){ dead=true; key=""; }; i.src=A("img/"+u); }
-  function T(n,wrap){ var t=tex[n]=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,wrap||gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,wrap||gl.CLAMP_TO_EDGE]].forEach(function(a){ gl.texParameteri(gl.TEXTURE_2D,a[0],a[1]); }); return t; }
-  function mip(){ gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); }
-  function init(){
-    cv=document.createElement("canvas"); gl=cv.getContext("webgl2",{alpha:true,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true}); if(!gl){ dead=true; return; }
-    cv.addEventListener("webglcontextlost",function(){ dead=true; doneI=-1; compKey=""; compI=-1; compMeta=null; pendingKey=""; pendingId++; key=""; bDrawn=""; });
-    prog=gl.createProgram(); [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]].forEach(function(a){ var s=gl.createShader(a[0]); gl.shaderSource(s,a[1]); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); gl.attachShader(prog,s); });
-    gl.linkProgram(prog); if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){ dead=true; return; } gl.useProgram(prog);
-    var b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW); var p=gl.getAttribLocation(prog,"p"); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);
-    ["bend","lay","lab","scn","blr","pic","scr","juice","body","amL","amR","v","shine","glow","warm","lift","soft","deep","clr"].forEach(function(n){ U[n]=gl.getUniformLocation(prog,n); });
-    ["bend","lay","lab","scn","blr"].forEach(function(n,k){ gl.uniform1i(U[n],k); });
-    T("scn",gl.MIRRORED_REPEAT); T("blr",gl.MIRRORED_REPEAT);
-    im("glass-bend.webp",function(i){    // two halves side by side: unpacked on the GPU in bendAt() so the main thread never loops over pixels
-      T("bend"); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,i); ready++; });
-    im("glass-layers.webp",function(i){ T("lay"); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,i); mip(); ready++; });
-  }
-  function label(i){ if(labels[i]===undefined){ labels[i]=0; im("glass-label-"+SLUGS[i]+".webp",function(m){ labels[i]=T("lab"+i); gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,m); mip(); }); } return labels[i]; }
-  function put(n,c){ gl.bindTexture(gl.TEXTURE_2D,tex[n]); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c); }
-  var sceneAsk="", doneI=-1;
-  function scene(i){                          // the picture behind, sharp and as the frosted panel shows it
-    var ps=PS[i]; if(!ps||!SC[i].width||SC[i].width<3) return false; var k=i+"|"+ps.done, veil=getComputedStyle(document.documentElement).getPropertyValue("--veil"); k+=veil; if(k===done) return true;
-    // (23 Dec 2026) the copy and the light grid read the scene back from the GPU (50-150 ms on a phone): done in its own task, not in the frame.
-    // Meanwhile the glass goes on showing the copy it has of this same scene: the scene moves with the mouse (and phone tilt) by a few
-    // pixels, so the key changes on most frames, and waiting for each new copy left frames with no bottle at all (it blinked).
-    // Only a scene the glass has no copy of yet (the first one, or another scent) is waited for.
-    if(sceneAsk!==k){ sceneAsk=k; setTimeout(function(){ if(sceneAsk===k && !dead && SC[i] && SC[i].width>=3){ sceneBuild(i,k,veil); key=""; bDrawn=""; } },0); }
-    return doneI===i; }
-  function sceneBuild(i,k,veil){
-    var f=Math.min(1,(mq.matches?900:1400)/Math.max(W,H)), w=Math.round(W*f), h=Math.round(H*f);
-    if(sc.width!==w||sc.height!==h){ sc.width=w; sc.height=h; } var x=sc.getContext("2d"); x.drawImage(SC[i],0,0,w,h); put("scn",sc); mip();
-    var bw=Math.max(24,Math.round(W/10)), bh=Math.max(24,Math.round(H/10)); bl.width=bw; bl.height=bh; x=bl.getContext("2d"); x.imageSmoothingQuality="high";
-    if(FILTER_OK){ x.filter="blur(1.6px)"; x.drawImage(sc,-2,-2,bw+4,bh+4); x.filter="none"; } else { var m=mk(Math.max(8,bw>>2),Math.max(8,bh>>2)); m.getContext("2d").drawImage(sc,0,0,m.width,m.height); x.drawImage(m,0,0,bw,bh); }
-    x.fillStyle=veil||"rgba(255,248,232,.42)"; x.fillRect(0,0,bw,bh); put("blr",bl);
-    if(!grid||grid.k!==i+"|"+W+"|"+H+veil){ var g=mk(16,10), y=g.getContext("2d",{willReadFrequently:true}); y.imageSmoothingQuality="high"; y.drawImage(bl,0,0,16,10); grid={k:i+"|"+W+"|"+H+veil,p:y.getImageData(0,0,16,10).data};   // frosted light
-      y.drawImage(sc,0,0,bw,bh,0,0,1,1); var z=mk(48,30), zx=z.getContext("2d"); zx.imageSmoothingQuality="high"; zx.drawImage(sc,0,0,48,30); y.drawImage(z,0,0,16,10); grid.s=y.getImageData(0,0,16,10).data; }
-    done=k; doneI=i; return true; }
-  function light(x,y,v){ var gx=Math.max(0,Math.min(14.99,x/W*16-.5)), gy=Math.max(0,Math.min(8.99,y/H*10-.5)), a=gx|0, b=gy|0, fx=gx-a, fy=gy-b, r=[0,0,0];
-    for(var c=0;c<3;c++) [[0,0],[1,0],[0,1],[1,1]].forEach(function(q){ var n=((b+q[1])*16+a+q[0])*4+c; r[c]+=(q[0]?fx:1-fx)*(q[1]?fy:1-fy)*(grid.s[n]*(1-v)+grid.p[n]*v)/255; }); return r; }
-  function bakeComp(srcImg,meta){
-    var S=0.25, pad=meta.pad, bw=meta.bw, bh=meta.bh, k=meta.k, tr=meta.tr, pw=meta.pw, ph=meta.ph, cw2=meta.cw2;
-    shC.width=Math.max(8,Math.ceil(bw*tr*S)); shC.height=Math.max(8,Math.ceil(bh*tr*S));
-    var sx=shC.getContext("2d"); sx.setTransform(tr*S,0,0,tr*S,0,0); sx.clearRect(0,0,bw,bh);
-    var off=bw+40; sx.shadowColor="rgba("+meta.sk+","+(.62*meta.sh).toFixed(3)+")"; sx.shadowBlur=ph*.13*tr*S; sx.shadowOffsetX=off*tr*S; sx.shadowOffsetY=ph*.03*tr*S;
-    sx.drawImage(capC,pad+377*k*.344-off,pad+633*k*.035,cw2,cw2*413/320);
-    var g=meta.src;                             // the part of the glass canvas this bottle was drawn in (it is larger, see draw)
-    sx.drawImage(srcImg,g[0],g[1],g[2],g[3],pad+38.8*k-off,pad+41.8*k,pw,ph);
-    comp.width=Math.max(2,Math.ceil(bw*tr)); comp.height=Math.max(2,Math.ceil(bh*tr));
-    var cx2=comp.getContext("2d"); cx2.setTransform(tr,0,0,tr,0,0); cx2.clearRect(0,0,bw,bh); cx2.imageSmoothingEnabled=true; cx2.imageSmoothingQuality="high";
-    cx2.drawImage(shC,0,0,bw,bh);
-    cx2.drawImage(srcImg,g[0],g[1],g[2],g[3],pad+38.8*k,pad+41.8*k,pw,ph);
-    compKey=meta.ck; compI=meta.i; compMeta={pad:pad,bw:bw,bh:bh};
-  }
-  return {draw:function(ctx,bx,by,k,i,dy){   // bx, by, k: resting spot and scale of the 377 x 633 bottle; dy: optional arrival offset (reuses cached glass + shadow)
-      if(dead) return false; if(!gl) init(); if(dead) return false; var lb=label(i); if(ready<2||!lb||!ok(SCAP)) return false; if(!scene(i)) return false;
-      var K=k*.7913, px=bx+38.8*k, py=by+41.8*k, pw=377*K, ph=633*K, tr=ctx.getTransform().a||1;
-      var on=pop.t>0.0005&&pop.i===i, v=on?ease(rng(pop.t,0.86,1)):0;
-      var pad=Math.ceil(ph*0.26), bw=377*k+2*pad, bh=633*k+2*pad;
-      var ck=[i,done,Math.round(bx*2),Math.round(by*2),k.toFixed(4),tr.toFixed(2),v.toFixed(3)].join("|");
-      if(ck!==compKey && pendingKey!==ck && (!pendingKey || compI!==i)){
-        var cw=Math.min(1000,Math.max(60,Math.round(pw*tr*1.6))), ch=Math.round(cw*633/377);
-        // (23 Dec 2026) resizing a WebGL canvas reallocates it (35-70 ms): while the bottle grows or shrinks (the pop-up on computers)
-        // that happened every frame. The canvas only grows now, to a power of two, and the bottle is drawn in its lower left corner.
-        var p2=function(v){ var q=64; while(q<v) q*=2; return q; };
-        if(cv.width<cw||cv.height<ch){ cv.width=Math.max(cv.width,p2(cw)); cv.height=Math.max(cv.height,p2(ch)); } gl.viewport(0,0,cw,ch);
-        var cy=py+ph*.6, wL=light(px-pw*.3,cy,v), wR=light(px+pw*1.3,cy,v);
-        ["bend","lay"].forEach(function(n,q){ gl.activeTexture(gl.TEXTURE0+q); gl.bindTexture(gl.TEXTURE_2D,tex[n]); });
-        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,lb); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D,tex.scn); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D,tex.blr); gl.activeTexture(gl.TEXTURE5);
-        gl.uniform4f(U.pic,px,py,pw,ph); gl.uniform2f(U.scr,W,H); gl.uniform3fv(U.juice,JUICE[i].map(function(c){return Math.max(.0008,c)})); gl.uniform3fv(U.amL,wL); gl.uniform3fv(U.amR,wR);
-        gl.uniform3fv(U.body,rgbOf(BODY[i]).map(function(c){return c/255})); gl.uniform1f(U.v,v); gl.uniform1f(U.shine,TN.shine||1); var tu=TUNE[SLUGS[i]]||TUNE0; gl.uniform1f(U.glow,tu[0]*((1-v)*(W/H<0.9&&PGLOW[SLUGS[i]]||1)+v*(tu[6]||1))); gl.uniform1f(U.warm,tu[1]); gl.uniform1f(U.lift,tu[2]); gl.uniform1f(U.soft,tu[3]); gl.uniform1f(U.deep,tu[5]); gl.uniform1f(U.clr,tu[7]||.6); gl.uniform3fv(U.juice,JUICE[i].map(function(c){return Math.pow(Math.max(.0008,c),tu[4])}));
-        gl.drawArrays(gl.TRIANGLES,0,3); gl.flush();
-        // the cap takes on the scene's light: a little of its colour overall, and each side from what stands beside it
-        var kk=[wL,wR].map(function(c){return c.map(function(q){return Math.round(q*40)}).join()}).join("|");
-        if(kk!==capKey){ capKey=kk; var x=capC.getContext("2d"); x.globalCompositeOperation="copy"; x.drawImage(SCAP,0,0,320,413);
-          var f=function(c,a){ var m=Math.max(c[0],c[1],c[2],.05); return "rgb("+c.map(function(q){return Math.round(255*(1-a+a*q/m))}).join()+")"; }, G=x.createLinearGradient(0,0,320,0); G.addColorStop(0,f(wL,.38)); G.addColorStop(1,f(wR,.38));
-          x.globalCompositeOperation="multiply"; x.fillStyle=G; x.fillRect(0,0,320,413);
-          G=x.createLinearGradient(0,0,320,0); var g=function(c,a){ return "rgba("+c.map(function(q){return Math.round(255*q)}).join()+","+a+")"; }; G.addColorStop(0,g(wL,.26)); G.addColorStop(.2,g(wL,0)); G.addColorStop(.8,g(wR,0)); G.addColorStop(1,g(wR,.26));
-          x.globalCompositeOperation="screen"; x.fillStyle=G; x.fillRect(0,0,320,413);
-          x.globalCompositeOperation="destination-in"; x.drawImage(SCAP,0,0,320,413); }
-        var cw2=377*k*.306, lm=(wL[0]+wR[0])*.15+(wL[1]+wR[1])*.295+(wL[2]+wR[2])*.055, sh=(1-.45*v)*(1-.62*Math.min(1,Math.max(0,(lm-.12)/.4))), sk=[0,1,2].map(function(q){return Math.round(255*.28*(wL[q]+wR[q])/2)}).join();
-        var meta={ck:ck,i:i,pad:pad,bw:bw,bh:bh,k:k,tr:tr,pw:pw,ph:ph,cw2:cw2,sk:sk,sh:sh,src:[0,cv.height-ch,cw,ch]};
-        var myId=++pendingId; pendingKey=ck;
-        setTimeout(function(){
-          if(myId!==pendingId||dead) return;
-          pendingKey=""; bakeComp(cv,meta); key=""; bDrawn="";
-        },0);
-      }
-      if(compMeta && compI===i){
-        ctx.drawImage(comp,bx-pad,by+(dy||0)-pad,bw,bh);
-        return true;
-      }
-      return false; }, cap:capC, off:function(){ return dead; }, prep:function(i){ if(!dead){ if(!gl) init(); if(!dead&&i>=0) label(i); } }, warm:function(){ if(gl&&!dead) SLUGS.forEach(function(x,i){ label(i); }); }};
-})();
+var LG=liveGlass({scents:SDATA, url:A, phone:mq, get W(){ return W; }, get H(){ return H; },
+  scene:function(i){ return PS[i] && SC[i].width>=3 ? {pic:SC[i], done:PS[i].done} : null; },   // the finished picture behind the bottle
+  cap:function(){ return ok(SCAP) ? SCAP : null; },
+  frosted:function(i){ return pop.t>0.0005&&pop.i===i ? ease(rng(pop.t,0.86,1)) : 0; },        // how far the pop-up's frosted panel stands behind it, 0 to 1
+  redraw:function(){ key=""; bDrawn=""; }});
 var GSTAT={drawn:0,missed:0,waiting:0};
 function drawRealBottle(ctx,x,y,w,h,lift,i){   // lift: 0 the cap sits on the bottle, 1 it is lifted clear; i: which scent
   if(!ok(SCAP)) return false;
@@ -1416,7 +1089,7 @@ function drawRealBottle(ctx,x,y,w,h,lift,i){   // lift: 0 the cap sits on the bo
 var PSPOT={"sabo-silk":{right:14}, "omeya-dew":{drop:.028}, "timbila-truffle-royale":{drop:.065}};
 function phoneSpot(i){
   if(!SCENT || W/H>=0.9 || i<0) return null;
-  var ps=PS[i], o=PSPOT[SLUGS[i]]||{}, wd=wordOf(i), nb=ps?nameY(sceneY0(ps),ps.h,ps)+nameW(ps)*wd.h/wd.w:H*0.13;
+  var ps=PS[i], o=PSPOT[SLUGS[i]]||{}, wd=wordOf(i), nb=ps?nameY(ps)+nameW(ps)*wd.h/wd.w:H*0.13;
   var foot=L.y+SQ.base*L.s+2+(o.drop||0)*H, h=Math.max(120,Math.min(foot-nb-13,W*0.9)), s=h/239, x=o.right?W-o.right-h*0.2:W/2;
   return [x-427*s, foot-SQ.base*s, SQ.w*s, SQ.h*s];
 }

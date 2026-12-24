@@ -1,7 +1,7 @@
 /**
  * Build-time asset versioning guard (source + dist):
- *   --source  Fails if `src/` or `public/assets/` contains a manual `?v=` tag
- *             or references a literal `img/` or `assets/` file missing from `public/`.
+ *   --source  Fails if `src/` contains a manual `?v=` tag or references a literal
+ *             `img/` or `assets/` file that does not exist.
  *   --dist    Verifies every runtime `/img/*` and `/assets/*` URL in `dist/`
  *             HTML attributes, `window.ENZ_ASSETS`, `window.__QUIZ_DATA__`, and
  *             CSS `url(...)` carries `?v=<8-hex>` matching the real SHA-256 of
@@ -13,14 +13,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { isSeoUntagged, sha256Short } from "./asset_versions.mjs";
+import { assetSourcePath, isSeoUntagged, sha256Short } from "./asset_versions.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE_EXT_RE = /\.(js|mjs|ts|css|astro|html|json)$/;
 const MANUAL_V_RE = /(?:\.\.\/|\/)?(?:img|assets)\/[^\s"'`)\\]+?\?v=/g;
 const CSS_MANUAL_V_RE = /url\(\s*['"]?[^)'"]*\?v=/g;
 const STATIC_ASSET_RE =
-  /(?<![A-Za-z0-9_])(?:img|assets)\/[A-Za-z0-9_.-]+\.(?:webp|png|jpe?g|webm|mp3|svg|ico|gif|avif|woff2|js|css)(?![A-Za-z0-9_.-])/g;
+  /(?<![A-Za-z0-9_])(?:img|assets)\/[A-Za-z0-9_.-]+\.(?:webp|png|jpe?g|webm|mp4|mp3|svg|ico|gif|avif|woff2|js|css)(?![A-Za-z0-9_.-])/g;
 const CSS_URL_RE = /url\(\s*(['"]?)([^)'"]+)\1\s*\)/g;
 const HTML_ATTR_RE = /(?:^|[\s])(?:src|href|poster|data-audio)="([^"]+)"/g;
 const HEX8_RE = /^[0-9a-f]{8}$/;
@@ -60,15 +60,12 @@ function readDistHashes(distDir) {
 }
 
 /**
- * Validates source files under `src/` and `public/assets/` have no manual `?v=`
- * tags and reference only existing files under `public/`.
+ * Validates source files under `src/` have no manual `?v=` tags and reference
+ * only assets that exist (`public/`, `src/scripts/`, `src/styles/`).
  */
 export function verifySourceAssets(root = REPO_ROOT) {
   const publicDir = path.join(root, "public");
-  const targets = [
-    ...walkFiles(path.join(root, "src"), (name) => SOURCE_EXT_RE.test(name)),
-    ...walkFiles(path.join(root, "public", "assets"), (name) => SOURCE_EXT_RE.test(name)),
-  ];
+  const targets = walkFiles(path.join(root, "src"), (name) => SOURCE_EXT_RE.test(name));
 
   const manual = [];
   const missing = [];
@@ -90,14 +87,14 @@ export function verifySourceAssets(root = REPO_ROOT) {
         if (/^(?:data:|https?:|#|\/\/)/i.test(raw)) continue;
         const clean = raw.split(/[?#]/, 1)[0];
         const resolved = path.posix.normalize(path.posix.join("assets", clean));
-        if (!fs.existsSync(path.join(publicDir, resolved))) {
+        if (!fs.existsSync(assetSourcePath(resolved, publicDir))) {
           missing.push(`${relFile}: ${resolved} (from ${raw})`);
         }
       }
     } else {
       for (const m of text.matchAll(STATIC_ASSET_RE)) {
         const relAsset = m[0];
-        if (!fs.existsSync(path.join(publicDir, relAsset))) {
+        if (!fs.existsSync(assetSourcePath(relAsset, publicDir))) {
           missing.push(`${relFile}: ${relAsset}`);
         }
       }

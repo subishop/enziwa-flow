@@ -25,7 +25,8 @@ html:not(.hero-ready) #hero>:not(.hsp){visibility:hidden}
 #hero .hmist{display:none;position:absolute;inset:0;z-index:0;overflow:hidden}
 #hero .hmist i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(242,234,207,.24),rgba(242,234,207,0))}
 #hero .hcouple svg{display:block;width:100%;height:100%}
-#hero .hcouple video{display:block;height:100%;width:auto;margin:0 auto}
+#hero .hcouple video,#hero .hcouple canvas{display:block;height:100%;width:auto;margin:0 auto}
+#hero .hcouple video.feed{position:absolute;left:0;top:0;width:1600px;height:1194px;transform:scale(.01);transform-origin:0 0;opacity:0}   /* apple-couple.js draws it on the canvas; keep its full size, or the Safari engine gives black frames */
 #hero .hbottle{position:absolute;z-index:4;background:url(../img/hero-bottle.webp) no-repeat;background-size:813.3% auto;background-position:50% 82%}
 #hero .htext{position:absolute;z-index:4;color:var(--cream);pointer-events:auto}
 #hero .hh{font:300 1em/1.08 var(--serif);margin:0}

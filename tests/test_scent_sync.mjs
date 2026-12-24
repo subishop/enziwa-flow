@@ -4,13 +4,16 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { SCENE_FRAMES } from "../src/data/scene-frames.mjs";
+import { WORDS } from "../src/scripts/scenes/name-outlines.js";
 import { verifyScentSync } from "../tools/check_scent_sync.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const real = {
   scents: JSON.parse(fs.readFileSync(path.join(repoRoot, "src", "data", "scents.json"), "utf8")),
-  scenesSource: fs.readFileSync(path.join(repoRoot, "public", "assets", "scenes.js"), "utf8"),
-  gridSource: fs.readFileSync(path.join(repoRoot, "public", "assets", "grid.js"), "utf8"),
+  scenesSource: fs.readFileSync(path.join(repoRoot, "src", "scripts", "scenes.js"), "utf8"),
+  sceneFrames: SCENE_FRAMES,
+  nameOutlines: WORDS,
   quizSource: fs.readFileSync(path.join(repoRoot, "src", "pages", "find-your-scent", "index.astro"), "utf8"),
   tapFlashSource: fs.readFileSync(path.join(repoRoot, "tests", "parity", "tap-flash.mjs"), "utf8"),
 };
@@ -29,12 +32,15 @@ test("verifyScentSync fails naming the slug when SCENE drops a scent", () => {
   assert.throws(() => verifyScentSync(drifted), /scenes\.js SCENE.*ruby-oba/);
 });
 
-test("verifyScentSync fails naming the slug when grid SC drops a scent", () => {
-  const drifted = {
-    ...real,
-    gridSource: real.gridSource.replace('   "sabo-silk":{', '   "removed-silk":{'),
-  };
-  assert.throws(() => verifyScentSync(drifted), /grid\.js SC.*sabo-silk/);
+test("verifyScentSync fails naming the slug when SCENE_FRAMES drops a scent", () => {
+  const { "sabo-silk": _dropped, ...sceneFrames } = SCENE_FRAMES;
+  assert.throws(() => verifyScentSync({ ...real, sceneFrames }), /SCENE_FRAMES.*sabo-silk/);
+});
+
+test("verifyScentSync fails when a frame's name size differs from the outline scenes.js draws", () => {
+  const change = (slug, part) => ({ ...real, sceneFrames: { ...SCENE_FRAMES, [slug]: { ...SCENE_FRAMES[slug], ...part } } });
+  assert.throws(() => verifyScentSync(change("oud-panga", { nameBox: [5000, 717] })), /oud-panga nameBox/);
+  assert.throws(() => verifyScentSync(change("timbila-truffle-royale", { nameBoxTall: undefined })), /timbila-truffle-royale nameBoxTall/);
 });
 
 test("verifyScentSync fails naming the code when quiz STATEMENTS drops a scent", () => {
