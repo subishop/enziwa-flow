@@ -128,7 +128,8 @@ const TXT = {
          failed:"That did not go through. Please check your connection and tap Join again." },
   /* Screen T (17 Dec 2026, TJ): one job only. The screen itself says where to smell the scents, so nobody waits for an answer; WhatsApp is only for booking, with her message already written. */
   thanks:{ in:"You're on the list", ask:"Now smell all 7 scents for free.",
-         next:`Come to us at ${window.__QUIZ_DATA__.location}. Or we send them to you by boda in Kampala, and you only pay the boda.`,
+         next:`Come to us: ${window.__QUIZ_DATA__.location}. Monday to Friday, 9am to 5pm, from Monday 4 January. More Kampala locations will be announced soon.`,
+         pack:"Or order a scent pack: 7 sample sachets, free. We send it by boda in Kampala and you pay the boda. Buy a bottle from us on WhatsApp and we take the boda fare off the price.",
          open:"Book on WhatsApp", spam:"We've also emailed you the details.", fix:"Wrong number or email? Change it",
          msg:(name,scent)=>`Hi ENZIWA, I'm ${name}. My match is ${scent}. I'd like to smell all 7 scents.`,
          msgJoin:name=>`Hi ENZIWA, I'm ${name}. I'd like to smell all 7 scents.` }   /* joined from the pop-up without the quiz: no match to name; the email asks them to take the quiz */
@@ -779,6 +780,7 @@ function renderThanks(){
   show(`<div class="panel thanks"><h2>${esc(T.in)}, ${esc(L.name)}.</h2>
     <p class="ways">${esc(T.ask)}</p>
     <p class="lead">${esc(T.next)}</p>
+    <p class="lead">${esc(T.pack)}</p>
     <a class="btn" id="inbox" target="_blank" rel="noopener" href="${WA_CHAT+encodeURIComponent(L.direct ? T.msgJoin(L.name) : T.msg(L.name,SCENTS[L.resultScent].name))}">${esc(T.open)}</a>
     <p class="tiny">${esc(T.spam)}</p>
     <p class="tiny"><button class="lk" id="fix" type="button">${esc(T.fix)}</button></p>
@@ -817,7 +819,7 @@ function renderMap(){
     <h3>Screen F, the form (one screen, one version)</h3>
     <p>"${esc(TXT.form.heading)}", "${esc(TXT.form.line)}", then first name, WhatsApp number and email (all required), button "${esc(TXT.form.button)}", and "${esc(TXT.form.agree)}" A Back link returns to screen R. Each submit sends one lead to ${esc(JOIN_URL)}: name, phone, email, result scent, ranked order of all seven, ticked dislikes, the agreement and who invited them. On the test site nothing is sent.</p>
     <h3>Screen T, thank you</h3>
-    <p>"${esc(TXT.thanks.in)}, name." "${esc(TXT.thanks.ask)}" "${esc(TXT.thanks.next)}" One button, "${esc(TXT.thanks.open)}", opens the chat with ENZIWA with this message written: "${esc(TXT.thanks.msg("name","scent"))}" TJ answers to arrange the visit or the boda; after 7pm the app's away message answers. Then "${esc(TXT.thanks.spam)}" and "${esc(TXT.thanks.fix)}". The welcome email goes out at once. About a day later a second email gives them their own share link and the money off: 5K Ush for every friend who takes the quiz through the link and joins the list, up to 20K off one bottle.</p>
+    <p>"${esc(TXT.thanks.in)}, name." "${esc(TXT.thanks.ask)}" "${esc(TXT.thanks.next)}" "${esc(TXT.thanks.pack)}" One button, "${esc(TXT.thanks.open)}", opens the chat with ENZIWA with this message written: "${esc(TXT.thanks.msg("name","scent"))}" TJ answers to arrange the visit or the scent pack; after 7pm the app's away message answers. Then "${esc(TXT.thanks.spam)}" and "${esc(TXT.thanks.fix)}". The welcome email goes out at once. About a day later a second email gives them their own share link and the money off: 5K Ush for every friend who takes the quiz through the link and joins the list, up to 20K off one bottle.</p>
     <h3>Share links</h3>
     <p>There is no share link on the site. Each person gets their own link by email: ?from=&lt;SCENT CODE&gt;&amp;by=&lt;THEIR CODE&gt;. A visitor who arrives with &amp;by=XXXX has it sent as invitedBy with their own lead.</p>
     <h3>Scene pictures</h3><ul>${CODES.map(c=>`<li>${esc(SCENTS[c].name)}<em>${esc(SCENTS[c].img)} (narrow screens: ${esc(SCENTS[c].imgTall)})</em></li>`).join("")}</ul>`;

@@ -31,7 +31,7 @@ The site does four jobs for the business:
 1. It shows the seven scents, each with its own full screen scene, notes and a spoken description.
 2. A short quiz matches a visitor to one of the seven scents.
 3. The visitor joins the **Priority List** (name, WhatsApp number, email). A visitor can also join straight from the pop-up without the quiz.
-4. The thank you screen sends them to WhatsApp to book a free smelling session, either at MoTIV in Bugolobi, or by boda in Kampala (they pay the boda).
+4. The thank you screen sends them to WhatsApp to book a free smelling session at MoTIV in Bugolobi (Monday to Friday, 9am to 5pm, from 4 January 2027), or to order a free scent pack of 7 sample sachets by boda in Kampala (they pay the boda).
 
 Behind it there is one small Cloudflare Worker that saves the list, sends the welcome email and a "money off" email a day later, and serves TJ's private sales page at `/desk`. There is no shop and no payments on the site. Orders are taken on WhatsApp.
 
@@ -284,7 +284,7 @@ flowchart TD
 
 ### 5.4 Thank you screen
 
-"You're on the list, NAME. Now smell all 7 scents for free. Come to us at MoTIV, Bugolobi. Or we send them to you by boda in Kampala, and you only pay the boda." One button, **Book on WhatsApp**, opens `wa.me/256773344075` with a message already written. With a quiz match the message names their scent; for a direct join it does not. Everyone also sees "We've also emailed you the details." A small "Wrong number or email? Change it" button goes back to the form (the Worker's typo fix rules apply).
+"You're on the list, NAME. Now smell all 7 scents for free. Come to us: MoTIV, Bugolobi. Monday to Friday, 9am to 5pm, from Monday 4 January. More Kampala locations will be announced soon." "Or order a scent pack: 7 sample sachets, free. We send it by boda in Kampala and you pay the boda. Buy a bottle from us on WhatsApp and we take the boda fare off the price." One button, **Book on WhatsApp**, opens `wa.me/256773344075` with a message already written. With a quiz match the message names their scent; for a direct join it does not. Everyone also sees "We've also emailed you the details." A small "Wrong number or email? Change it" button goes back to the form (the Worker's typo fix rules apply).
 
 ### 5.5 Friend referral and the money off rule
 
@@ -346,7 +346,7 @@ Each send updates `*_at` on success and always adds one to `*_tries`. People wit
 ### 6.3 The emails
 
 * `send()` wraps `post()`, which calls `https://api.resend.com/emails` (overridable with `RESEND_URL`, for tests). It sets `from` (`MAIL_FROM`), `reply_to` (`MAIL_REPLY`) and `List-Unsubscribe` headers pointing to `/stop?t=<token>`.
-* Four emails exist: the **welcome without a scent** for direct joins (same subject and cards, a **Find your scent** button instead of the match, brand blue and cream), the **welcome** (subject "You're on the list. Now smell all 7 for free", two cards: come to MoTIV, or we come to you), the **money off** email (subject "Get up to 20K off your bottle", with their share link and a Share on WhatsApp button), and the **desk sign in link** (plain).
+* Four emails exist: the **welcome without a scent** for direct joins (same subject and cards, a **Find your scent** button instead of the match, brand blue and cream), the **welcome** (subject "You're on the list. Now smell all 7 for free", two cards: come to MoTIV, or order a scent pack), the **money off** email (subject "Get up to 20K off your bottle", with their share link and a Share on WhatsApp button), and the **desk sign in link** (plain).
 * The email builder is `mailHtml(p, site, subject, parts, stop)`. A message is a list of parts, each an array whose first item is the kind: `h` (heading), `h2`, `p`, `b` (solid button), `card` (title, text, button label, link). Each kind has a drawing function with inline styles, so adding a paragraph is one more array line. Colours come from the person's scent (`SCENTS[code]`: name, background, ink), and the logo image is the dark or cream one depending on that ink. `mailText` makes the plain text version from the same parts.
 * All text is passed through `esc()` before it goes into HTML.
 * If `RESEND_KEY` is missing, `post()` logs a warning and returns false, so tries still count up.

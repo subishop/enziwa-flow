@@ -29,9 +29,9 @@
    WHATSAPP TEMPLATES to register with Meta (category Marketing, language English, names set in WA_WELCOME_TEMPLATE / WA_OFFER_TEMPLATE).
    Body variables are the only ones the code sends; the buttons live in the template itself.
 
-   Template 1, welcome (WA_WELCOME_TEMPLATE). Variables: {{1}} first name, {{2}} scent name. Two quick reply buttons: "I'll come to MoTIV", "Bring them to me".
+   Template 1, welcome (WA_WELCOME_TEMPLATE). Variables: {{1}} first name, {{2}} scent name. Two quick reply buttons: "I'll come to MoTIV", "Send me a scent pack".
    --- body ---
-   You're on the list, {{1}}. Your match is {{2}}. Now find out if we got it right. Smell all 7 scents for free at MoTIV, Bugolobi. Or we bring them to you by boda in Kampala. You pay the boda, 4k to 10k Ush, and it comes off the price if you buy a bottle. How would you like to smell them?
+   You're on the list, {{1}}. Your match is {{2}}. Now find out if we got it right. Smell all 7 scents for free at MoTIV, Bugolobi, Monday to Friday, 9am to 5pm, from Monday 4 January. More Kampala locations will be announced soon. Or order a scent pack of 7 sample sachets, free, by boda in Kampala. You pay the boda, 4k to 10k Ush, and it comes off the price of a bottle only when you order from us on WhatsApp. How would you like to smell them?
    ---
 
    Template 2, money off (WA_OFFER_TEMPLATE). Variables: {{1}} first name, {{2}} their share link.
@@ -209,8 +209,8 @@ async function welcome(env, p, site, only = {}) {
       ["p", "Not sure which of our 7 scents is yours? Take the 1 minute quiz and we'll match you."],
       ["b", "Find your scent", `${site}/find-your-scent/`],
       ["h2", "Now smell all 7 scents"],
-      ["card", "Come to us", `${LOCATION}. Free. Try them on your skin.`, "Tell us you're coming", wa(visit(p, "I want to come to MoTIV and smell all 7."))],
-      ["card", "We come to you", `Kampala only. We send 7 scented cloths, not bottles. You pay the boda, ${BODA_RANGE}. Buy a bottle and we take it off the price.`, "Ask for a boda", wa(visit(p, "Please send me all 7 by boda."))]
+      ["card", "Come to us", `${LOCATION}. Monday to Friday, 9am to 5pm, from Monday 4 January. Free. Try them on your skin. More Kampala locations will be announced soon.`, "Tell us you're coming", wa(visit(p, "I want to come to MoTIV and smell all 7."))],
+      ["card", "Order a scent pack", `Kampala only. 7 sample sachets, free. You pay the boda, ${BODA_RANGE}. Buy a bottle from us on WhatsApp and we take the boda fare off the price.`, "Order a scent pack", wa(visit(p, "Please send me a scent pack by boda."))]
     ]);
     await env.DB.prepare("UPDATE people SET welcome_at=CASE WHEN ?1 THEN ?2 ELSE welcome_at END, welcome_tries=welcome_tries+1 WHERE id=?3").bind(ok ? 1 : 0, now(), p.id).run();
     return;
@@ -225,8 +225,8 @@ async function welcome(env, p, site, only = {}) {
       ["h", `You're on the list, ${p.name}.`],
       ["p", `Your match is ${SCENTS[p.scent][0]}. Now find out if we got it right.`],
       ["h2", "Now smell all 7 scents"],
-      ["card", "Come to us", `${LOCATION}. Free. Try them on your skin.`, "Tell us you're coming", wa(visit(p, "I want to come to MoTIV and smell all 7."))],
-      ["card", "We come to you", `Kampala only. We send 7 scented cloths, not bottles. You pay the boda, ${BODA_RANGE}. Buy a bottle and we take it off the price.`, "Ask for a boda", wa(visit(p, "Please send me all 7 by boda."))]
+      ["card", "Come to us", `${LOCATION}. Monday to Friday, 9am to 5pm, from Monday 4 January. Free. Try them on your skin. More Kampala locations will be announced soon.`, "Tell us you're coming", wa(visit(p, "I want to come to MoTIV and smell all 7."))],
+      ["card", "Order a scent pack", `Kampala only. 7 sample sachets, free. You pay the boda, ${BODA_RANGE}. Buy a bottle from us on WhatsApp and we take the boda fare off the price.`, "Order a scent pack", wa(visit(p, "Please send me a scent pack by boda."))]
     ]);
     await env.DB.prepare("UPDATE people SET welcome_at=CASE WHEN ?1 THEN ?2 ELSE welcome_at END, welcome_tries=welcome_tries+1 WHERE id=?3").bind(ok ? 1 : 0, now(), p.id).run();
   })());
@@ -242,13 +242,13 @@ async function offer(env, p, site, only = {}) {
   if (only.mail !== false) jobs.push((async () => {
     const ok = await send(env, p, site, `Get up to ${formatK(MOST_OFF)} off your bottle`, [
       ["h", "Bring your friends. Pay less."],
-      ["p", `${p.name}, this is your own link. For every friend who takes the quiz through it and joins the list, you get ${formatK(FRIEND_OFF)} ${CURRENCY_SHORT} off.`],
+      ["p", `${p.name}, this is your own link. For every friend who takes the quiz through it and joins the list, you get ${formatK(FRIEND_OFF)} ${CURRENCY_SHORT} off. The money off only counts when you order from us directly on WhatsApp.`],
       ["b", "Share on WhatsApp", `https://wa.me/?text=${encodeURIComponent(`My ENZIWA scent is ${SCENTS[p.scent][0]}. Which one suits you? ${link}`)}`],
       ["p", `Or copy your link: ${link}`],
       ["h2", "How it works"],
       ["p", `${Math.round(MOST_OFF / FRIEND_OFF)} friends is ${formatK(MOST_OFF)} off, so your ${VOLUME_ML} ml bottle is ${formatK(PRICE - MOST_OFF)} ${CURRENCY_SHORT} instead of ${formatK(PRICE)}.`],
       ["p", `${formatK(MOST_OFF)} is the most we take off one bottle. Bring more friends and the rest comes off your next bottle.`],
-      ["p", "It works when you order from us directly on WhatsApp. Each friend counts once."]
+      ["p", "Each friend counts once."]
     ]);
     await env.DB.prepare("UPDATE people SET offer_at=CASE WHEN ?1 THEN ?2 ELSE offer_at END, offer_tries=offer_tries+1 WHERE id=?3").bind(ok ? 1 : 0, now(), p.id).run();
   })());
